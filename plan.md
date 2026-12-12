@@ -73,6 +73,33 @@ then STC [0, 3] and an LTC verify.
 6. Count each node once (`node-count-once`, bench-only; merge as a non-regression when no fixed-node SPSA is running).
 7. Speed: H1536 inference is ~47% of time; remaining exact x86 gains are small. Re-run Clover at 60+0.6 to see how the gap scales with time.
 
+## Next: post-release process ML (12 Dec)
+
+Classic ML aimed at the development loop, not the engine: spend fewer games per decision and pick better
+experiments. Acceptance stays with the SPRT; none of these may accept or reject a change on its own. All are
+stdlib Python or Rust (no dependencies). Order by expected Elo/hour:
+
+1. **SPRT variance reduction (regression adjustment, CUPED-style).** Use covariates the change cannot affect
+   (per-opening-pair difficulty estimated from past matches, colour) to cut the variance left after pairing
+   and pentanomial scoring. Replay offline on stored SPRT games first; no runner time. Kill: < 10% fewer
+   games for the same error rates, or any replayed false-accept/reject rate above the current SPRT's.
+2. **Per-change SPRT outcome model.** Logistic regression on cheap pre-queue features (change category,
+   bench node delta, diff size, retry of a similar idea, fixed-depth EBF / first-move cut rate) to sharpen the
+   per-mode base rates `queue.py rates` already uses, for queue ordering and bound choice only. Data: ~1,580
+   SPRT runs plus `log.jsonl`. Kill: no gain in held-out log-loss over the per-mode shrunk base rate on the
+   most recent ~20% of runs (the drift suite already failed as a screen, so expect this to be close).
+3. **Gaussian-process tuner for 1-4 parameters.** For new margins or TM constants, where SPSA is wasteful.
+   Kill: not reaching SPSA's result in fewer games on a replayed past tune.
+4. **Readable decision trees on lost positions.** Fit shallow trees over position features on Clover-loss and
+   ladder-loss positions (shallow choice != deep choice) to find feature regions where we lose; output is a
+   hand-written search idea that goes through the normal screen and SPRT. Kill: two rounds of trees that only
+   find regions already named by the Clover-loss analysis.
+
+**Closed: ML models inside the engine.** Secondary small nets, trees, SVMs and linear classifiers for
+ordering, pruning safety, uncertainty or TM have each lost to the main net plus hand-tuned rules
+(policy-order v0, LMR safety 1.7% precision, uncertainty head, learned TM). Either the signal is weak or the
+main net is cheap enough to beat any front-end filter. Reopen only with a new signal the main net cannot provide.
+
 ## Short, medium and long term
 
 - **Short term (to 3700 self-tested CCRL-scale):** release 1.0; then the search order above. Each search merge should be checked at LTC, since STC self-play gains have transferred to the ladder at well under face value.
