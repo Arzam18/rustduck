@@ -11,13 +11,13 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-12 21:00 (UK)._
+_Last updated: 2026-12-12 22:40 (UK)._
 
 ## Status
 
 | | |
 |---|---|
-| Strength | **3677** (self-tested, CCRL Blitz scale; not an official CCRL rating). Our own ladder of 2026-12-12: 440 games at 120+1 against 11 engines with published CCRL Blitz ratings (3487 to 3773), fitted to that scale; 95% interval 3662-3692; main `ecd68ce`; time control scaled to CCRL's reference machine. Rustduck has not been tested or listed by CCRL. History in `tests/ladder-log.jsonl`. |
+| Strength | **3690** (self-tested, CCRL Blitz scale; not an official CCRL rating). Our own ladder of 2026-12-12 22:27: 440 games at 120+1 against 11 engines with published CCRL Blitz ratings (3487 to 3773), fitted to that scale; 95% interval 3676-3704; main `c4d4828`; time control scaled to CCRL's reference machine. Rustduck has not been tested or listed by CCRL. History in `tests/ladder-log.jsonl`. |
 | Targets | Places on the CCRL Blitz single-CPU list, compared with our self-tested CCRL-scale number (`scripts/ccrl-targets.json`): 3400 (reached 6 Nov), top 100 = 3506 (reached 13 Nov), **next 3700**, long term top 10 = 3751. |
 | Net | H1536 on the gen 18 recipe (merged 12 Dec, STC +11.9, LTC +33.3): (768 inputs x 16 mirrored king buckets -> 1536) x 2 -> pairwise head -> 8 output buckets. Trained on our own self-play plus Leela Chess Zero test80 data (ODbL; see `CREDITS.md`). |
 | Search | PVS alpha-beta with aspiration windows, TT, null move, reverse futility, futility, LMP, LMR, ProbCut, singular extensions, IIR, SEE, history tables (quiet, capture, continuation, correction), cycle detection, Syzygy probing, Lazy SMP. Tunables SPSA-tuned in stacks (latest 3a and 3b, 12 Dec). |
@@ -46,7 +46,7 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 
 | Resource | Doing | Next |
 |---|---|---|
-| CI | release-candidate ladder on main `c4d4828` (started 21:14, ~1 h 05 min) | then tuned stack 3c STC (stcm, front), then LTC verifies of 3a and 3b; second ladder if 3c merges |
+| CI | tuned stack 3c STC (stcm, started 22:28) |  then LTC verifies of 3a and 3b; second ladder if 3c merges |
 | Desktop GPU | idle by policy | post-release only with a stated expected gain |
 | Desktop CPU | Clover loss pipeline and local screens as needed | post-release search screens (200k nodes, 2000 games, pass >= +8, then STC) |
 | Laptop | owner's machine; used only when the owner says so | - |
@@ -54,7 +54,7 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 ## Results of 11-12 December (compact; details in the archive log)
 
 - **Merged:** H1536 i8x4-grid net (QAT, STC +6.5 [2.1, 10.9], 6336 games; +9.6% NPS on Zen 5), time management base allocation x1.07 (`TmBasePct`, LTC +5.5 [1.4, 9.5], 6120 games), Hash default 64 -> 256 MB (CCRL's default; bench identical), g18 net (STC +6.0), search coupling history (+2.6 STC, LTC +1.2 inconclusive, kept), tuned stack 1 (+5.2), H1536 net (STC +11.9, LTC +33.3), tuned stack 3a (+4.8), tuned stack 3b (+2.6), i8 FT storage path (non-regression), FtStore i10 (exact, Zen 5), 512-bit VNNI head L1 (exact, +3.9% Zen 5), eval cache 8 -> 32 MB (exact).
-- **Ladders (self-tested CCRL-scale):** 11 Dec 3663 [3648, 3678] (first ladder with the time control scaled to CCRL's reference machine; new baseline); 12 Dec 3677 [3662, 3692] with H1536.
+- **Ladders (self-tested CCRL-scale):** 11 Dec 3663 [3648, 3678] (first ladder with the time control scaled to CCRL's reference machine; new baseline); 12 Dec 3677 [3662, 3692] with H1536; 12 Dec evening 3690 [3676, 3704] on `c4d4828` (+ i8x4 net, TM x1.07, Hash 256): release-candidate number unless 3c merges.
 - **Rejected or closed:** tuned stack 2 (STC -3.7); g21 net (12 epochs; +2.6, not passed); g17 net (+0.5); i8x4-rounded g18 (-6.4: rounding costs at H1024); FT clip for i8 (costs ~1% val); `bot-time-fix` (low-clock caps cost strength; redesign later).
 - **Research closed under pre-set kill criteria:** H512 distillation (no faster than H1024 in the engine); learned LMR safety rule (1.7% precision); learned time management (+2.8% vs a 10% bar); eval-uncertainty-scaled margins (error only weakly predictable, Spearman ~0.3); drift-position suite as a screen (does not predict SPRT results; kept as a diagnostic). Lesson repeated: fixed-node move-choice screens cannot resolve small search changes; games are the screen.
 - **Diagnosis:** node map: the gap to Clover is a fixed ~2x node cost in the shallow tree (depth <= 8), not deep branching; Elo per node doubling is the same for both engines. Clover-loss analysis: 86% of decisive mistakes are positional, ~80% in the opening or early middlegame; ablations point at futility, LMP and LMR for late quiets. Rule of thumb: +10% NPS ~ +9 Elo against peers.
