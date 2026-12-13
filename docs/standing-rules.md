@@ -72,6 +72,9 @@ kept here: each machine has a gitignored `CLAUDE.local.md` for those.
 - **Before any hand-dispatched CI run,** compare its settings (anchors, games,
   TC, bounds, base ref) with the last comparable run, check the job list
   within minutes of starting it, and fix stale defaults at their source.
+- **Short fine-tunes are screens only:** in Nov, lambda 0.1 won +20-30 in
+  100M-sample fine-tunes and lost -26.6 at full scale. Confirm a recipe
+  change at reduced full-stage scale before a generation decision.
 - **Validation sets:** each net generation gets a fresh held-out set from the
   newest datagen of the current main (never in any pool); see
   `docs/nnue-experiments.md`.
@@ -90,16 +93,40 @@ kept here: each machine has a gitignored `CLAUDE.local.md` for those.
   bulk datagen or training.
 - Own-data datagen is no longer the main data source (T80 accepted 5 Dec);
   restart it only if a test shows own data still adds Elo on top of T80.
-- **GPU power cap:** long training runs only at the owner-set cap (150 W
-  from 2026-11-24; 125 W before). A reboot resets it to the default ~275 W;
-  the owner sets it by hand. Never change the power limit
-  yourself. At the default (uncapped) limit, short experiments only.
+- **GPU power cap:** the owner sets it by hand on Windows: 150 W overnight,
+  up to 250 W while they are around (2026-12-04). A reboot resets it to the
+  default ~275 W. Never change the power limit yourself. At the default
+  (uncapped) limit, short experiments only.
+- **GPU time is not free** (power and heat): every GPU job needs an
+  expected-value case; no multi-day GPU runs (2026-12-12). When no net is
+  training, short proxy jobs (about 20 min to 1 h) need no ask (2026-12-13).
 - Cancelling CI runs and killing owner-started GPU jobs need the owner's OK.
 - The owner's laptop may be in use or asleep: no measurement runs there
   unless the owner says it is free.
 - Don't redeploy the Lichess bot without being asked.
+- When the owner offers a machine for a short window, start something useful
+  on it at once (a missing measurement, a short screen) rather than leave it idle.
+
+## Public text
+- The repository, `plan.md` included, is public: keep it factual and
+  neutral, with no adverse framing about ourselves or others.
+- **Strength label (owner, 2026-12-12):** every public number says it is our
+  own measurement fitted to the CCRL Blitz scale, not an official CCRL
+  rating, e.g. "3690 (self-tested, CCRL Blitz scale; not an official CCRL
+  rating)" at first mention, "self-tested CCRL-scale" after.
+- **Releases:** 1.0 shipped 2026-12-13. No quick point releases; fixes wait
+  on main for the next major milestone (e.g. 3700). Official ratings per
+  release go in `docs/releases.json`.
+- **Name:** keep Rustduck; the crates.io name is taken by an unrelated
+  crate, so no crates.io publishing under it.
 
 ## Working safely
+- **"Review this" means review:** report alignment, conflicts and ideas, and
+  add good ideas to `plan.md`; don't change queued or running work because of
+  a review unless there is a concrete bug or the owner says to act.
+- Tool gotchas: `nnue-trainer unpack X /dev/stdout` writes at fixed offsets
+  and corrupts concatenated output (unpack to a file); macOS has no `timeout`.
+  fastchess writes `config.json` into its working directory (gitignored).
 - Scratch work and git worktrees go in a scratch directory, never inside the
   repo checkout; never `rm -rf`, `git checkout --`, `git reset --hard`,
   `git stash`, or shell redirects into the repo.

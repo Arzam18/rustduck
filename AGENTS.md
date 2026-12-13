@@ -11,6 +11,9 @@ Dependencies: none beyond Rust stdlib and project-local scripts using Python std
 
 ## New to this project?
 Read `docs/standing-rules.md` (the owner's rules, for every machine and session) and `plan.md`.
+If the checkout has a `CLAUDE.local.md` (gitignored, one per machine), read it too whatever agent
+you are: it holds this machine's private setup (how to reach the other machines, local paths, git
+push quirks). Machine details go there, never in this public repository.
 Then `docs/handoff.md`: the loop to follow, what is safe to do, what
 never to do, and a backlog of precisely specified ideas.
 
