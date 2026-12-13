@@ -1,8 +1,10 @@
 # Credits and attribution
 
 Rustduck is an independent engine. No code was copied from other chess engines: every file was written
-for this project. Where a technique or a numeric constant comes from published work or another engine, it is
-credited here; [`docs/provenance-review.md`](docs/provenance-review.md) records what was checked, what was
+for this project. Because most of it was written by AI coding agents, we also checked the numeric values in
+the search against published work and public engines; a few were found to match another engine's, and each
+is listed below with what we did about it. Where a technique or a numeric constant comes from published work
+or another engine, it is credited here; [`docs/provenance-review.md`](docs/provenance-review.md) records what was checked, what was
 changed and what is still open. Other engines are used only as opponents in tests (see "Testing" below).
 If you believe something is missing or wrong, please open an issue.
 
@@ -21,8 +23,14 @@ If you believe something is missing or wrong, please open an issue.
   (10) comes from that grid (see `docs/provenance-review.md`, items 2a-2c).
 - **Singular extension parameters**: the technique is textbook (see above). Its margin and minimum depth are
   tuned by our own SPSA; its TT-depth requirement, verification depth, multi-cut return and negative
-  extension still have values that match one public engine's code of about 2020 and are being measured
-  one at a time (`docs/provenance-review.md`, item 3d).
+  extension originally matched one public engine's code of about 2020 and were then measured one at a time
+  in our own grid: the verification depth changed and the other three were kept because no alternative
+  measured better; a later SPSA of ours then moved the margin and the TT-depth requirement
+  (`docs/provenance-review.md`, items 3d and 4l).
+- **Correction history** (learned corrections to the static eval, keyed by slices of the position): a
+  publicly described technique used by several open-source engines (we have not established who first
+  published it; corrections welcome). Our tables, update rule and SPSA-tuned weights are our own
+  (`docs/provenance-review.md`, item 4h).
 - **NNUE** (efficiently updatable neural network evaluation): Yu Nasu, 2018. Our network shapes, trainers
   (`tools/nnue-trainer*`) are our own; training data is listed under "Training data" below (see `docs/nnue.md`).
 - **Upcoming-repetition (cycle) detection with cuckoo tables**: Marcel van Kervinck's published method.
