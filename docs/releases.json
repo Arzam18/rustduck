@@ -1,5 +1,5 @@
 {
-  "comment": "Published releases, newest last. Read by the dashboard (deploy/dashboard/server.py) from main. rating/ci = the ladder that measured the release's engine (engine_sha); add a row with each release.",
+  "comment": "Published releases, newest last. Read by the dashboard (deploy/dashboard/server.py) from main. rating/ci = the ladder that measured the release's engine (engine_sha); add a row with each release. ccrl = the official CCRL rating once listed: {\"list\": \"Blitz\", \"rating\": n, \"ci\": [lo, hi], \"url\": \"...\"}; null until then.",
   "releases": [
     {
       "version": "1.0",
@@ -8,10 +8,14 @@
       "sha": "7599a18",
       "engine_sha": "c4d4828",
       "rating": 3690,
-      "ci": [3676, 3704],
+      "ci": [
+        3676,
+        3704
+      ],
       "bench": 177847,
       "url": "https://github.com/dukky/rustduck/releases/tag/v1.0",
-      "summary": "First release: H1536 NNUE, Lazy SMP, Syzygy, binaries for Linux, Windows and macOS."
+      "summary": "First release: H1536 NNUE, Lazy SMP, Syzygy, binaries for Linux, Windows and macOS.",
+      "ccrl": null
     }
   ]
 }

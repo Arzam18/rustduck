@@ -788,9 +788,9 @@ function renderReleases(s) {
   const last = rs[0];
   $("latest-release").innerHTML = last ? ` Latest release: <a href="${esc(last.url)}">Rustduck ${esc(last.version)}</a> (${shortDate(last.date)}).` : "";
   if (!rs.length) return;
-  $("releases").innerHTML = `<table><thead><tr><th>Release</th><th>Date</th><th class="num">Strength at release</th><th class="num hide-sm">Bench</th><th>Notes</th></tr></thead><tbody>` +
+  $("releases").innerHTML = `<table><thead><tr><th>Release</th><th>Date</th><th class="num">Self-tested at release</th><th class="num">Official CCRL</th><th class="num hide-sm">Bench</th><th>Notes</th></tr></thead><tbody>` +
     rs.map((r) => `<tr><td><a href="${esc(r.url)}"><b>${esc(r.version)}</b></a>${r.sha ? `<div class="meta mono">${esc(r.sha)}</div>` : ""}</td><td style="white-space:nowrap">${shortDate(r.date)}</td>
-      <td class="num">${r.rating != null ? `${fmt(r.rating)}<div class="meta">${fmt(r.ci?.[0])}–${fmt(r.ci?.[1])}</div>` : "–"}</td><td class="num mono hide-sm">${r.bench ? fmt(r.bench) : ""}</td>
+      <td class="num">${r.rating != null ? `${fmt(r.rating)}<div class="meta">${fmt(r.ci?.[0])}–${fmt(r.ci?.[1])}</div>` : "–"}</td><td class="num">${r.ccrl && r.ccrl.rating != null ? `${r.ccrl.url ? `<a href="${esc(r.ccrl.url)}">${fmt(r.ccrl.rating)}</a>` : fmt(r.ccrl.rating)}<div class="meta">${esc(r.ccrl.list || "")}${r.ccrl.ci ? ` ${fmt(r.ccrl.ci[0])}–${fmt(r.ccrl.ci[1])}` : ""}</div>` : '<span class="meta">not yet listed</span>'}</td><td class="num mono hide-sm">${r.bench ? fmt(r.bench) : ""}</td>
       <td>${esc(r.summary || "")}${r.engine_sha ? `<div class="meta">rating: the ladder on engine commit <span class="mono">${esc(r.engine_sha)}</span>, ${esc(SELF_TESTED)}</div>` : ""}</td></tr>`).join("") + "</tbody></table>";
 }
 
