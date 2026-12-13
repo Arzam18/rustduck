@@ -79,6 +79,15 @@ Classic ML aimed at the development loop, not the engine: spend fewer games per 
 experiments. Acceptance stays with the SPRT; none of these may accept or reject a change on its own. All are
 stdlib Python or Rust (no dependencies). Order by expected Elo/hour:
 
+0. **Factorial testing (several changes per match).** Not a guess but a real multiplier: put k independent
+   changes behind UCI toggles; in every game a random half are on, all against `main`. Each change's effect is
+   estimated from all N games at about the precision of an N-game A/B, so 4-8 changes cost about one test.
+   Group changes that touch different parts of the search (or estimate pairwise interactions); the
+   multi-hypothesis SPRT needs its error rates worked out. Steps: (a) simulate the design and stopping rule
+   in stdlib Python (no runner time); (b) a calibration run on 3-4 changes that already have SPRT results
+   (toggle them off on `main`) and check the estimates match; (c) pilot on the first 3-4 post-release search
+   items. Winners still get their own LTC check. Kill: estimates in (b) outside the SPRT intervals, or the
+   pilot needing more than ~2x one SPRT's games.
 1. **SPRT variance reduction (regression adjustment, CUPED-style).** Use covariates the change cannot affect
    (per-opening-pair difficulty estimated from past matches, colour) to cut the variance left after pairing
    and pentanomial scoring. Replay offline on stored SPRT games first; no runner time. Kill: < 10% fewer
