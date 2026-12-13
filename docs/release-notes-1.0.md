@@ -20,17 +20,24 @@ development; it was renamed because another engine already uses that name.
 Pick the binary for your machine from the release page. Files are named
 `rustduck-1.0-<os>-<tier>`; check them against `SHA256SUMS`.
 
+**Most testers want `x86-64-v3`** (`windows-x86-64-v3.exe` or `linux-x86-64-v3`): it runs on
+every x86-64 CPU from 2013 on (Intel Haswell and later, every AMD Ryzen) and is the fastest
+x86 build.
+
 | Your machine | File |
 |---|---|
-| Windows / Linux PC with AVX2 (Intel Haswell 2013 and later, every AMD Ryzen) | `windows-x86-64-v3.exe` / `linux-x86-64-v3` |
-| Older x86-64 PC without AVX2 | `windows-x86-64-v2.exe` / `linux-x86-64-v2` |
+| Windows / Linux PC from 2013 on (AVX2: Intel Haswell and later, every AMD Ryzen) | `windows-x86-64-v3.exe` / `linux-x86-64-v3` |
+| Older x86-64 PC without AVX2 (needs SSE4.2 and POPCNT) | `windows-x86-64-v2.exe` / `linux-x86-64-v2` |
 | Mac with Apple Silicon | `macos-arm64` |
 | Intel Mac | `macos-x86-64` |
 | Linux on 64-bit ARM | `linux-aarch64` |
 
-The `v3` binaries detect AVX-512 and VNNI at startup and use them when present; there
-is no separate AVX-512 build. To check a download, type `bench` in a console: every
-binary must print the bench count in the table above.
+There is no separate AVX-512 build. Every x86-64 binary, `v2` included, checks the CPU at
+startup and runs the network on the fastest kernels it has (AVX-512 with VNNI, AVX-512, or
+AVX2); `bench` prints the one in use (`NNUE SIMD`). The tier (`v2` / `v3`) only sets which
+instructions the rest of the engine may use: `v3` is a few percent faster and needs AVX2, `v2`
+exists for older CPUs. To check a download, type `bench` in a console: every binary must
+print the bench count in the table above.
 
 ## Strength
 
