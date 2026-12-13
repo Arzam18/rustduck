@@ -9,7 +9,7 @@ development; it was renamed because another engine already uses that name.
 
 ## Release candidate
 
-| | |
+| Release | Rustduck 1.0 |
 |---|---|
 | Commit | tag `v1.0`; the engine is identical to `c4d4828`, the commit the ladder measured |
 | Strength | **3690** (self-tested, CCRL Blitz scale; not an official CCRL rating), 95% interval 3676-3704 |
