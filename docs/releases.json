@@ -1,0 +1,17 @@
+{
+  "comment": "Published releases, newest last. Read by the dashboard (deploy/dashboard/server.py) from main. rating/ci = the ladder that measured the release's engine (engine_sha); add a row with each release.",
+  "releases": [
+    {
+      "version": "1.0",
+      "tag": "v1.0",
+      "date": "2026-12-13T10:51:46Z",
+      "sha": "7599a18",
+      "engine_sha": "c4d4828",
+      "rating": 3690,
+      "ci": [3676, 3704],
+      "bench": 177847,
+      "url": "https://github.com/dukky/rustduck/releases/tag/v1.0",
+      "summary": "First release: H1536 NNUE, Lazy SMP, Syzygy, binaries for Linux, Windows and macOS."
+    }
+  ]
+}

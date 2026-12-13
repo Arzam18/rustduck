@@ -25,8 +25,9 @@ The layout is checked at 390 px wide (phone) as well as desktop.
 `server.py` is Python stdlib only. It reads public data (no token):
 
 - `raw.githubusercontent.com`: `tests/ladder-log.jsonl`, `tests/sprt-log.jsonl`,
-  `plan.md`, `scripts/queue-settings.json` (wave sizes, time controls) and
-  `scripts/ccrl-targets.json` (CCRL list thresholds) on `main`; `queue.json`
+  `plan.md`, `scripts/queue-settings.json` (wave sizes, time controls),
+  `scripts/ccrl-targets.json` (CCRL list thresholds) and `docs/releases.json` (published releases:
+  chart line, Releases card, ladder-table badge, intro link; add a row with each release) on `main`; `queue.json`
   and `log.jsonl` on `queue-state`; `net/experiments.jsonl` (main, else the
   `netloop` branch) and the v1 `net/chain.json`. The NNUE panel lists every net
   branch's latest gate status straight from the queue log joined by branch

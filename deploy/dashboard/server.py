@@ -460,6 +460,9 @@ def build_status():
     # Wave sizes per queue mode, from the file scripts/queue.py itself reads.
     qcfg = fetch("queue_settings", f"{RAW}/main/scripts/queue-settings.json", TTL_RAW, json.loads) or {}
     ccrl = fetch("ccrl_targets", f"{RAW}/main/scripts/ccrl-targets.json", TTL_RAW, json.loads)
+    rel = fetch("releases", f"{RAW}/main/docs/releases.json", TTL_RAW, json.loads)
+    releases = [r for r in (rel.get("releases") if isinstance(rel, dict) else None) or []
+                if isinstance(r, dict) and r.get("version") and r.get("date")]
     if not (isinstance(ccrl, dict) and ccrl.get("targets")):
         ccrl = dict(CCRL_TARGETS_FALLBACK, fallback=True)
     short = min(ccrl["targets"], key=lambda t: t["rating"])
@@ -692,6 +695,7 @@ def build_status():
         "repo": REPO,
         "target": target,
         "ccrl_targets": ccrl,
+        "releases": releases,
         "strength": strength,
         "net_chain": {"nets": nets, "ref": chain_ref, "audit_doc": NET_V1_AUDIT},
         "net_gates": net_gates,
