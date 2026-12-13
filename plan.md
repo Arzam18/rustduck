@@ -30,6 +30,7 @@ _Last updated: 2026-12-13 19:04 (UK)._
 
 | When | Work |
 |---|---|
+| Next session, first | Read the audit's "Second review" section: proposed ordering, and an owner decision on sending search changes straight to LTC (or a wider STC margin). |
 | In progress | `codex/skip-losing-captures` skips ordering losing captures already discarded by quiescence and ProbCut. Compare identical bench counts and both eval hashes, then interleave CPU runs. |
 | Before the next peer measurement | Report final nodes after helper join including the partial iteration. Keep completed-depth curves separate. Review `node-count-once` separately when no fixed-node tune is running. |
 | Before the next speedup or replay | Queue maintainer to require HCE and NNUE hashes, counts and a successful process. Current parser reads only HCE. Independently verify both until fixed. |
