@@ -157,9 +157,9 @@ lacks POPCNT and AVX2. On Apple Silicon a plain `cargo build --release` is as fa
 - Testing used fastchess, the CCRL-rated anchor engines listed in `CREDITS.md`, an
   opening book from the Stockfish project's public books, and the Lichess tablebase API
   as an oracle for the prober. Thanks to all their authors and to the CCRL testers.
-- AI disclosure: Rustduck is written almost entirely by AI coding agents (the earliest
-  versions with OpenAI models, since then nearly all by Anthropic's Claude models in
-  Claude Code) under the direction
-  of its maintainer, who sets the goals and rules and decides what ships. Every engine
-  change is accepted or rejected by statistical game tests, not by review alone. See
-  the README.
+- AI disclosure: Rustduck's code is written by AI coding agents: the earliest versions with
+  OpenAI models, since then nearly all with Anthropic's Claude in Claude Code. Its maintainer,
+  dukky, directs the work: sets the goals and priorities, decides what to try and what ships,
+  points the agents at where to look (published literature, peer engines as benchmarks), and
+  regularly checks the work and keeps it on course. Every engine change is accepted or rejected
+  by statistical game tests (SPRT), not by review alone. See the README.

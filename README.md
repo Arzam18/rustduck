@@ -137,10 +137,11 @@ contributor and agent notes: [`AGENTS.md`](AGENTS.md).
 
 ### AI disclosure
 
-Rustduck is built almost entirely by AI coding agents working under the direction of its maintainer
-(dukky), who sets the goals and rules and decides what ships. The earliest versions (March 2026) were
-written with OpenAI models through the pi coding agent (the engine's original `id author` read
-"pi+chatgpt"); since then nearly all code, experiments and documentation have been written by Anthropic's
-Claude models in Claude Code, as the `Co-Authored-By` trailers in the git history record. Every engine
-change is accepted or rejected by statistical game testing (SPRT) on GitHub Actions, not by review alone,
-and the engine's strength numbers come from games against independently rated engines.
+Rustduck's code is written by AI coding agents. The earliest versions (March 2026) were written with
+OpenAI models through the pi coding agent (the engine's original `id author` read "pi+chatgpt"); since then
+nearly all code, experiments and documentation have been written by Anthropic's Claude models in Claude
+Code, as the `Co-Authored-By` trailers in the git history record. Its maintainer, dukky, directs the work:
+sets the goals and priorities, decides what to try and what ships, points the agents at where to look
+(published literature, peer engines as benchmarks), and regularly checks the work and keeps it on course.
+Every engine change is accepted or rejected by statistical game testing (SPRT) on GitHub Actions, not by
+review alone, and the engine's strength numbers come from games against independently rated engines.
