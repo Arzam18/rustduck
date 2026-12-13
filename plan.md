@@ -49,6 +49,8 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 
 ## Running now (12 Dec evening)
 
+**13 Dec afternoon (post-1.0):** tuned stacks 3a/3b reverted on main (`e8b2170`). **CI: post-1.0 SPSA** (`tune/spsa-post10.json`, run 49126680875: 32 search params from main's defaults at 20+0.2, 12 shards x 20 iterations x 8 pairs, 40 rounds, mean; ~2 days, ends ~Tue 15 Dec): retunes the 3a/3b margins at a time control that should transfer to LTC and covers search-order items 1 (history-aware futility/LMP/SEE, from off) and 5 (aspiration, NMP). Result is a candidate: round the values, STC [0, 3] then LTC verify. Plus a post-revert baseline ladder (queue). **Desktop:** proxy representativeness study (`~/agent-runs/proxystudy`, 1/100 and 1/30 of the production final stage, lambda 0.1 vs 0.5 known answer), then the bullet vs ours quality test; after that the desktop goes back to the owner (net training paused).
+
 | Resource | Doing | Next |
 |---|---|---|
 | CI | LTC verify of tuned stack 3a (from 13 Dec 00:02) | then the LTC verify of 3b; a failed verify means a hand revert before the release |
