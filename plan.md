@@ -42,6 +42,8 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 - 1.0.1 candidates: Windows large pages (try VirtualAlloc MEM_LARGE_PAGES, fall back silently; Linux huge pages measured +4-6% NPS); full UCI search output (owner 13 Dec: listed as a 1.0 limitation): PV from a TT walk on a board copy after each depth, `nps`, `hashfull` from a 1000-entry sample, optionally `seldepth` (one max per node; bench-identical, merge as a speedup).
 - Open owner decisions: the Lichess bot's Dokku app name (`rustfish-bot`, server-side only; the Lichess account is already `rustduck`); when to drop the old dashboard URL alias.
 
+**Morning of 13 Dec (owner):** (1) review and publish the draft release "Rustduck 1.0" (Releases page; 7 binaries + SHA256SUMS, all bench 177847; text = `docs/release-notes-1.0.md` + the build table); (2) decide the Lichess bot redeploy on `v1.0` (rebase the Black book fix from `bot-deploy-1212` onto the tag, push to Dokku `rustfish-bot`); (3) the talkchess/CCRL submission (`docs/ccrl-submission.md`). Desktop shut down 13 Dec 00:19; on restart check the E: drive in WSL (it dropped out on 12 Dec: Windows saw it, WSL got "No such device"). Queue: LTC verifies of 3a and 3b continue; a failed verify means a revert in 1.0.1.
+
 ## Running now (12 Dec evening)
 
 | Resource | Doing | Next |
