@@ -241,14 +241,14 @@ impl HeadNet {
         // SAFETY: AVX2 is enabled; in-bounds unaligned loads.
         unsafe {
             let p = z1.as_ptr() as *const __m256i;
-            self.rest_avx2_v(b, std::array::from_fn(|q| _mm256_loadu_si256(p.add(q))))
+            self.rest_avx2_v::<false>(b, std::array::from_fn(|q| _mm256_loadu_si256(p.add(q))))
         }
     }
 
-    /// `rest_avx2` on z1 in H1 / 8 registers (callers enable AVX2).
+    /// Callers enable AVX2 and, for WIDE, AVX-512F.
     #[cfg(target_arch = "x86_64")]
     #[inline(always)]
-    unsafe fn rest_avx2_v(&self, b: usize, z1: [std::arch::x86_64::__m256i; NV]) -> f32 {
+    unsafe fn rest_avx2_v<const WIDE: bool>(&self, b: usize, z1: [std::arch::x86_64::__m256i; NV]) -> f32 {
         use std::arch::x86_64::*;
         // SAFETY: fixed-size arrays, all accesses in bounds (unaligned loads).
         unsafe {
@@ -261,31 +261,55 @@ impl HeadNet {
                 let c = _mm256_min_ps(_mm256_max_ps(z, zero), one);
                 *u = _mm256_mul_ps(c, c);
             }
-            // u[k] broadcast in registers (128-bit half duplicated, then an
-            // in-lane shuffle), not a store and 16 reloads: shorter latency
-            // from u to the first L2 product.
-            let mut d = [zero; 2 * NV];
-            for (q, &v) in u.iter().enumerate() {
-                d[2 * q] = _mm256_permute2f128_ps::<0x00>(v, v);
-                d[2 * q + 1] = _mm256_permute2f128_ps::<0x11>(v, v);
-            }
-            let mut uk = [zero; H1];
-            for (q, &h) in d.iter().enumerate() {
-                uk[4 * q] = _mm256_shuffle_ps::<0x00>(h, h);
-                uk[4 * q + 1] = _mm256_shuffle_ps::<0x55>(h, h);
-                uk[4 * q + 2] = _mm256_shuffle_ps::<0xAA>(h, h);
-                uk[4 * q + 3] = _mm256_shuffle_ps::<0xFF>(h, h);
-            }
-            let w2 = &self.w2[b];
-            let mut z2 = [zero; H2 / 8];
-            for (r, z) in z2.iter_mut().enumerate() {
-                *z = _mm256_loadu_ps(self.b2[b].as_ptr().add(8 * r));
-            }
-            for k in 0..KA {
-                for (r, z) in z2.iter_mut().enumerate() {
-                    *z = _mm256_add_ps(*z, _mm256_mul_ps(_mm256_loadu_ps(w2[k].as_ptr().add(8 * r)), uk[k]));
+            let z2: [__m256; H2 / 8] = if WIDE {
+                // Each lane keeps its original accumulation order. Only the
+                // output width changes. The caller enables AVX-512F.
+                let mut accum = [
+                    _mm512_loadu_ps(self.b2[b].as_ptr()),
+                    _mm512_loadu_ps(self.b2[b].as_ptr().add(16)),
+                ];
+                let inputs = u.as_ptr().cast::<f32>();
+                for k in 0..KA {
+                    let x = _mm512_set1_ps(*inputs.add(k));
+                    let weights = self.w2[b][k].as_ptr();
+                    for (r, z) in accum.iter_mut().enumerate() {
+                        *z = _mm512_add_ps(*z, _mm512_mul_ps(_mm512_loadu_ps(weights.add(16 * r)), x));
+                    }
                 }
-            }
+                [
+                    _mm512_castps512_ps256(accum[0]),
+                    _mm256_castsi256_ps(_mm512_extracti64x4_epi64::<1>(_mm512_castps_si512(accum[0]))),
+                    _mm512_castps512_ps256(accum[1]),
+                    _mm256_castsi256_ps(_mm512_extracti64x4_epi64::<1>(_mm512_castps_si512(accum[1]))),
+                ]
+            } else {
+                // u[k] broadcast in registers (128-bit half duplicated, then an
+                // in-lane shuffle), not a store and 16 reloads: shorter latency
+                // from u to the first L2 product.
+                let mut d = [zero; 2 * NV];
+                for (q, &v) in u.iter().enumerate() {
+                    d[2 * q] = _mm256_permute2f128_ps::<0x00>(v, v);
+                    d[2 * q + 1] = _mm256_permute2f128_ps::<0x11>(v, v);
+                }
+                let mut uk = [zero; H1];
+                for (q, &h) in d.iter().enumerate() {
+                    uk[4 * q] = _mm256_shuffle_ps::<0x00>(h, h);
+                    uk[4 * q + 1] = _mm256_shuffle_ps::<0x55>(h, h);
+                    uk[4 * q + 2] = _mm256_shuffle_ps::<0xAA>(h, h);
+                    uk[4 * q + 3] = _mm256_shuffle_ps::<0xFF>(h, h);
+                }
+                let w2 = &self.w2[b];
+                let mut z2 = [zero; H2 / 8];
+                for (r, z) in z2.iter_mut().enumerate() {
+                    *z = _mm256_loadu_ps(self.b2[b].as_ptr().add(8 * r));
+                }
+                for k in 0..KA {
+                    for (r, z) in z2.iter_mut().enumerate() {
+                        *z = _mm256_add_ps(*z, _mm256_mul_ps(_mm256_loadu_ps(w2[k].as_ptr().add(8 * r)), uk[k]));
+                    }
+                }
+                z2
+            };
             let mut t = [zero; H2 / 8];
             for r in 0..H2 / 8 {
                 let c = _mm256_min_ps(_mm256_max_ps(z2[r], zero), one);
@@ -892,19 +916,19 @@ pub(crate) mod kernels {
     #[target_feature(enable = "avx2")]
     unsafe fn l1_rest_v0(net: &HeadNet, b: usize, x: &[u8; N_IN], nnz: &[u16]) -> f32 {
         // SAFETY: AVX2 is enabled.
-        unsafe { net.rest_avx2_v(b, l1_avx2::<0>(&net.w1[b].0, x, nnz)) }
+        unsafe { net.rest_avx2_v::<false>(b, l1_avx2::<0>(&net.w1[b].0, x, nnz)) }
     }
 
     #[target_feature(enable = "avx2,avxvnni")]
     unsafe fn l1_rest_v1(net: &HeadNet, b: usize, x: &[u8; N_IN], nnz: &[u16]) -> f32 {
         // SAFETY: AVX-VNNI is enabled.
-        unsafe { net.rest_avx2_v(b, l1_avx2::<1>(&net.w1[b].0, x, nnz)) }
+        unsafe { net.rest_avx2_v::<false>(b, l1_avx2::<1>(&net.w1[b].0, x, nnz)) }
     }
 
     #[target_feature(enable = "avx2,avx512f,avx512vnni,avx512vl")]
     unsafe fn l1_rest_v2(net: &HeadNet, b: usize, x: &[u8; N_IN], nnz: &[u16]) -> f32 {
         // SAFETY: AVX512-VNNI + VL are enabled.
-        unsafe { net.rest_avx2_v(b, l1_avx2::<2>(&net.w1[b].0, x, nnz)) }
+        unsafe { net.rest_avx2_v::<false>(b, l1_avx2::<2>(&net.w1[b].0, x, nnz)) }
     }
 
     /// `l1_rest` with 512-bit AVX512-VNNI: used where the 512-bit fused
@@ -912,7 +936,7 @@ pub(crate) mod kernels {
     #[target_feature(enable = "avx2,avx512f,avx512bw,avx512vnni")]
     unsafe fn l1_rest_v3(net: &HeadNet, b: usize, x: &[u8; N_IN], nnz: &[u16]) -> f32 {
         // SAFETY: AVX512-VNNI (+F, BW) is enabled.
-        unsafe { net.rest_avx2_v(b, l1_avx512(&net.w1[b].0, x, nnz)) }
+        unsafe { net.rest_avx2_v::<true>(b, l1_avx512(&net.w1[b].0, x, nnz)) }
     }
 
     /// `l1_avx2` with zmm registers: a chunk's H1 * 4 weight bytes are
