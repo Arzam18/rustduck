@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 13:57 (UK)._
+_Last updated: 2026-12-14 14:02 (UK)._
 
 ## Status
 
@@ -40,7 +40,7 @@ _Last updated: 2026-12-14 13:57 (UK)._
 | CI priority, 14 Dec | [Matched pilot](docs/archive/search-pilot-2026-12-14.md) used as a tie-break only. Queue confirmed `lmr-root-close` first after `lmp-deeper`, then `lmr-root-pv`, `nmp-allnode` and `fix-preroot-repetition`. Every pilot interval includes zero. Preserve GitHub acceptance gates. |
 | Root diagnostics | `research/root-allocation` (22f1928) adds feature `root-trace` and `scripts/diag/root_trace.py`. Startpos at 10k, Hash 1, had 51 reduced searches within 30 cp by prior score, all upper bounds. Compare warm and fresh searches, bound type, prior rank, reduction and re-search cost on both lost and retained moves. Check aspiration retries and deferred scoring before further margin sweeps. |
 | Rare search cases | `aspiration-mate-window` (15e9a4e) opens the failed side on a mate bound. The audit KQK example had 484 failed windows. Depth 7 now takes 10,361 vs 14,225 nodes with the same mate in three. This and the stop fix passed CI. Both standard benches and both eval hashes match. Hold for a correctness batch with a GitHub strength test. No general speed estimate. |
-| Next correctness branches, before release | `fix-preroot-repetition` (`c710451`) passed CI and is queued for LTC after `nmp-allnode`. Direct and upcoming checks respect pre-root history and null boundaries. The KQK fixture now scores mate −2 on occurrence two and draw on three. Default bench unchanged, bench 15 changed from 3,717,062 to 3,764,854. Next up are TT clock context, stalemate, two-knight mate, WDL-only fallback and root limits. Check UCI stop, searchmoves and position validation. See audit for fixtures. |
+| Next correctness branches, before release | `fix-preroot-repetition` (`c710451`) passed CI and is queued for LTC after `nmp-allnode`. Direct and upcoming checks respect pre-root history and null boundaries. The KQK fixture now scores mate −2 on occurrence two and draw on three. Default bench unchanged, bench 15 changed from 3,717,062 to 3,764,854. In progress on `fix-tt-mate-clock`: reject mate bounds beyond the fifty-move horizon. Then stalemate, two-knight mate, WDL-only fallback and root limits. Check UCI stop, searchmoves and position validation. See audit for fixtures. |
 | Before data or trainer use | Check held-out identities, atomic saves, resume and worker failure handling. Avoid shuffle --consume until write verification. Test CUDA fallback offsets and CPU tile isolation. Refresh embed fixtures and record the selected epoch. |
 | Before local tooling is reused | Fix gauntlet colour and adjudication, UCI timeouts, runner concurrency and smoke-test result checks. |
 
@@ -105,7 +105,7 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 
 ## Next: post-release search order
 
-14 Dec desktop screen, separate builds against the same champion. Test depth-two child evaluation for late quiets, extra reduction for very late moves at depth eight and above, volatility-aware aspiration windows and extra room for high-history quiets at the move-count limit. Use independent patches on the existing node convention. Compare change frequency and cost before interpreting outcomes. The earlier [640-game pilot](docs/archive/search-pilot-2026-12-14.md) needs about 4.7 hours scaled to 10,000 games. New mechanisms offer more information than repeating queued tests. A positive screen still needs GitHub testing.
+14 Dec desktop screen, separate builds against the same champion. Test depth-two child evaluation for late quiets, extra reduction for very late moves at depth eight and above, volatility-aware aspiration windows and extra room for high-history quiets at the move-count limit. Use independent patches on the existing node convention. Compare change frequency and cost before interpreting outcomes. Running since 14:01 UK (8e40e9b builds, d8b9438 runner). Five arms at two games each, seed 1412267. All evaluation hashes matched. Check paired.csv and exit status before reading results. The earlier [640-game pilot](docs/archive/search-pilot-2026-12-14.md) needs about 4.7 hours scaled to 10,000 games. New mechanisms offer more information than repeating queued tests. A positive screen still needs GitHub testing.
 
 Screen each at 200k nodes (2000 games, with a dummy control arm where the measurement is fixed-node), pass >= +8,
 then STC [0, 3] and an LTC verify.
