@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 09:36 (UK)._
+_Last updated: 2026-12-14 09:49 (UK)._
 
 ## Status
 
@@ -31,11 +31,8 @@ _Last updated: 2026-12-14 09:36 (UK)._
 | When | Work |
 |---|---|
 | Next session, first | Read the audit's "Second review" section: proposed ordering, and an owner decision on sending search changes straight to LTC (or a wider STC margin). |
-| Awaiting speed evidence | `speed-qsearch-handoff` (7ed91b7) skips repeated draw checks only on the same position coming from negamax. Node accounting stays unchanged. Both benches, both hashes and 82 searches matched main, including 18 draw-sensitive cases. |
-| Awaiting speed evidence | `speed-see-cutoffs` (e670a72) resolves exchange bounds earlier. Reference and threshold tests passed. Both benches, both hashes and 64 warm and fresh searches matched, including HCE and NNUE. |
-| Awaiting speed evidence | `speed-lmp-skip-quiets` (d29f16d) skips remaining ordinary quiets at the fixed move-count limit. Both benches and both hashes matched. All 64 warm and fresh searches matched across default, zero limits and both history extremes. |
-| Speed comparison | `tools/speed-checks` (4fb081d) validates default and depth-15 nodes, HCE and NNUE hashes and counts, and every timed node count. Local mock tests and CI passed. Run `scripts/pgo-compare.sh BASE CANDIDATE 7 13 0` from that branch for each candidate against a frozen main build. Start with the quiescence handoff and exchange checks. Keep candidates separate to attribute any gains. The shared queue gate still needs separate work. |
-| Awaiting speed evidence | `codex/skip-losing-captures` skips ordering losing captures already discarded by quiescence and ProbCut. CI passed. Both benches and both eval hashes match. Desktop disconnected before the interleaved comparison finished. Hold off queue. |
+| Merged 14 Dec | `speed-lmp-skip-quiets` (6e3cb88) skips ordering remaining ordinary quiets once the fixed move-count limit applies. +2.30% NPS over 42 confirmation pairs at depth 13 and +2.51% over 16 pairs at depth 15. Both bench counts and both evaluation hashes match. No Elo estimate. |
+| Closed after measurement | [165 pairs and methodology](docs/archive/speed-2026-12-14.md) against 589fba9 using `tools/speed-checks` (4fb081d). Depth-13 repeats, 24 pairs each, were below the 2% threshold. Handoff (7ed91b7) +0.20%, exchange cutoffs (e670a72) +0.26%, losing captures (8fda50b) +1.39%. Hold all three off queue. |
 | Before the next peer measurement | `codex/final-search-nodes` reports total work after helper join separately from completed depths. [CI passed](https://github.com/dukky/rustduck/actions/runs/49248667187). `fix-stop-research` (7ce0d52) includes reporting and skips retries after cancellation. Use it for peer measurements pending integration. All 21 single-thread limits matched exactly, including 10,000 (was 10,001). SMP still batches counts. Review `node-count-once` separately when no fixed-node tune is running. |
 | Before the next speedup or replay | Queue maintainer to require HCE and NNUE hashes, counts and a successful process. Current parser reads only HCE. Independently verify both until fixed. |
 | Before the next tune or test-policy change | Exclude unused FutilityMarginD2 and check LmpHistMul16 actually changes decisions. Five short search winners gave four inconclusive and one negative long check. Calibrate caps, account for verification cost, have the queue maintainer require complete shards and a minimum pair count before a verdict, pin ladder settings and check opening overlap. |
@@ -92,7 +89,7 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 |---|---|---|
 | CI | merge queue (search items, self-advancing) + SPSA `spsa-post10` (~Tue 15 Dec) | Wed 16 Dec: read results, round SPSA, queue its STC |
 | Desktop GPU | owner's from 13 Dec 18:10 (1/10 proxy arm stopped unfinished) | Wed: 1/30 width + same-recipe noise pair (~27 min per arm; short proxy jobs allowed when no net is training) |
-| Desktop CPU | 30-minute CPU window from 09:35 UK, 14 Dec. | Compare the four speed candidates with frozen 589fba9. Finish by 10:05 UK. |
+| Desktop CPU | Returned to owner at 09:48 UK, 14 Dec. | Four comparisons complete. Temporary builds removed. |
 | Laptop | owner's machine; used only when the owner says so | - |
 
 ## Results of 11-12 December (compact; details in the archive log)
