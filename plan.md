@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 15:24 (UK)._
+_Last updated: 2026-12-14 15:31 (UK)._
 
 ## Status
 
@@ -41,7 +41,7 @@ _Last updated: 2026-12-14 15:24 (UK)._
 | [Quiet scoring measured](docs/archive/quiet-work-2026-12-14.md) | 43.5% of scores never reach quiet selection. `search-defer-quiets` (5a648b6) delayed scoring and threat maps but ran 2.5% slower over 64 paired v3 positions. Best move changed in 15. Park off queue. |
 | Speed triage, 14 Dec | `speed-nnz16` (1329355) AVX-512 index compression matched both benches and hashes, 82 tests passed. −0.22% mean NPS over 16 alternating v3 depth-13 pairs under game load. Too noisy to resolve small effects, no case for more compute. |
 | Correctness sweep | `fix-qs-stalemate` (683b558) fixes the depth-one HCE promotion (c7c8q → c7c8r), both colours and stand-pat cutoff tests passed. Both benches and hashes match. −3.37% mean NPS in 12 alternating depth-13 v3 pairs under game load. Hold off queue. Next test a cheaper fallback using a legal king escape before full generation, then remeasure on an idle CPU if promising. |
-| Root diagnostics | [Matched trace](docs/archive/root-signal-2026-12-14.csv) on `research/root-signal` (adb5b0c). The 30 cp rule covers 18,449/39,173 reduced moves and 35/37 alpha raises. Keep `lmr-root-close` first. Next replay cold depth-eight reduced fail-lows one at a time, with the target searched at full depth, to measure missed moves and cost. |
+| Root diagnostics | [Matched trace and replays](docs/archive/root-signal-2026-12-14.md) on `research/root-signal` (36628ff). The 30 cp rule covers 18,449/39,173 reduced moves and 35/37 alpha raises. Full depth recovered two challenges in 1,760 replays, both from one position. Keep `lmr-root-close` first. No extra margin test until its verdict. |
 | Rare search cases | `aspiration-mate-window` (15e9a4e) opens the failed side on a mate bound. The audit KQK example had 484 failed windows. Depth 7 now takes 10,361 vs 14,225 nodes with the same mate in three. This and the stop fix passed CI. Both standard benches and both eval hashes match. Hold for a correctness batch with a GitHub strength test. No general speed estimate. |
 | Next correctness branches, before release | `fix-preroot-repetition` (`c710451`) passed CI and is queued for LTC after `nmp-allnode`. Direct and upcoming checks respect pre-root history and null boundaries. The KQK fixture now scores mate −2 on occurrence two and draw on three. Default bench unchanged, bench 15 changed from 3,717,062 to 3,764,854. `fix-tt-mate-clock` (8dc0e1a) rechecks mate bounds beyond the fifty-move horizon. Warm KQK at clock 98 now scores an ordinary evaluation then draw. Both benches and hashes matched. Next are stalemate, two-knight mate, WDL-only fallback and root limits. Check UCI stop, searchmoves and position validation. See audit for fixtures. |
 | Before data or trainer use | Check held-out identities, atomic saves, resume and worker failure handling. Avoid shuffle --consume until write verification. Test CUDA fallback offsets and CPU tile isolation. Refresh embed fixtures and record the selected epoch. |
@@ -94,7 +94,7 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 |---|---|---|
 | CI | merge queue (search items, self-advancing) + SPSA `spsa-post10` (~Wed 16 Dec) | Wed 16 Dec: read results, round SPSA, queue its STC |
 | Desktop GPU | owner's from 13 Dec 18:10 (1/10 proxy arm stopped unfinished) | Wed: 1/30 width + same-recipe noise pair (~27 min per arm; short proxy jobs allowed when no net is training) |
-| Desktop CPU | 14 Dec, 3,287/10,000 games at 15:24 UK on de18f78. ETA ~18:10 at current throughput, hard stop 20:55. | Keep the matched control and four search tests at their original size. No extension or automatic promotion. Use RAM scratch for short checks given 16 GB disk free. |
+| Desktop CPU | 14 Dec, 3,572/10,000 games at 15:31 UK on de18f78. ETA ~18:15 at current throughput, hard stop 20:55. | Keep the matched control and four search tests at their original size. No extension or automatic promotion. Use RAM scratch for short checks given 16 GB disk free. |
 | Laptop | Short bursts for builds, correctness checks and games (owner, 14 Dec). | Use x86 for speed work. |
 
 ## Results of 11-12 December (compact; details in the archive log)
