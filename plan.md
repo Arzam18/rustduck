@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 08:57 (UK)._
+_Last updated: 2026-12-14 08:59 (UK)._
 
 ## Status
 
@@ -35,8 +35,8 @@ _Last updated: 2026-12-14 08:57 (UK)._
 | Before the next peer measurement | `codex/final-search-nodes` reports total work after helper join separately from completed depths. [CI passed](https://github.com/dukky/rustduck/actions/runs/49248667187). Use this branch for peer measurements pending integration. Track node budget overshoot separately (10,001 for 10,000 on one thread). Review `node-count-once` separately when no fixed-node tune is running. |
 | Before the next speedup or replay | Queue maintainer to require HCE and NNUE hashes, counts and a successful process. Current parser reads only HCE. Independently verify both until fixed. |
 | Before the next tune or test-policy change | Exclude unused FutilityMarginD2 and check LmpHistMul16 actually changes decisions. Five short search winners gave four inconclusive and one negative long check. Calibrate caps, account for verification cost, have the queue maintainer require complete shards and a minimum pair count before a verdict, pin ladder settings and check opening overlap. |
-| After queued root tests | Compare warm and fresh searches, bound type, prior rank, reduction and re-search cost on both lost and retained moves. Check aspiration retries and deferred scoring before further margin sweeps. |
-| Next correctness branches, before release | `fix-preroot-repetition` (`c710451`) queued for LTC after `nmp-allnode`. Direct and upcoming checks respect pre-root history and null boundaries. The KQK fixture now scores mate −2 on occurrence two and draw on three. Default bench unchanged, bench 15 changed from 3,717,062 to 3,764,854. Next up are TT clock context, stalemate, two-knight mate, WDL-only fallback and root limits. Check UCI stop, searchmoves and position validation. See audit for fixtures. |
+| Root diagnostics in progress | Build a fixed-node trace on `research/root-allocation` while the queued root tests run. Compare warm and fresh searches, bound type, prior rank, reduction and re-search cost on both lost and retained moves. Check aspiration retries and deferred scoring before further margin sweeps. |
+| Next correctness branches, before release | `fix-preroot-repetition` (`c710451`) passed CI and is queued for LTC after `nmp-allnode`. Direct and upcoming checks respect pre-root history and null boundaries. The KQK fixture now scores mate −2 on occurrence two and draw on three. Default bench unchanged, bench 15 changed from 3,717,062 to 3,764,854. Next up are TT clock context, stalemate, two-knight mate, WDL-only fallback and root limits. Check UCI stop, searchmoves and position validation. See audit for fixtures. |
 | Before data or trainer use | Check held-out identities, atomic saves, resume and worker failure handling. Avoid shuffle --consume until write verification. Test CUDA fallback offsets and CPU tile isolation. Refresh embed fixtures and record the selected epoch. |
 | Before local tooling is reused | Fix gauntlet colour and adjudication, UCI timeouts, runner concurrency and smoke-test result checks. |
 
