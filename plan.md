@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 15:19 (UK)._
+_Last updated: 2026-12-14 15:24 (UK)._
 
 ## Status
 
@@ -38,7 +38,7 @@ _Last updated: 2026-12-14 15:19 (UK)._
 | Before the next speedup or replay | Queue maintainer to require HCE and NNUE hashes, counts and a successful process. Current parser reads only HCE. Independently verify both until fixed. |
 | Before the next tune or test-policy change | Exclude unused FutilityMarginD2 and check LmpHistMul16 actually changes decisions. Five short search winners gave four inconclusive and one negative long check. Calibrate caps, account for verification cost, have the queue maintainer require complete shards and a minimum pair count before a verdict, pin ladder settings and check opening overlap. |
 | CI priority, 14 Dec | [Matched pilot](docs/archive/search-pilot-2026-12-14.md) used as a tie-break only. Queue confirmed `lmr-root-close` first after `lmp-deeper`, then `lmr-root-pv`, `nmp-allnode` and `fix-preroot-repetition`. Every pilot interval includes zero. Preserve GitHub acceptance gates. |
-| [Quiet scoring measured](docs/archive/quiet-work-2026-12-14.md) | 43.5% of scores never reach quiet selection. Delaying history reads changed 635 first choices. Test `search-defer-quiets` including deferred threat maps. Screen matched positions on v3 before considering a GitHub strength test. |
+| [Quiet scoring measured](docs/archive/quiet-work-2026-12-14.md) | 43.5% of scores never reach quiet selection. `search-defer-quiets` (5a648b6) delayed scoring and threat maps but ran 2.5% slower over 64 paired v3 positions. Best move changed in 15. Park off queue. |
 | Speed triage, 14 Dec | `speed-nnz16` (1329355) AVX-512 index compression matched both benches and hashes, 82 tests passed. −0.22% mean NPS over 16 alternating v3 depth-13 pairs under game load. Too noisy to resolve small effects, no case for more compute. |
 | Correctness sweep | `fix-qs-stalemate` (683b558) fixes the depth-one HCE promotion (c7c8q → c7c8r), both colours and stand-pat cutoff tests passed. Both benches and hashes match. −3.37% mean NPS in 12 alternating depth-13 v3 pairs under game load. Hold off queue. Next test a cheaper fallback using a legal king escape before full generation, then remeasure on an idle CPU if promising. |
 | Root diagnostics | `research/root-allocation` (22f1928) adds feature `root-trace` and `scripts/diag/root_trace.py`. Startpos at 10k, Hash 1, had 51 reduced searches within 30 cp by prior score, all upper bounds. Compare warm and fresh searches, bound type, prior rank, reduction and re-search cost on both lost and retained moves. Check aspiration retries and deferred scoring before further margin sweeps. |
@@ -94,7 +94,7 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 |---|---|---|
 | CI | merge queue (search items, self-advancing) + SPSA `spsa-post10` (~Wed 16 Dec) | Wed 16 Dec: read results, round SPSA, queue its STC |
 | Desktop GPU | owner's from 13 Dec 18:10 (1/10 proxy arm stopped unfinished) | Wed: 1/30 width + same-recipe noise pair (~27 min per arm; short proxy jobs allowed when no net is training) |
-| Desktop CPU | 14 Dec, 3,126/10,000 games at 15:19 UK on de18f78. ETA ~18:10 at current throughput, hard stop 20:55. | Keep the matched control and four search tests at their original size. No extension or automatic promotion. Use RAM scratch for short checks given 16 GB disk free. |
+| Desktop CPU | 14 Dec, 3,287/10,000 games at 15:24 UK on de18f78. ETA ~18:10 at current throughput, hard stop 20:55. | Keep the matched control and four search tests at their original size. No extension or automatic promotion. Use RAM scratch for short checks given 16 GB disk free. |
 | Laptop | Short bursts for builds, correctness checks and games (owner, 14 Dec). | Use x86 for speed work. |
 
 ## Results of 11-12 December (compact; details in the archive log)

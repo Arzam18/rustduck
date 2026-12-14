@@ -26,3 +26,20 @@ Simple deferral would need a strength test. Even the entire picker
 constructor accounted for only about 3.5% of default-path samples in
 the [profile](speed-2026-12-14.md). Reopen for speed only with a cheap
 way to preserve the original history and tie order.
+
+## Search candidate screen
+
+On 14 December, `search-defer-quiets` (5a648b6) also delayed threat
+maps until needed. Against de18f78 the default bench changed from
+186,266 to 177,494 nodes, depth 15 from 3,717,062 to 4,209,808.
+Both evaluation signatures matched. All 80 active local tests passed.
+
+Use the same 64 positions and settings above, alternating which engine
+goes first per position, one warmup each. Both x86-64-v3 builds shared
+one reserved physical core in turn while games continued on other cores.
+Elapsed time from go to bestmove totalled 9.299 s for base and 9.538 s
+for candidate. Geometric mean paired throughput change was −2.50%
+(approximate 95% interval −4.04% to −0.93% using log ratios). Best
+moves differed on 15 positions. Search trees differ, so this screens
+overall throughput under fixed node budgets. It cannot isolate instruction
+cost or establish strength. No CI game request.
