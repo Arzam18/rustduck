@@ -1496,7 +1496,9 @@ fn search_root(
                 None,
                 true,
             );
-            if reduction > 0 && score > alpha {
+            // Cancellation returns a placeholder zero that can beat a negative
+            // alpha. Unwind without spending another node on verification.
+            if reduction > 0 && score > alpha && !search.stop {
                 // The reduced search says this move might beat alpha; verify it
                 // at full depth before accepting the score.
                 score = -negamax(
@@ -1515,7 +1517,7 @@ fn search_root(
                     true,
                 );
             }
-            if score > alpha && score < beta {
+            if score > alpha && score < beta && !search.stop {
                 score = -negamax(
                     board,
                     depth - 1,
@@ -2306,7 +2308,7 @@ fn negamax_body(
                 reduced || !cut_node,
             );
 
-            if reduced && score > alpha {
+            if reduced && score > alpha && !search.stop {
                 score = -negamax(
                     board,
                     depth - 1,
@@ -2324,7 +2326,7 @@ fn negamax_body(
                 );
             }
 
-            if score > alpha && score < beta {
+            if score > alpha && score < beta && !search.stop {
                 score = -negamax(
                     board,
                     depth - 1,
