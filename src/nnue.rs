@@ -537,13 +537,27 @@ pub(crate) struct Network {
     ft_kind: u8,
 }
 
+#[path = "nnue_layout.rs"]
+mod layout;
+
 impl Network {
+    /// Only the built-in net uses the calibrated order. External files
+    /// and trainer round trips retain their original order.
+    pub(crate) fn embedded() -> Self {
+        Self::decode(crate::EMBEDDED_NET, KB, HEAD && H == 2 * layout::ORDER.len())
+            .expect("embedded NNUE net")
+    }
+
     /// A net for the active king layout.
     pub(crate) fn from_bytes(bytes: &[u8]) -> Result<Self, String> {
         Self::from_bytes_kb(bytes, KB)
     }
 
     pub(crate) fn from_bytes_kb(bytes: &[u8], kb: usize) -> Result<Self, String> {
+        Self::decode(bytes, kb, false)
+    }
+
+    fn decode(bytes: &[u8], kb: usize, reorder: bool) -> Result<Self, String> {
         if bytes.len() != net_bytes(kb) {
             return Err(format!(
                 "net is {} bytes, expected {} (H={H}, {kb} king bucket(s), {BUCKETS} output bucket(s))",
@@ -552,19 +566,30 @@ impl Network {
             ));
         }
         let mut words = bytes.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]));
-        let ft_w: Vec<i16> = words.by_ref().take(kb * INPUTS * H).collect();
+        let mut ft_w: Vec<i16> = words.by_ref().take(kb * INPUTS * H).collect();
         let mut ft_b = [0i16; H];
         for v in ft_b.iter_mut() {
             *v = words.next().unwrap();
         }
-        let out_w: Vec<i16> = words.by_ref().take(BUCKETS * 2 * H).collect();
+        let mut out_w: Vec<i16> = words.by_ref().take(BUCKETS * 2 * H).collect();
         let mut out_b = [0i16; BUCKETS];
         for v in out_b.iter_mut() {
             *v = words.next().unwrap();
         }
+        if reorder {
+            layout::reorder(&mut ft_w);
+            layout::reorder(&mut ft_b);
+            layout::reorder(&mut out_w);
+        }
         let mut net = Self::from_parts(ft_w, ft_b, out_w, out_b);
         if HEAD {
-            net.head = Some(Box::new(head::HeadNet::from_words(words.collect())));
+            let mut raw: Vec<_> = words.collect();
+            if reorder {
+                for bucket in raw.chunks_exact_mut(head::HEAD_WORDS / BUCKETS) {
+                    layout::reorder(&mut bucket[..head::H1 * H]);
+                }
+            }
+            net.head = Some(Box::new(head::HeadNet::from_words(raw)));
         }
         // FtStore auto: i8 rows when every feature weight fits (exact, half
         // the bytes per row); other nets keep the original i16 kernels.

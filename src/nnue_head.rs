@@ -2184,6 +2184,14 @@ mod permute {
     }
 
     #[test]
+    fn embedded_layout_matches_offline_permutation() {
+        let order = &super::super::layout::ORDER;
+        if HEAD && H == 2 * order.len() {
+            assert_eq!(Network::embedded().to_bytes(), permute_bytes(crate::EMBEDDED_NET, order));
+        }
+    }
+
+    #[test]
     #[ignore]
     fn head_permute() {
         assert!(HEAD && N_IN == H);
@@ -2199,6 +2207,9 @@ mod permute {
         let per = |c: u64, s: usize| 2.0 * c as f64 / s as f64;
         eprintln!("train ({samples} samples): identity {:.1} nonzero chunks / eval", per(cost(&bits, &id), samples));
         let perm = optimise(&bits);
+        if let Ok(path) = crate::env_var("PERM_ORDER") {
+            std::fs::write(path, format!("{perm:?}\n")).unwrap();
+        }
         eprintln!("train: permuted {:.1}", per(cost(&bits, &perm), samples));
         let out = permute_bytes(&bytes, &perm);
         let pnet = Network::from_bytes(&out).unwrap();

@@ -1105,7 +1105,7 @@ impl EngineState {
             last_search_nodes: 0,
             move_overhead: 10,
             nnue_net: Some(std::sync::Arc::new(
-                nnue::Network::from_bytes(EMBEDDED_NET).expect("embedded NNUE net"),
+                nnue::Network::embedded(),
             )),
             use_nnue: true,
             ft_store: nnue::FT_AUTO,

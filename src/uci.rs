@@ -174,7 +174,7 @@ pub(crate) fn handle_setoption(cmd: &str, engine: &mut EngineState) {
 
     if n == "evalfile" {
         let path = value.trim();
-        let embedded = || Some(std::sync::Arc::new(crate::nnue::Network::from_bytes(crate::EMBEDDED_NET).expect("embedded NNUE net")));
+        let embedded = || Some(std::sync::Arc::new(crate::nnue::Network::embedded()));
         if path.eq_ignore_ascii_case("none") || path == "-" {
             engine.nnue_net = None;
         } else if path.is_empty() || path == "<empty>" {
