@@ -2073,6 +2073,12 @@ fn negamax_body(
             // prune the first move, and a node with every move pruned returns
             // -INF to its parent.
             if idx >= limit.max(1) {
+                // The searched count and best score can only rise. With a
+                // fixed limit every remaining ordinary quiet will also fail.
+                // Killers and the counter move are in the priority bucket.
+                if crate::tunables::lmp_hist_mul_16() == 0 {
+                    picker.bufs.quiets.clear();
+                }
                 continue;
             }
         }
