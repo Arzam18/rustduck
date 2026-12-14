@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 09:57 (UK)._
+_Last updated: 2026-12-14 10:02 (UK)._
 
 ## Status
 
@@ -90,7 +90,7 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 |---|---|---|
 | CI | merge queue (search items, self-advancing) + SPSA `spsa-post10` (~Tue 15 Dec) | Wed 16 Dec: read results, round SPSA, queue its STC |
 | Desktop GPU | owner's from 13 Dec 18:10 (1/10 proxy arm stopped unfinished) | Wed: 1/30 width + same-recipe noise pair (~27 min per arm; short proxy jobs allowed when no net is training) |
-| Desktop CPU | Free after v3 profile and cross-check, 14 Dec. | Use the match build for search comparisons. Keep native results separate. |
+| Desktop CPU | 14 Dec 10:02 UK, 64 paired openings per arm at 200k nodes, v3 builds on d660883, 10 games at once. | Compare queued PV, close, NMP and pre-root repetition to the champion and a one-point aspiration control. Pilot only. Check stop, mate and node accounting separately. |
 | Laptop | Short bursts for builds, correctness checks and games (owner, 14 Dec). | Use x86 for speed work. |
 
 ## Results of 11-12 December (compact; details in the archive log)
