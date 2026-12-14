@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 09:26 (UK)._
+_Last updated: 2026-12-14 09:28 (UK)._
 
 ## Status
 
@@ -31,10 +31,10 @@ _Last updated: 2026-12-14 09:26 (UK)._
 | When | Work |
 |---|---|
 | Next session, first | Read the audit's "Second review" section: proposed ordering, and an owner decision on sending search changes straight to LTC (or a wider STC margin). |
-| In progress | `speed-qsearch-handoff` skips repeated draw checks only on the same position coming from negamax. Preserve the existing node budget pending the separate counting change. |
+| Awaiting speed evidence | `speed-qsearch-handoff` (7ed91b7) skips repeated draw checks only on the same position coming from negamax. Node accounting stays unchanged. Both benches, both hashes and 82 searches matched main, including 18 draw-sensitive cases. |
 | Awaiting speed evidence | `speed-see-cutoffs` (e670a72) resolves exchange bounds earlier. Reference and threshold tests passed. Both benches, both hashes and 64 warm and fresh searches matched, including HCE and NNUE. |
 | Awaiting speed evidence | `speed-lmp-skip-quiets` (d29f16d) skips remaining ordinary quiets at the fixed move-count limit. Both benches and both hashes matched. All 64 warm and fresh searches matched across default, zero limits and both history extremes. |
-| Next CPU window | `tools/speed-checks` (4fb081d) validates default and depth-15 nodes, HCE and NNUE hashes and counts, and every timed node count. Local mock tests and CI passed. Run `scripts/pgo-compare.sh BASE CANDIDATE 7 13 0` from that branch per speed candidate. The shared queue gate still needs separate work. |
+| Next CPU window | `tools/speed-checks` (4fb081d) validates default and depth-15 nodes, HCE and NNUE hashes and counts, and every timed node count. Local mock tests and CI passed. Run `scripts/pgo-compare.sh BASE CANDIDATE 7 13 0` from that branch for each candidate against a frozen main build. Start with the quiescence handoff and exchange checks. Keep candidates separate to attribute any gains. The shared queue gate still needs separate work. |
 | Awaiting speed evidence | `codex/skip-losing-captures` skips ordering losing captures already discarded by quiescence and ProbCut. CI passed. Both benches and both eval hashes match. Desktop disconnected before the interleaved comparison finished. Hold off queue. |
 | Before the next peer measurement | `codex/final-search-nodes` reports total work after helper join separately from completed depths. [CI passed](https://github.com/dukky/rustduck/actions/runs/49248667187). `fix-stop-research` (7ce0d52) includes reporting and skips retries after cancellation. Use it for peer measurements pending integration. All 21 single-thread limits matched exactly, including 10,000 (was 10,001). SMP still batches counts. Review `node-count-once` separately when no fixed-node tune is running. |
 | Before the next speedup or replay | Queue maintainer to require HCE and NNUE hashes, counts and a successful process. Current parser reads only HCE. Independently verify both until fixed. |
