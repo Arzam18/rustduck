@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 15:38 (UK)._
+_Last updated: 2026-12-14 16:21 (UK)._
 
 ## Status
 
@@ -31,6 +31,7 @@ _Last updated: 2026-12-14 15:38 (UK)._
 | When | Work |
 |---|---|
 | Next session, first | Read the audit's "Second review" section: proposed ordering, and an owner decision on sending search changes straight to LTC (or a wider STC margin). |
+| [Search throughput proposal](docs/search-testing-throughput-2026-12-14.md) | **To review, not adopted.** Add a desktop discovery tier (multi-arm screens, reject-only), an effect-size gate (+5 before queue; small changes via SPSA/stack) and a total runner cap that includes SPSA. Keep the STC/LTC acceptance rules. Open questions for the owner are in the note. |
 | Merged 14 Dec | `speed-lmp-skip-quiets` (6e3cb88) skips ordering remaining ordinary quiets once the fixed move-count limit applies. +2.30% NPS over 42 confirmation pairs at depth 13 and +2.51% over 16 pairs at depth 15. Both bench counts and both evaluation hashes match. No Elo estimate. |
 | [Match build cross-check](docs/archive/speed-2026-12-14.md#match-build-cross-check) | Same LMP change, v3 independent confirmation +1.85% over 64 pairs (approximate 95% interval +0.55% to +3.17%). The v3 profile puts NNUE at 45–48% and move picker construction plus selection at about 7%. |
 | Exact speed sweep | Test capture-only generation and picker overhead, then reuse of the prefetched child hash. Require both bench counts and both evaluation signatures. Screen on v3, confirm any promising result on independent interleaved pairs before the speed lane. |
