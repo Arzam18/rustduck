@@ -266,12 +266,21 @@ fn update_correction(
 pub(crate) static GO_ISSUED: AtomicU64 = AtomicU64::new(0);
 pub(crate) static STOP_UPTO: AtomicU64 = AtomicU64::new(0);
 pub(crate) static ACTIVE_GO: AtomicU64 = AtomicU64::new(0);
-/// Set by the stdin reader when it reads `quit` (see the `go infinite` wait).
-pub(crate) static QUIT_SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Set by the stdin reader on quit or EOF.
+pub(crate) static INPUT_CLOSED: AtomicBool = AtomicBool::new(false);
 
 fn stop_requested() -> bool {
     let active = ACTIVE_GO.load(Ordering::Relaxed);
     active != 0 && STOP_UPTO.load(Ordering::Relaxed) >= active
+}
+
+fn wait_for_infinite_stop() {
+    while ACTIVE_GO.load(Ordering::Relaxed) != 0
+        && !stop_requested()
+        && !INPUT_CLOSED.load(Ordering::Relaxed)
+    {
+        thread::sleep(Duration::from_millis(1));
+    }
 }
 // Quiet SEE pruning: at depth <= SeeQuietMaxDepth, a quiet other than a killer or
 // the counter-move in a non-PV node is skipped when SEE < -SeeQuietMargin * depth^2.
@@ -361,6 +370,9 @@ pub(crate) struct Search {
     node_limit: u64,
     deadline: Option<Instant>,
     pub(crate) stop: bool,
+    stop_on_input_close: bool,
+    /// A score from a user-selected root subset is not a full-position bound.
+    restricted_root: bool,
     pub(crate) killers: [[Option<Move>; 2]; MAX_PLY],
     // Static eval per ply (NO_EVAL when in check), for the improving heuristic.
     static_evals: [i32; MAX_PLY],
@@ -406,6 +418,8 @@ impl Search {
             node_limit: u64::MAX,
             deadline,
             stop: false,
+            stop_on_input_close: false,
+            restricted_root: false,
             killers: [[None; 2]; MAX_PLY],
             static_evals: [NO_EVAL; MAX_PLY],
             excluded: [None; MAX_PLY],
@@ -456,7 +470,10 @@ impl Search {
             return true;
         }
         if self.nodes & 2047 == 0 {
-            if stop_requested() || (self.smp.is_some() && self.smp_should_stop()) {
+            if stop_requested()
+                || (self.stop_on_input_close && INPUT_CLOSED.load(Ordering::Relaxed))
+                || (self.smp.is_some() && self.smp_should_stop())
+            {
                 self.stop = true;
                 return true;
             }
@@ -972,14 +989,6 @@ fn upcoming_repetition(board: &Board, rep_stack: &[u64], key: u64, search: &Sear
 }
 
 pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) -> Option<String> {
-    if engine.own_book {
-        if let Some(book) = try_book_move(board, engine) {
-            return Some(book);
-        }
-    }
-    // Attach (fresh refresh) or detach the NNUE accumulators for this search.
-    board.attach_nnue(engine.active_net());
-
     let tokens: Vec<&str> = cmd.split_whitespace().collect();
     let mut depth: Option<i32> = None;
     let mut movetime: Option<u64> = None;
@@ -990,6 +999,7 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
     let mut movestogo: Option<u64> = None;
     let mut node_limit: Option<u64> = None;
     let mut infinite = false;
+    let mut search_moves = None::<Vec<&str>>;
 
     let mut i = 1;
     while i < tokens.len() {
@@ -1030,9 +1040,29 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
                 infinite = true;
                 i += 1;
             }
+            "searchmoves" => {
+                i += 1;
+                let start = i;
+                while i < tokens.len()
+                    && !matches!(tokens[i],
+                        "searchmoves" | "ponder" | "wtime" | "btime" | "winc" | "binc"
+                        | "movestogo" | "depth" | "nodes" | "mate" | "movetime" | "infinite")
+                {
+                    i += 1;
+                }
+                search_moves.get_or_insert_with(Vec::new).extend_from_slice(&tokens[start..i]);
+            }
             _ => i += 1,
         }
     }
+
+    if engine.own_book && !infinite && search_moves.is_none() {
+        if let Some(book) = try_book_move(board, engine) {
+            return Some(book);
+        }
+    }
+    // Refresh the NNUE accumulators for this search or detach them for HCE.
+    board.attach_nnue(engine.active_net());
 
     // Timed and infinite searches deepen until stopped; a bare `go` keeps the old fixed depth.
     let timed = movetime.is_some() || wtime.is_some() || btime.is_some() || node_limit.is_some();
@@ -1060,11 +1090,20 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
     let start = Instant::now();
     let mut search = Search::new(deadline);
     search.node_limit = node_limit.unwrap_or(u64::MAX);
+    search.stop_on_input_close = infinite;
     let mut best_score = -INF;
 
     let mut root_moves = Vec::new();
     board.generate_legal_moves(false, &mut root_moves);
+    if let Some(allowed) = search_moves {
+        let full_count = root_moves.len();
+        root_moves.retain(|&mv| allowed.contains(&move_to_uci(mv).as_str()));
+        search.restricted_root = root_moves.len() != full_count;
+    }
     if root_moves.is_empty() {
+        if infinite {
+            wait_for_infinite_stop();
+        }
         return None;
     }
     if let Some(tb) = engine.syzygy.clone() {
@@ -1124,6 +1163,7 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
         helper_inputs = helpers.iter().map(|_| (board.clone(), rep_stack.clone(), root_moves.clone())).collect();
     }
     let smp = search.smp.clone();
+    let restricted_root = search.restricted_root;
 
     let mut run_main = || {
         for d in 1..=depth.max(1) {
@@ -1186,17 +1226,6 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
             }
         }
 
-        // UCI: an infinite search reports its move only after `stop`, even when
-        // it ran out of depth first (a forced mate reaches MAX_SEARCH_DEPTH in
-        // milliseconds). Searches not driven by stdin (ACTIVE_GO == 0) never wait.
-        if infinite {
-            while ACTIVE_GO.load(Ordering::Relaxed) != 0
-                && !stop_requested()
-                && !QUIT_SEEN.load(Ordering::Relaxed)
-            {
-                thread::sleep(Duration::from_millis(1));
-            }
-        }
     };
 
     if let Some(smp) = &smp {
@@ -1206,7 +1235,7 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
                 thread::Builder::new()
                     .name(format!("helper{}", i + 1))
                     .stack_size(8 * 1024 * 1024)
-                    .spawn_scoped(scope, move || helper_search(b, h, rs, rm, depth, hash, smp, i + 1))
+                    .spawn_scoped(scope, move || helper_search(b, h, rs, rm, depth, hash, smp, i + 1, restricted_root))
                     .expect("spawn a search thread");
             }
             run_main();
@@ -1217,6 +1246,10 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
         engine.helpers = helpers;
     } else {
         run_main();
+    }
+    // Even a completed or depth-limited infinite search waits for the GUI.
+    if infinite {
+        wait_for_infinite_stop();
     }
 
     // Exact: every helper has added its last nodes before the join returned.
@@ -1306,9 +1339,11 @@ fn helper_search(
     hash: u64,
     smp: Arc<SmpShared>,
     idx: usize,
+    restricted_root: bool,
 ) {
     engine.tick_history_decay();
     let mut search = Search::new(None);
+    search.restricted_root = restricted_root;
     search.smp = Some(smp.clone());
     let mut best_score = -INF;
     let mut last_depth = 0i32;
@@ -1518,9 +1553,9 @@ fn search_root(
     // only the highest of upper bounds, so keep the stored move (the last
     // iteration's best), which the re-search then orders first.
     let tt_best = if bound == Bound::Upper { None } else { best_move };
-    engine
-        .tt
-        .store(key, depth, score_to_tt(best_score, 0), None, bound, tt_best);
+    if !search.restricted_root {
+        engine.tt.store(key, depth, score_to_tt(best_score, 0), None, bound, tt_best);
+    }
 
     (best_score, best_move, true)
 }

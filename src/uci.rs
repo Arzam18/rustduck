@@ -1,5 +1,5 @@
 use super::*;
-use crate::search::{ACTIVE_GO, GO_ISSUED, STOP_UPTO};
+use crate::search::{ACTIVE_GO, GO_ISSUED, INPUT_CLOSED, STOP_UPTO};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 
@@ -47,13 +47,15 @@ pub(crate) fn spawn_input_reader() -> mpsc::Receiver<String> {
             if cmd == "go" || cmd.starts_with("go ") {
                 GO_ISSUED.fetch_add(1, Ordering::SeqCst);
             }
-            if cmd == "quit" {
-                crate::search::QUIT_SEEN.store(true, Ordering::SeqCst);
-            }
+            let quit = cmd == "quit";
             if tx.send(line).is_err() {
                 break;
             }
+            if quit {
+                break;
+            }
         }
+        INPUT_CLOSED.store(true, Ordering::Relaxed);
     });
     rx
 }
