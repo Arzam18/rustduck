@@ -324,6 +324,14 @@ pub(crate) fn generate_legal_moves_fused(
     let start_rank: u8 = if us == Color::White { 1 } else { 6 };
 
     let mut pawns = bb.pieces[c][0];
+    if captures_only {
+        // Shift enemy targets back one rank to find possible sources.
+        // Keep promotion pushes and the separately validated EP sources.
+        let targets = if us == Color::White { them >> 8 } else { them << 8 };
+        let sources = ((targets & 0xfefe_fefe_fefe_fefe) >> 1)
+            | ((targets & 0x7f7f_7f7f_7f7f_7f7f) << 1);
+        pawns &= sources | ep_legal_from | (0xffu64 << (8 * promo_from_rank));
+    }
     while pawns != 0 {
         let sq = pawns.trailing_zeros() as u8;
         pawns &= pawns - 1;

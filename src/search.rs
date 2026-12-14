@@ -651,6 +651,10 @@ fn tt_refine_eval(tt_entry: Option<crate::tt::TTEntry>, mut se: i32, ply: usize)
 
 #[derive(Default)]
 struct PickerBufs {
+    // Share the picker lifetime and allocation pool. Only prior moves
+    // need a malus, so a cutoff move never enters either list.
+    quiets_tried: Vec<Move>,
+    captures_tried: Vec<Move>,
     good_captures: Vec<(Move, i32)>,
     priority_quiets: Vec<(Move, i32)>,
     quiets: Vec<(Move, i32)>,
@@ -691,42 +695,6 @@ fn push_either(v0: &mut Vec<(Move, i32)>, v1: &mut Vec<(Move, i32)>, to0: bool, 
 thread_local! {
     static PICKER_BUF_POOL: std::cell::RefCell<Vec<PickerBufs>> =
         const { std::cell::RefCell::new(Vec::new()) };
-    static MOVE_VEC_POOL: std::cell::RefCell<Vec<Vec<Move>>> =
-        const { std::cell::RefCell::new(Vec::new()) };
-}
-
-struct PooledMoveVec {
-    vec: Vec<Move>,
-}
-
-impl PooledMoveVec {
-    fn take() -> Self {
-        let mut vec = MOVE_VEC_POOL
-            .with(|pool| pool.borrow_mut().pop())
-            .unwrap_or_default();
-        vec.clear();
-        Self { vec }
-    }
-}
-
-impl Drop for PooledMoveVec {
-    fn drop(&mut self) {
-        let vec = std::mem::take(&mut self.vec);
-        MOVE_VEC_POOL.with(|pool| pool.borrow_mut().push(vec));
-    }
-}
-
-impl std::ops::Deref for PooledMoveVec {
-    type Target = Vec<Move>;
-    fn deref(&self) -> &Vec<Move> {
-        &self.vec
-    }
-}
-
-impl std::ops::DerefMut for PooledMoveVec {
-    fn deref_mut(&mut self) -> &mut Vec<Move> {
-        &mut self.vec
-    }
 }
 
 #[derive(Copy, Clone, Eq, PartialEq)]
@@ -742,13 +710,18 @@ struct MovePicker {
     tt_move: Option<Move>,
     tt_yielded: bool,
     bufs: PickerBufs,
-    total: usize,
+    // Includes discarded captures. Qsearch still stores its fail-low TT
+    // bound when every generated move lost material.
+    generated: usize,
     /// Opponent attack mask the quiet history was read with (see `history_threats`).
     threats: u64,
 }
 
 impl Drop for MovePicker {
     fn drop(&mut self) {
+        if self.generated == 0 {
+            return;
+        }
         let bufs = std::mem::take(&mut self.bufs);
         PICKER_BUF_POOL.with(|pool| pool.borrow_mut().push(bufs));
     }
@@ -767,20 +740,19 @@ impl MovePicker {
         move_buf: &mut Vec<Move>,
     ) -> Self {
         board.generate_legal_moves(captures_only, move_buf);
-        let mut bufs = PICKER_BUF_POOL
-            .with(|pool| pool.borrow_mut().pop())
-            .unwrap_or_default();
-        bufs.clear();
-
         if move_buf.is_empty() {
             return Self {
                 tt_move: None,
                 tt_yielded: true,
-                bufs,
-                total: 0,
+                bufs: PickerBufs::default(),
+                generated: 0,
                 threats: 0,
             };
         }
+        let mut bufs = PICKER_BUF_POOL
+            .with(|pool| pool.borrow_mut().pop())
+            .unwrap_or_default();
+        bufs.clear();
 
         let side = board.side_to_move;
         let params = &engine.search_params;
@@ -797,7 +769,7 @@ impl MovePicker {
             tt_move: None,
             tt_yielded: false,
             bufs,
-            total: 0,
+            generated: move_buf.len(),
             threats,
         };
         // The quiet scores below are `quiet_stage_score` / `is_priority_quiet`
@@ -807,7 +779,6 @@ impl MovePicker {
             .map(|prev| &engine.continuation_history[color_index(side)][prev.to as usize]);
 
         for mv in move_buf.iter().copied() {
-            picker.total += 1;
             if Some(mv) == tt_move {
                 picker.tt_move = Some(mv);
                 continue;
@@ -817,6 +788,11 @@ impl MovePicker {
             // captures by SEE, never treated as quiets.
             if is_tactical_move(board, mv) {
                 let see_score = see(board, mv);
+                // Both capture-only callers discard the entire losing stage.
+                // TT moves above still use the caller's own SEE threshold.
+                if captures_only && see_score < 0 {
+                    continue;
+                }
                 let score = capture_stage_score_from_see(board, mv, see_score)
                     + if captures_only { 0 } else { capture_history_score(engine, side, board, mv) / crate::tunables::capture_history_div() };
                 let e = (mv, score);
@@ -857,7 +833,7 @@ impl MovePicker {
     }
 
     fn is_empty(&self) -> bool {
-        self.total == 0
+        self.generated == 0
     }
 
     fn next(&mut self) -> Option<(Move, Stage)> {
@@ -1698,7 +1674,7 @@ fn negamax_body(
     }
 
     if depth <= 0 {
-        return quiescence(board, alpha, beta, search, engine, rep_stack, key, ply, Some(in_check), prev_move);
+        return quiescence(board, alpha, beta, search, engine, rep_stack, key, ply, Some(AfterNegamax { in_check }), prev_move);
     }
 
     let alpha_orig = alpha;
@@ -1771,7 +1747,7 @@ fn negamax_body(
                 crate::tunables::razor_margin_d2()
             };
             if se + margin <= alpha {
-                return quiescence(board, alpha, beta, search, engine, rep_stack, key, ply, Some(in_check), prev_move);
+                return quiescence(board, alpha, beta, search, engine, rep_stack, key, ply, Some(AfterNegamax { in_check }), prev_move);
             }
         }
 
@@ -1892,8 +1868,8 @@ fn negamax_body(
                 true,
                 &mut search.move_buf,
             );
-            while let Some((mv, stage)) = picker.next() {
-                if stage == Stage::BadCapture || !see_ge(board, mv, see_threshold) {
+            while let Some((mv, _)) = picker.next() {
+                if !see_ge(board, mv, see_threshold) {
                     continue;
                 }
                 let undo = board.make_move(mv);
@@ -1974,8 +1950,8 @@ fn negamax_body(
     let mut best = -INF;
     let mut best_move = None;
     let side = board.side_to_move;
-    let mut quiets_tried = PooledMoveVec::take();
-    let mut captures_tried = PooledMoveVec::take();
+    picker.bufs.quiets_tried.clear();
+    picker.bufs.captures_tried.clear();
     let mut idx = 0usize;
     let mut check_info: Option<CheckInfo> = None;
 
@@ -2174,12 +2150,6 @@ fn negamax_body(
             continue;
         }
 
-        if quiet {
-            quiets_tried.push(mv);
-        } else if is_capture_move(board, mv) {
-            captures_tried.push(mv);
-        }
-
         let undo = board.make_move(mv);
         let child_key = prefetched_child_key(early, key, board, mv, undo, engine);
         if let Some(st) = board.nnue.as_deref() {
@@ -2351,7 +2321,7 @@ fn negamax_body(
             if !quiet && is_capture_move(board, mv) {
                 apply_capture_history_delta(engine, side, board, mv, cap_bonus);
             }
-            for tried in captures_tried.iter().copied() {
+            for tried in picker.bufs.captures_tried.iter().copied() {
                 if tried != mv {
                     apply_capture_history_delta(engine, side, board, tried, -cap_malus);
                 }
@@ -2367,7 +2337,7 @@ fn negamax_body(
                 }
                 apply_history_delta(engine, side, threats, mv, bonus);
                 apply_continuation_history_delta(engine, side, prev_move, mv, cont_bonus);
-                for tried in quiets_tried.iter().copied() {
+                for tried in picker.bufs.quiets_tried.iter().copied() {
                     if tried != mv {
                         apply_history_delta(engine, side, threats, tried, -malus);
                         apply_continuation_history_delta(engine, side, prev_move, tried, -cont_malus);
@@ -2388,6 +2358,11 @@ fn negamax_body(
                 );
             }
             return alpha;
+        }
+        if quiet {
+            picker.bufs.quiets_tried.push(mv);
+        } else if is_capture_move(board, mv) {
+            picker.bufs.captures_tried.push(mv);
         }
         idx += 1;
     }
@@ -2427,6 +2402,12 @@ pub(crate) fn qsearch_gap(board: &mut Board, engine: &mut EngineState) -> i32 {
     (q - eval_for_side(board)).abs()
 }
 
+/// Only for a same-position handoff. Negamax has tested terminal draws
+/// and wraps the result in the upcoming-repetition floor when necessary.
+struct AfterNegamax {
+    in_check: bool,
+}
+
 fn quiescence(
     board: &mut Board,
     mut alpha: i32,
@@ -2436,8 +2417,7 @@ fn quiescence(
     rep_stack: &mut Vec<u64>,
     key: u64,
     ply: usize,
-    // Whether the side to move is in check, when the caller already knows.
-    known_in_check: Option<bool>,
+    handoff: Option<AfterNegamax>,
     // The move that led here (continuation correction history).
     prev_move: Option<Move>,
 ) -> i32 {
@@ -2446,25 +2426,27 @@ fn quiescence(
         return 0;
     }
 
-    if board.halfmove_clock >= 100 {
-        return fifty_move_score(board, ply);
-    }
-
-    if is_repetition(rep_stack, key, board.halfmove_clock) {
-        return 0;
-    }
-    // ply > 0 keeps qsearch_gap (tuner, called at ply 0) unaffected.
-    if ply > 0 && is_insufficient_material(board) {
-        return 0;
-    }
-    // Fail-soft floor: a forced draw is available when the repetition check
-    // raised alpha to 0, so the node never scores below it.
     let mut floor = -INF;
-    if ply > 0 && alpha < 0 && upcoming_repetition(board, rep_stack, key, search) {
-        alpha = 0;
-        floor = 0;
-        if alpha >= beta {
-            return alpha;
+    if handoff.is_none() {
+        if board.halfmove_clock >= 100 {
+            return fifty_move_score(board, ply);
+        }
+
+        if is_repetition(rep_stack, key, board.halfmove_clock) {
+            return 0;
+        }
+        // ply > 0 keeps qsearch_gap (tuner, called at ply 0) unaffected.
+        if ply > 0 && is_insufficient_material(board) {
+            return 0;
+        }
+        // Fail-soft floor: a forced draw is available when the repetition check
+        // raised alpha to 0, so the node never scores below it.
+        if ply > 0 && alpha < 0 && upcoming_repetition(board, rep_stack, key, search) {
+            alpha = 0;
+            floor = 0;
+            if alpha >= beta {
+                return alpha;
+            }
         }
     }
 
@@ -2486,7 +2468,7 @@ fn quiescence(
         }
     }
 
-    let in_check = known_in_check.unwrap_or_else(|| board.is_in_check(board.side_to_move));
+    let in_check = handoff.map_or_else(|| board.is_in_check(board.side_to_move), |h| h.in_check);
     let mut best_move = None;
     let raw_static_eval = if in_check {
         None
@@ -2534,19 +2516,13 @@ fn quiescence(
     }
 
     while let Some((mv, stage)) = picker.next() {
+        // In check we need every evasion, even a losing capture.
+        if !in_check && stage == Stage::Tt && !see_ge(board, mv, 0) {
+            continue;
+        }
         let early = approx_child_hash(key, board, mv, &engine.zobrist);
         engine.tt.prefetch(early);
         engine.eval_cache.prefetch(early);
-        if !in_check {
-            // Stage buckets already encode the SEE sign, so only the TT move
-            // (which bypassed bucketing) needs a fresh SEE here.
-            if stage == Stage::BadCapture {
-                continue;
-            }
-            if stage == Stage::Tt && !see_ge(board, mv, 0) {
-                continue;
-            }
-        }
 
         let undo = board.make_move(mv);
         let child_key = prefetched_child_key(early, key, board, mv, undo, engine);
@@ -3009,6 +2985,13 @@ fn see(board: &Board, mv: Move) -> i32 {
             break;
         }
 
+        // Once a recapture exists its gain depends on the occupant, not
+        // the recapturing piece. Only pick that piece for a further swap.
+        gain[depth] = occupant_value - gain[depth - 1];
+        if gain[depth].max(-gain[depth - 1]) < 0 {
+            break;
+        }
+
         let p = &pc[c];
         let (bit, kind) = if mine & p[0] != 0 {
             let b = mine & p[0];
@@ -3027,8 +3010,6 @@ fn see(board: &Board, mv: Move) -> i32 {
             (b & b.wrapping_neg(), PieceType::King)
         };
 
-        gain[depth] = occupant_value - gain[depth - 1];
-
         occ &= !bit;
         match kind {
             PieceType::Pawn | PieceType::Bishop => {
@@ -3045,10 +3026,6 @@ fn see(board: &Board, mv: Move) -> i32 {
         }
         occupant_value = piece_value(kind);
         side = side.opposite();
-
-        if gain[depth].max(-gain[depth - 1]) < 0 {
-            break;
-        }
     }
 
     while depth > 0 {
@@ -3095,15 +3072,18 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
         .map(|p| piece_value(p) - piece_value(PieceType::Pawn))
         .unwrap_or(0);
 
-    let mut gain = [0i32; 32];
-    let mut depth = 0usize;
-    gain[0] = captured_value + promo_delta;
-
-    if gain[0] < threshold {
+    let mut gain = captured_value + promo_delta;
+    if gain < threshold {
         return false;
     }
-    // `ge` selects the running bound: true tests `gain[depth] >= bound`,
-    // false tests `gain[depth] <= bound`.
+    // Even losing the piece immediately meets the threshold. No attack
+    // lookup is needed, including when there is no legal recapture.
+    let mut occupant_value = piece_value(placed_kind);
+    if gain - occupant_value >= threshold {
+        return true;
+    }
+    // `ge` selects the running bound: true tests `gain >= bound`,
+    // false tests `gain <= bound`.
     let mut ge = false;
     let mut bound = -threshold;
 
@@ -3119,14 +3099,8 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
         | (rook_attacks(t, occ) & ortho_sliders);
 
     let mut side = board.side_to_move.opposite();
-    let mut occupant_value = piece_value(placed_kind);
-
-    loop {
-        depth += 1;
-        if depth >= gain.len() {
-            return !ge;
-        }
-
+    // Same maximum number of recaptures as the 32-entry full SEE.
+    for _ in 1..32 {
         attackers &= occ;
         let c = color_index(side);
         let mine = attackers & board.bb.occ[c];
@@ -3135,6 +3109,22 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
         if mine == 0 {
             return !ge;
         }
+
+        // Match the full SEE stopping rule before selecting the next piece.
+        let previous = gain;
+        gain = occupant_value - previous;
+        if gain.max(-previous) < 0 {
+            return if ge { gain >= bound } else { gain <= bound };
+        }
+        if ge {
+            if gain < bound {
+                return false;
+            }
+        } else if gain <= bound {
+            return true;
+        }
+        ge = !ge;
+        bound = -bound;
 
         let p = &pc[c];
         let (bit, kind) = if mine & p[0] != 0 {
@@ -3154,23 +3144,6 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
             (b & b.wrapping_neg(), PieceType::King)
         };
 
-        gain[depth] = occupant_value - gain[depth - 1];
-
-        // Same early stop as `see`: the side to move would rather not
-        // continue the exchange, so this gain entry is the final one.
-        if gain[depth].max(-gain[depth - 1]) < 0 {
-            return if ge { gain[depth] >= bound } else { gain[depth] <= bound };
-        }
-        if ge {
-            if gain[depth] < bound {
-                return false;
-            }
-        } else if gain[depth] <= bound {
-            return true;
-        }
-        ge = !ge;
-        bound = -bound;
-
         occ &= !bit;
         match kind {
             PieceType::Pawn | PieceType::Bishop => {
@@ -3186,6 +3159,7 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
         occupant_value = piece_value(kind);
         side = side.opposite();
     }
+    !ge
 }
 
 fn move_order_score(
@@ -3676,6 +3650,29 @@ mod tests {
     }
 
     #[test]
+    fn capture_only_picker_skips_losers_but_preserves_tt_and_full_search() {
+        thread::Builder::new().stack_size(8 * 1024 * 1024).spawn(|| {
+            let mut board = Board::new();
+            board.set_fen("7k/8/4p3/3p4/8/8/8/3Q3K w - - 0 1");
+            let sacrifice = parse_uci_move(&mut board, "d1d5").unwrap();
+            assert!(see(&board, sacrifice) < 0);
+            let engine = EngineState::new();
+            let mut buf = Vec::new();
+            let mut pick = |tt, captures_only| MovePicker::new(
+                &mut board, &engine, tt, None, None, &[None, None],
+                &engine.history, captures_only, &mut buf,
+            );
+            let mut captures = pick(None, true);
+            assert!(!captures.is_empty()); // keep qsearch's TT store
+            assert!(captures.next().is_none());
+            let mut tt = pick(Some(sacrifice), true);
+            assert!(matches!(tt.next(), Some((m, Stage::Tt)) if m == sacrifice));
+            let mut all = pick(None, false);
+            assert!(std::iter::from_fn(|| all.next()).any(|(m, s)| m == sacrifice && s == Stage::BadCapture));
+        }).unwrap().join().unwrap();
+    }
+
+    #[test]
     fn quiescence_checkmate_score_is_ply_aware() {
         thread::Builder::new()
             .stack_size(8 * 1024 * 1024)
@@ -3840,7 +3837,12 @@ mod tests {
                 let score = quiescence(
                     &mut board, -1000, 1000, &mut search, &mut engine, &mut rep_stack, key, 3, None, None,
                 );
-                assert!(score >= 0, "draw floor ignored: {score}");
+                assert_eq!(score, 0, "direct qsearch lost the draw floor");
+                let via_negamax = negamax(
+                    &mut board, 0, -1000, 1000, 3, &mut search, &mut engine, &mut rep_stack,
+                    key, None, true, None, false,
+                );
+                assert_eq!(via_negamax, score, "handoff lost the draw floor");
             })
             .unwrap()
             .join()
