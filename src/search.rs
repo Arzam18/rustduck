@@ -881,6 +881,23 @@ impl MovePicker {
     }
 }
 
+/// The prefetch key includes side, old EP, ordinary piece movement
+/// and destination captures. Recompute only for other board changes.
+#[inline(always)]
+fn prefetched_child_key(early: u64, key: u64, board: &Board, mv: Move, undo: Undo, engine: &EngineState) -> u64 {
+    if mv.is_castle || mv.is_en_passant || mv.promotion.is_some()
+        || board.en_passant.is_some() || board.castling != undo.castling
+    {
+        let exact = child_hash(key, board, mv, undo, &engine.zobrist);
+        engine.tt.prefetch(exact);
+        engine.eval_cache.prefetch(exact);
+        exact
+    } else {
+        debug_assert_eq!(early, child_hash(key, board, mv, undo, &engine.zobrist));
+        early
+    }
+}
+
 fn take_best_scored(moves: &mut Vec<(Move, i32)>) -> Option<Move> {
     if moves.is_empty() {
         return None;
@@ -2164,9 +2181,7 @@ fn negamax_body(
         }
 
         let undo = board.make_move(mv);
-        let child_key = child_hash(key, board, mv, undo, &engine.zobrist);
-        engine.tt.prefetch(child_key);
-        engine.eval_cache.prefetch(child_key);
+        let child_key = prefetched_child_key(early, key, board, mv, undo, engine);
         if let Some(st) = board.nnue.as_deref() {
             st.prefetch_pending();
         }
@@ -2534,9 +2549,7 @@ fn quiescence(
         }
 
         let undo = board.make_move(mv);
-        let child_key = child_hash(key, board, mv, undo, &engine.zobrist);
-        engine.tt.prefetch(child_key);
-        engine.eval_cache.prefetch(child_key);
+        let child_key = prefetched_child_key(early, key, board, mv, undo, engine);
         if let Some(st) = board.nnue.as_deref() {
             st.prefetch_pending();
         }
@@ -3385,6 +3398,33 @@ mod tests {
         assert_eq!(fifty_move_score(&mut board, 1), 0);
         board.set_fen("6k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 100 80");
         assert_eq!(fifty_move_score(&mut board, 1), 0);
+    }
+
+    #[test]
+    fn prefetch_key_matches_rebuilt_hash() {
+        thread::Builder::new().stack_size(8 * 1024 * 1024).spawn(|| {
+            let engine = EngineState::new();
+            let z = &engine.zobrist;
+            let mut board = Board::new();
+            let mut moves = Vec::new();
+            for fen in [
+                "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+                "4k3/P7/8/3pP3/8/8/8/4K3 w - d6 0 1",
+                "4k3/5p2/8/4P3/8/8/8/4K3 b - - 0 1",
+                "4k3/8/3p4/4P3/8/8/8/4K3 w - - 0 1",
+            ] {
+                board.set_fen(fen);
+                let key = board_hash(&board, z);
+                board.generate_legal_moves(false, &mut moves);
+                for &mv in &moves {
+                    let early = approx_child_hash(key, &board, mv, z);
+                    let undo = board.make_move(mv);
+                    let actual = prefetched_child_key(early, key, &board, mv, undo, &engine);
+                    assert_eq!(actual, board_hash(&board, z), "{fen} {}", move_to_uci(mv));
+                    board.undo_move(mv, undo);
+                }
+            }
+        }).unwrap().join().unwrap();
     }
 
     #[test]
