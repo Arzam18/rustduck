@@ -43,3 +43,47 @@ for candidate. Geometric mean paired throughput change was −2.50%
 moves differed on 15 positions. Search trees differ, so this screens
 overall throughput under fixed node budgets. It cannot isolate instruction
 cost or establish strength. No CI game request.
+
+## Three-way check, 14 December
+
+The deferred implementation buffers quiet moves separately, scans that
+buffer to assign scores later, and checks whether the quiet stage has
+been reached in the move loop. To estimate the cost of that structure,
+build a third variant (split) from 5a648b6. In negamax replace
+`let mut maps = None;` immediately after the empty-picker test with
+
+```rust
+let m = node_threat_maps(board, &params);
+picker.score_quiets(board, engine, &m, counter_move, prev_move, &killers);
+let mut maps = Some(m);
+```
+
+This restores the original history read timing. Both standard benches
+match de18f78 for split. Both evaluation hashes and counts match across
+all three builds. Run the same 64 positions as above twice, cycling
+through the six permutations of base, defer and split in that order and
+reversing each triple on pass two. Warm up each binary on the last
+position first. Clear the engine between positions and wait for readyok
+before timing go to bestmove. All engines run one at a time with one
+thread. Average the two log throughput ratios within each position, then
+report the geometric mean and approximate 95% interval across 64 positions.
+This accounts for repeated positions within each machine. The intervals
+do not capture differences between builds or shared machine load.
+
+| Throughput change | [M3 NEON](quiet-timing-2026-12-14.csv) | [x86-64-v3, AVX-512 runtime](quiet-timing-x86-2026-12-14.csv) |
+|---|---:|---:|
+| Split vs base | −0.93% [−1.34, −0.53] | −3.16% [−4.30, −2.01] |
+| Deferred vs split | +1.48% [+0.74, +2.23] | +1.72% [+0.54, +2.92] |
+| Deferred vs base | +0.53% [−0.09, +1.15] | −1.50% [−2.76, −0.22] |
+
+Deferred vs base by pass was +0.46% and +0.60% on M3, −2.41% and
+−0.58% on x86. The x86 core was reserved from the match workers,
+with concurrent matches on other cores. On both machines the split
+control matched all 879 completed depth lines per pass and every
+best move. Deferral changed the same 15 of 64 best moves on both.
+
+The split implementation costs more on x86 than the measured benefit
+of delaying its work. The latter includes changes in search order.
+The control cannot separate memory traffic, branching and compiler
+effects. Reconsider only if the extra list and per-move checks can
+be removed. No strength test requested.

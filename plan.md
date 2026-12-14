@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 15:31 (UK)._
+_Last updated: 2026-12-14 15:38 (UK)._
 
 ## Status
 
@@ -38,7 +38,7 @@ _Last updated: 2026-12-14 15:31 (UK)._
 | Before the next speedup or replay | Queue maintainer to require HCE and NNUE hashes, counts and a successful process. Current parser reads only HCE. Independently verify both until fixed. |
 | Before the next tune or test-policy change | Exclude unused FutilityMarginD2 and check LmpHistMul16 actually changes decisions. Five short search winners gave four inconclusive and one negative long check. Calibrate caps, account for verification cost, have the queue maintainer require complete shards and a minimum pair count before a verdict, pin ladder settings and check opening overlap. |
 | CI priority, 14 Dec | [Matched pilot](docs/archive/search-pilot-2026-12-14.md) used as a tie-break only. Queue confirmed `lmr-root-close` first after `lmp-deeper`, then `lmr-root-pv`, `nmp-allnode` and `fix-preroot-repetition`. Every pilot interval includes zero. Preserve GitHub acceptance gates. |
-| [Quiet scoring measured](docs/archive/quiet-work-2026-12-14.md) | 43.5% of scores never reach quiet selection. `search-defer-quiets` (5a648b6) delayed scoring and threat maps but ran 2.5% slower over 64 paired v3 positions. Best move changed in 15. Park off queue. |
+| [Quiet scoring measured](docs/archive/quiet-work-2026-12-14.md#three-way-check-14-december) | 43.5% of scores never reach quiet selection. `search-defer-quiets` (5a648b6) repeated at −1.50% on v3 and +0.53% (uncertain) on M3. Splitting the move list alone cost 3.16% on v3. Park until the extra pass can be avoided. |
 | Speed triage, 14 Dec | `speed-nnz16` (1329355) AVX-512 index compression matched both benches and hashes, 82 tests passed. −0.22% mean NPS over 16 alternating v3 depth-13 pairs under game load. Too noisy to resolve small effects, no case for more compute. |
 | Correctness sweep | `fix-qs-stalemate` (683b558) fixes the depth-one HCE promotion (c7c8q → c7c8r), both colours and stand-pat cutoff tests passed. Both benches and hashes match. −3.37% mean NPS in 12 alternating depth-13 v3 pairs under game load. Hold off queue. Next test a cheaper fallback using a legal king escape before full generation, then remeasure on an idle CPU if promising. |
 | Root diagnostics | [Matched trace and replays](docs/archive/root-signal-2026-12-14.md) on `research/root-signal` (36628ff). The 30 cp rule covers 18,449/39,173 reduced moves and 35/37 alpha raises. Full depth recovered two challenges in 1,760 replays, both from one position. Keep `lmr-root-close` first. No extra margin test until its verdict. |
