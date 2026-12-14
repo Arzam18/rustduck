@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 09:09 (UK)._
+_Last updated: 2026-12-14 09:11 (UK)._
 
 ## Status
 
@@ -31,7 +31,8 @@ _Last updated: 2026-12-14 09:09 (UK)._
 | When | Work |
 |---|---|
 | Next session, first | Read the audit's "Second review" section: proposed ordering, and an owner decision on sending search changes straight to LTC (or a wider STC margin). |
-| In progress | `speed-lmp-skip-quiets` skips selecting remaining ordinary quiets once the fixed move-count limit applies. Preserve exempt moves and all captures. Check against main at both bench depths and with history-dependent limits. |
+| Awaiting speed evidence | `speed-lmp-skip-quiets` (d29f16d) skips remaining ordinary quiets at the fixed move-count limit. Both benches and both hashes matched. All 64 warm and fresh searches matched across default, zero limits and both history extremes. |
+| In progress | Harden the independent speed comparison on `tools/speed-checks`. Compare IronRook’s published training approach with Rustduck’s previous experiments. |
 | Awaiting speed evidence | `codex/skip-losing-captures` skips ordering losing captures already discarded by quiescence and ProbCut. CI passed. Both benches and both eval hashes match. Desktop disconnected before the interleaved comparison finished. Hold off queue. |
 | Before the next peer measurement | `codex/final-search-nodes` reports total work after helper join separately from completed depths. [CI passed](https://github.com/dukky/rustduck/actions/runs/49248667187). `fix-stop-research` (7ce0d52) includes reporting and skips retries after cancellation. Use it for peer measurements pending integration. All 21 single-thread limits matched exactly, including 10,000 (was 10,001). SMP still batches counts. Review `node-count-once` separately when no fixed-node tune is running. |
 | Before the next speedup or replay | Queue maintainer to require HCE and NNUE hashes, counts and a successful process. Current parser reads only HCE. Independently verify both until fixed. |
