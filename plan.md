@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 13:54 (UK)._
+_Last updated: 2026-12-14 13:57 (UK)._
 
 ## Status
 
@@ -91,7 +91,7 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 |---|---|---|
 | CI | merge queue (search items, self-advancing) + SPSA `spsa-post10` (~Wed 16 Dec) | Wed 16 Dec: read results, round SPSA, queue its STC |
 | Desktop GPU | owner's from 13 Dec 18:10 (1/10 proxy arm stopped unfinished) | Wed: 1/30 width + same-recipe noise pair (~27 min per arm; short proxy jobs allowed when no net is training) |
-| Desktop CPU | Free after the [640-game search pilot](docs/archive/search-pilot-2026-12-14.md). | All nine v3 builds passed correctness checks. Keep existing node accounting until the fixed-node series is closed. |
+| Desktop CPU | 14 Dec, booked until 20:55 UK at latest for `research/search-screen-dec14` on de18f78. | Matched 200k-node games, 1,000 pairs per arm, plus an aspiration perturbation control. No automatic promotion. |
 | Laptop | Short bursts for builds, correctness checks and games (owner, 14 Dec). | Use x86 for speed work. |
 
 ## Results of 11-12 December (compact; details in the archive log)
@@ -104,6 +104,8 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 - **Data efficiency:** loss-based data selection A/B: selected arms are worse on validation (+1%); CI SPRTs deferred until after the release.
 
 ## Next: post-release search order
+
+14 Dec desktop screen, separate builds against the same champion. Test depth-two child evaluation for late quiets, extra reduction for very late moves at depth eight and above, volatility-aware aspiration windows and extra room for high-history quiets at the move-count limit. Use independent patches on the existing node convention. Compare change frequency and cost before interpreting outcomes. The earlier [640-game pilot](docs/archive/search-pilot-2026-12-14.md) needs about 4.7 hours scaled to 10,000 games. New mechanisms offer more information than repeating queued tests. A positive screen still needs GitHub testing.
 
 Screen each at 200k nodes (2000 games, with a dummy control arm where the measurement is fixed-node), pass >= +8,
 then STC [0, 3] and an LTC verify.
