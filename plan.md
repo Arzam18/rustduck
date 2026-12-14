@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-14 20:06 (UK)._
+_Last updated: 2026-12-14 21:09 (UK)._
 
 ## Status
 
@@ -34,7 +34,7 @@ _Last updated: 2026-12-14 20:06 (UK)._
 | [Search throughput proposal](docs/search-testing-throughput-2026-12-14.md) | **To review, not adopted.** Add a desktop discovery tier (multi-arm screens, reject-only), an effect-size gate (+5 before queue; small changes via SPSA/stack) and a total runner cap that includes SPSA. Keep the STC/LTC acceptance rules. Open questions for the owner are in the note. |
 | Merged 14 Dec | `speed-lmp-skip-quiets` (6e3cb88) skips ordering remaining ordinary quiets once the fixed move-count limit applies. +2.30% NPS over 42 confirmation pairs at depth 13 and +2.51% over 16 pairs at depth 15. Both bench counts and both evaluation hashes match. No Elo estimate. |
 | [Match build cross-check](docs/archive/speed-2026-12-14.md#match-build-cross-check) | Same LMP change, v3 independent confirmation +1.85% over 64 pairs (approximate 95% interval +0.55% to +3.17%). The v3 profile puts NNUE at 45–48% and move picker construction plus selection at about 7%. |
-| [Exact speed sweep](docs/archive/exact-2026-12-14.md) | `speed-dec14-exact` (56ad70d) +2.95% on 48 alternating depth-13 pairs and +3.22% on 16 depth-15 pairs, x86-64-v3. Both bench and eval signatures and 192 fixed-node searches matched. Repeat +2.83%, forced AVX2 +1.85%. Submit via speedup lane. |
+| [Exact speed sweep](docs/archive/exact-2026-12-14.md) | `speed-dec14-exact` (56ad70d) +2.95% on 48 alternating depth-13 pairs and +3.22% on 16 depth-15 pairs, x86-64-v3. Both bench and eval signatures and 192 fixed-node searches matched. Repeat +2.83%, forced AVX2 +1.85%. [Branch CI passed](https://github.com/dukky/rustduck/actions/runs/49379968079). [Speed queue request](https://github.com/dukky/rustduck/actions/runs/49393060225) submitted at 21:07 UK, awaiting runner. |
 | Closed after measurement | [165 pairs and methodology](docs/archive/speed-2026-12-14.md) against 589fba9 using `tools/speed-checks` (4fb081d). Depth-13 repeats, 24 pairs each, were below the 2% threshold. Handoff (7ed91b7) +0.20%, exchange cutoffs (e670a72) +0.26%, losing captures (8fda50b) +1.39%. Hold all three off queue. |
 | Before the next peer measurement | `codex/final-search-nodes` reports total work after helper join separately from completed depths. [CI passed](https://github.com/dukky/rustduck/actions/runs/49248667187). `fix-stop-research` (7ce0d52) includes reporting and skips retries after cancellation. Use it for peer measurements pending integration. All 21 single-thread limits matched exactly, including 10,000 (was 10,001). SMP still batches counts. Review `node-count-once` separately when no fixed-node tune is running. |
 | Before the next speedup or replay | Queue maintainer to require HCE and NNUE hashes, counts and a successful process. Current parser reads only HCE. Independently verify both until fixed. |
@@ -96,7 +96,7 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 |---|---|---|
 | CI | merge queue (search items, self-advancing) + SPSA `spsa-post10` (~Wed 16 Dec) | Wed 16 Dec: read results, round SPSA, queue its STC |
 | Desktop GPU | owner's from 13 Dec 18:10 (1/10 proxy arm stopped unfinished) | Wed: 1/30 width + same-recipe noise pair (~27 min per arm; short proxy jobs allowed when no net is training) |
-| Desktop CPU | [10,000 games complete](docs/archive/search-screen-2026-12-14.md) at 18:15 UK. All 1,000 opening pairs matched. | Idle after speed confirmation. No further game batch justified. |
+| Desktop CPU | [10,000 games complete](docs/archive/search-screen-2026-12-14.md) at 18:15 UK. All 1,000 opening pairs matched. | Returned to owner after speed confirmation. Results archived and scratch cleared. |
 | Laptop | Short bursts for builds, correctness checks and games (owner, 14 Dec). | Use x86 for speed work. |
 
 ## Results of 11-12 December (compact; details in the archive log)
