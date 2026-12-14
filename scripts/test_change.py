@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import os
+import re
 import subprocess
 import sys
 import time
@@ -10,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAUNTLET = os.path.join(ROOT, "scripts", "gauntlet.py")
 BENCH = os.path.join(ROOT, "scripts", "bench.py")
 OPENINGS = os.path.join(ROOT, "scripts", "openings.txt")
+ENGINE = "./target/release/rustduck"
 
 
 def run_step(name: str, cmd: list[str], allow_fail: bool = False) -> int:
@@ -19,6 +21,19 @@ def run_step(name: str, cmd: list[str], allow_fail: bool = False) -> int:
     if proc.returncode != 0 and not allow_fail:
         raise SystemExit(proc.returncode)
     return proc.returncode
+
+
+def check_engine(name: str, commands: str, expected: list[str]) -> None:
+    print(f"\n== {name} ==", flush=True)
+    proc = subprocess.run(
+        [ENGINE], input=commands + "\nquit\n", text=True,
+        stdout=subprocess.PIPE, cwd=ROOT, timeout=120,
+    )
+    print(proc.stdout, end="", flush=True)
+    proc.check_returncode()
+    for pattern in expected:
+        if not re.search(pattern, proc.stdout, re.MULTILINE):
+            raise SystemExit(f"{name} failed: missing expected output matching {pattern}")
 
 
 def main() -> int:
@@ -50,14 +65,14 @@ def main() -> int:
     stamp = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
 
     run_step("cargo check", ["cargo", "check"])
-    run_step("perfttest", ["/bin/zsh", "-lc", "printf 'perfttest\\nquit\\n' | cargo run --quiet"])
-    run_step("selftest", ["/bin/zsh", "-lc", "printf 'selftest 100\\nquit\\n' | cargo run --quiet"])
     run_step("release build", ["cargo", "build", "--release"])
-    run_step(
-        "uci smoke",
-        ["/bin/zsh", "-lc", "printf 'uci\\nisready\\nposition startpos\\ngo depth 4\\nquit\\n' | ./target/release/rustduck"],
+    check_engine("perfttest", "perfttest", [r"^info string perfttest summary ([1-9][0-9]*)/\1 passed\b"])
+    check_engine("selftest", "selftest 100", [r"^info string selftest ok positions 100 makeundo_checks [1-9][0-9]*$"])
+    check_engine(
+        "uci smoke", "uci\nisready\nposition startpos\ngo depth 4",
+        [r"^uciok$", r"^readyok$", r"^info depth 4 ", r"^bestmove [a-h][1-8][a-h][1-8][qrbn]?$"],
     )
-    bench_cmd = [sys.executable, BENCH, "--engine", "./target/release/rustduck", "--depth", str(args.depth)]
+    bench_cmd = [sys.executable, BENCH, "--engine", ENGINE, "--depth", str(args.depth)]
     for option in args.candidate_option:
         bench_cmd.extend(["--engine-option", option])
     run_step("bench", bench_cmd)
@@ -68,7 +83,7 @@ def main() -> int:
             sys.executable,
             GAUNTLET,
             "--engine-a",
-            "./target/release/rustduck",
+            ENGINE,
             "--engine-b",
             args.baseline,
             "--engine-a-name",
