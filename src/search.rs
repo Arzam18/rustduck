@@ -1248,11 +1248,6 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
     } else {
         run_main();
     }
-    // Even a completed or depth-limited infinite search waits for the GUI.
-    if infinite {
-        wait_for_infinite_stop();
-    }
-
     // Exact: every helper has added its last nodes before the join returned.
     engine.last_search_nodes = search.total_nodes();
     // Include unfinished iterations and the helpers' final batches. A separate
@@ -1265,6 +1260,11 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
         let nodes = engine.last_search_nodes;
         let nps = u128::from(nodes) * 1_000_000_000 / elapsed.as_nanos().max(1);
         println!("info nodes {nodes} time {} nps {nps}", elapsed.as_millis());
+    }
+    // Wait after reporting the elapsed search time. The GUI may leave a
+    // depth-limited infinite search idle before sending stop.
+    if infinite {
+        wait_for_infinite_stop();
     }
     LAST_SEARCH_SCORE.with(|s| s.set(best_score));
     LAST_SEARCH_DEPTH.with(|s| s.set(completed_depth));
