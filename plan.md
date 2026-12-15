@@ -11,18 +11,33 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-15 08:05 (UK)._
+_Last updated: 2026-12-15 18:20 (UK)._
 
 ## Status
 
 | | |
 |---|---|
-| Strength | **3676** (self-tested, CCRL Blitz scale; not an official CCRL rating) on December 13 after the tuning reverts, 95% interval 3662–3690, `06ff1b5`. The 1.0 release measured 3690 [3676, 3704] on `c4d4828`. Both ladders used 440 games at 120+1 against 11 anchors. See `tests/ladder-log.jsonl`. |
+| Strength | **3677** (self-tested, CCRL Blitz scale; not an official CCRL rating) on 15 December, 95% interval 3663–3690, `738bc4c`. Previous post-revert baseline: 3676 [3662, 3690] on `06ff1b5`; the 1.0 release measured 3690 [3676, 3704] on `c4d4828`. All ladders used 440 games at 120+1 against 11 anchors. See `tests/ladder-log.jsonl`. |
 | Targets | Places on the CCRL Blitz single-CPU list, compared with our self-tested CCRL-scale number (`scripts/ccrl-targets.json`): 3400 (reached 6 Nov), top 100 = 3506 (reached 13 Nov), **next 3700**, long term top 10 = 3751. |
 | Net | H1536 on the gen 18 recipe (merged 12 Dec, STC +11.9, individual LTC unmeasured): (768 inputs x 16 mirrored king buckets -> 1536) x 2 -> pairwise head -> 8 output buckets. Trained on our own self-play plus Leela Chess Zero test80 data (ODbL; see `CREDITS.md`). |
 | Search | PVS alpha-beta with aspiration windows, TT, null move, reverse futility, futility, LMP, LMR, ProbCut, singular extensions, IIR, SEE, history tables (quiet, capture, continuation, correction), cycle detection, Syzygy probing, Lazy SMP. Stacks 3a and 3b reverted on main on 13 Dec. |
-| Against Clover 9.1 (benchmark only) | 12 Dec on CI, −45.9 at 200k reported nodes and −93.4 at 10+0.1. On 13 Dec, −90 at 60+0.6. [15 Dec depth comparison](docs/archive/clover-depth-gap-2026-12-15.md), 127 positions: 2.00× the reported nodes at depth 12, 2.43× at depth 16. At depth 12 the traced subset was 2.03× reported and 1.61× after removing our duplicate qsearch handoffs. |
+| Against Clover 9.1 (benchmark only) | 15 Dec 10+0.1, 792 games: **−68.9 [−82.5, −55.5]** (W139 D359 L294, 40.2%), improved from −93.4 on 12 Dec; still a large gap. 60+0.6 remains −90.0 (13 Dec). 12 Dec: −45.9 at 200k reported nodes. [15 Dec depth comparison](docs/archive/clover-depth-gap-2026-12-15.md), 127 positions: 2.00× the reported nodes at depth 12, 2.43× at depth 16. At depth 12 the traced subset was 2.03× reported and 1.61× after removing our duplicate qsearch handoffs. |
 | Compute | GitHub Actions plays every test game and the ladders; one desktop (Ryzen 9600X, GTX 1080 Ti) runs training and local tuning; a laptop is used occasionally. GPU time is not free: a net job runs only with a stated expected gain. |
+
+## 15 December 2026 — post-ladder handoff
+
+**Today's results (UK):**
+
+- **Ladder on `738bc4c`:** 440 games, 120+1, 11 anchors: **3676.8 [3663.4, 3690.2]**, draw-aware 3681.1; +0.9 vs the 3675.9 post-revert baseline. Flat; **0 time losses**. The speed stack is not proven by this ladder — the CI includes +6–9 Elo. No regression. [Run](https://github.com/dukky/rustduck/actions/runs/49587132403).
+- **Clover 9.1 peer match (10+0.1, UHO, 792 games):** **−68.9 [−82.5, −55.5]**, W139 D359 L294 (40.2%), vs −93.4 on 12 Dec — about +24.5 Elo better, but still ~69 behind Clover. [Run](https://github.com/dukky/rustduck/actions/runs/49585725744).
+- **Local gateway tests:** 1+0.01 self-play, 1,000 games: **+35.9 ±14.6** (old engine had 4 timeouts) — fast-TC/self-play inflated. 10+0.1 stopped at 100 games: **+7.0 ±36.1** — direction consistent with ~+10, too few to prove. Bot paused for the matches and restarted. Don't use small fast self-play as Elo evidence.
+- **SPSA `spsa-post10`:** round 29 done; **round 30 in progress**; 30/40 rounds. Rounds 31–40 auto-dispatch. Values still close to defaults; no candidate yet.
+- **Queue:** empty; no pending search candidates. **No live subagents.**
+- **Compute note (no purchase):** OVH VPS-3 2026 is 8 vCPU / 24 GB / 200 GB for £9.01/mo ex VAT (8 vCPU/24 GB; ~€19.99 elsewhere); mini-cluster 4–28 nodes discussed as the Incipit-style option. Hetzner GPU GEX45 is €214/mo + €209 one-time setup; auction has no GPUs. Not acted on.
+
+[Full 15 December log](docs/archive/plan-log-2026-12-15.md).
+
+**Next for agents:** read the audit's "Second review"; decide the search-testing lane / throughput proposal. If proving the speed stack matters, run a 2,000+ game LTC sample or a direct **main vs `06ff1b5` at 60+0.6** — the 440-game ladder cannot resolve +7 Elo. Do not restore 3a/3b as a block on the 3690 ladder; both failed/inconclusive at LTC. Rounds 31–40 of SPSA continue.
 
 ## Audit follow-up, 13–15 December
 
@@ -78,7 +93,7 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 
 **Morning of 13 Dec (owner):** (1) review and publish the draft release "Rustduck 1.0" (Releases page; 7 binaries + SHA256SUMS, all bench 177847; text = `docs/release-notes-1.0.md` + the build table); (2) decide the Lichess bot redeploy on `v1.0` (rebase the Black book fix from `bot-deploy-1212` onto the tag, push to Dokku `rustfish-bot`); (3) the talkchess/CCRL submission (`docs/ccrl-submission.md`). Desktop shut down 13 Dec 00:19; on restart check the E: drive in WSL (it dropped out on 12 Dec: Windows saw it, WSL got "No such device"). Queue: LTC verifies of 3a and 3b continue; a failed verify means a revert in 1.0.1.
 
-## Running now (13 Dec evening)
+## Earlier running notes (13 Dec evening)
 
 **13 Dec afternoon (post-1.0):** tuned stacks 3a/3b reverted on main (`e8b2170`). **CI: post-1.0 SPSA** (`tune/spsa-post10.json`, run 49126680875: 32 search params from main's defaults at 20+0.2, 12 shards x 20 iterations x 8 pairs, 40 rounds, mean; ~2.8 days, expected Wed 16 Dec): retunes the 3a/3b margins at a time control that should transfer to LTC and covers search-order items 1 (history-aware futility/LMP/SEE, from off) and 5 (aspiration, NMP). Result is a candidate: round the values, STC [0, 3] then LTC verify. Plus a post-revert baseline ladder (queue). **Desktop:** proxy representativeness study (`~/agent-runs/proxystudy`, 1/100 and 1/30 of the production final stage, lambda 0.1 vs 0.5 known answer), then the bullet vs ours quality test; after that the desktop goes back to the owner (net training paused). Also on CI: Clover 9.1 rematch at 60+0.6 (peer-match run 49132428525, 600 games; plan item 7: does the -93 at 10+0.1 shrink with time?).
 
