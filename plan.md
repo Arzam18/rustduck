@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-15 21:22 (UK)._
+_Last updated: 2026-12-15 21:33 (UK)._
 
 ## Status
 
@@ -42,9 +42,19 @@ _Last updated: 2026-12-15 21:22 (UK)._
 | Window | Work and decision |
 |---|---|
 | 16–18 Dec | Let the repetition, endgame and stalemate gates run in the queue. The next qualifying merge also triggers a ladder. Read the final `spsa-post10` artifact as soon as round 40 finishes. With nine rounds outstanding and round 31 taking about 99 minutes, Wednesday afternoon is the earliest planning window at the recent pace. Contention can push it into Thursday. Drop unused `FutilityMarginD2`, check whether `LmpHistMul16` changes decisions, and compare the full rounded bundle with an alternative only if the traces identify a specific problem. Put one candidate through the existing game gate. The fastest work in parallel is offline replay while the current games use CI. |
-| 21–27 Dec | Keep the current H1536 net fixed and run one search study of shallow late quiets. They accounted for 27.94% of counted nodes in the trace with nested work removed. Compare a new selective rule to a same-rank control on ordinary positions and deeper replays, measuring avoided work and missed cutoffs. The tested eval-gap and sibling-hint rules are closed. Promote only if a controlled screen gives a reason to spend the LTC lane. If the study finds no usable signal, measure the current cost and reuse potential of singular verification across iterations before building a search variant. Review CI time per decision and total concurrent shard use before scheduling another SPSA. [Trace](docs/archive/clover-depth-gap-2026-12-15.md), [testing proposal](docs/search-testing-throughput-2026-12-14.md). |
-| In parallel when GPU time is available | Calibrate the 1/30-scale width comparison with H1536 vs H1024 and a same-recipe seed repeat. Budget about 30 minutes per arm on the desktop, followed by controlled games. Prepare a fresh held-out set before using validation loss for selection. A repeatable width signal would justify using the proxy for architecture experiments. Full training needs a separate expected-gain case. |
+| 21–27 Dec | Keep the current H1536 net fixed for search. The eval-gap, sibling-hint, and new threat-based late-quiet rules were screened. The strongest new signal reached less than 0.5% of nodes after overlap was removed. Singular verification accounted for 8.11% and 10.88% of nodes at the two replay budgets. Compatible same-depth results from earlier iterations covered at most 0.55%, with disagreements. Leave verdict reuse parked. Measure how much verification work precedes a successful refutation to see whether ordering alternatives could save search. Spend the LTC lane only after a controlled screen gives a reason. Review CI time per decision and total concurrent shard use before scheduling another SPSA. [Search results](docs/archive/plan-log-2026-12-15.md#late-quiets-entering-attacks), [testing proposal](docs/search-testing-throughput-2026-12-14.md). |
+| In parallel | The 1/30-scale width run started at 21:24 UK on 15 Dec. H1024 seed 1 and H1536 seed 2 train sequentially, using the archived H1536 seed 1 as the reference. The historical H1024 and H1536 starts used the same recipe and sample budget at their respective widths. Both frozen engines use the same search sources, and the H1024 build passed its UCI smoke test. Verify all three exports and play paired fixed-node games against the shared reference when a test slot is available. Prepare a fresh held-out set before using validation loss for selection. A repeatable width signal above the same-recipe seed variation would justify using the proxy for architecture experiments. |
 | Through 3700 and beyond | Measure each accepted search batch at the existing long controls and repeat the Clover benchmark on the same build when the batch is ready. Use a comparable 120+1 ladder to judge the 3700 release milestone and add comparable games if the first estimate still straddles it. Add stronger anchors before about 3720. The longer target is single-threaded CCRL Blitz top 10 (3751 on the current target list), with multi-thread strength after the single-thread programme slows. |
+
+### Priorities from the NNUE and search feature review
+
+| Priority | Follow-up |
+|---|---|
+| Current | Finish the queued checks, SPSA and width calibration. Continue measuring search work before changing pruning or extensions. Rustduck already implements the core search, the main clock controls, and the NNUE progression through sparse, permuted multilayer inference. |
+| Small work alongside the current plan | Record the exact trainer and options for production and proxy nets. WDL-skip 4 is part of the shipped recipe, while that option and lambda scheduling live on the trainer recipe branch. Refresh the held-out set before making a new selection from validation loss. |
+| After width calibration | Audit piece-count and WDL coverage from existing data first. If that identifies a gap, screen one matched UHO-seeded self-play or filtering arm against the current random-start data at equal sample and compute budgets. Treat random per-FEN skipping as a separate experiment from buffered shuffling and stream stride. |
+| Conditional | Reopen dynamic WDL, stronger labels, relabeling or adversarial self-play with a specific data or teacher hypothesis. Prior lambda schedules had no clear gain and the 20k-node relabel pilot was costly. Profile the floating-point tail before an integer-head experiment. Consider dual activations, pawn-pawn features, or cheaper threat inputs only with a timed cost target and a controlled training comparison. King-plane merging and a data-format or OpenBench migration have low priority. |
+| Parked search variants | The current engine has single singular extensions, multicut, negative extensions and one-move continuation history. The tested double-extension and follow-up-history variants lost, and qsearch delta pruning lost its game test. The history terms for futility, LMP and quiet SEE are available at zero by default and are covered by SPSA. Revisit these only with new evidence. |
 
 ## Audit follow-up, 13–15 December
 
@@ -124,8 +134,8 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 | Resource | Doing | Next |
 |---|---|---|
 | CI | Pre-root repetition LTC wave 3 and SPSA `spsa-post10` round 32 queued | Endgame correctness, then horizon stalemate. When SPSA finishes, review the final settings and queue the candidate. |
-| Desktop GPU | owner's from 13 Dec 18:10 (1/10 proxy arm stopped unfinished) | Wed: 1/30 width + same-recipe noise pair (~27 min per arm; short proxy jobs allowed when no net is training) |
-| Desktop CPU | Contact-check timing and fixed-node replays finished. Used the data drive for the builds, with 239 GiB free at the start. WSL root had 17 GiB free. | Desktop returned to the owner. No game or build job scheduled. |
+| Desktop GPU | Width calibration started at 21:24 UK, H1024 seed 1 followed by H1536 seed 2. GPU limit observed at 275 W. | Verify the three exports after training. Use the first open test slot for the paired comparisons. |
+| Desktop CPU | Late-quiet and singular-verification replays complete. Builds and training outputs use a data drive. WSL root has 17 GiB free. | The GPU trainer uses two host threads. The fixed-node width comparisons are deferred until the exports are ready and a test slot is available. |
 | Laptop | Short bursts for builds, correctness checks and games (owner, 14 Dec). | Use x86 for speed work. |
 
 ## Results of 11-12 December (compact; details in the archive log)
