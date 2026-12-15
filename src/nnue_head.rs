@@ -283,29 +283,19 @@ impl HeadNet {
                     _mm256_castsi256_ps(_mm512_extracti64x4_epi64::<1>(_mm512_castps_si512(accum[1]))),
                 ]
             } else {
-                // u[k] broadcast in registers (128-bit half duplicated, then an
-                // in-lane shuffle), not a store and 16 reloads: shorter latency
-                // from u to the first L2 product.
-                let mut d = [zero; 2 * NV];
-                for (q, &v) in u.iter().enumerate() {
-                    d[2 * q] = _mm256_permute2f128_ps::<0x00>(v, v);
-                    d[2 * q + 1] = _mm256_permute2f128_ps::<0x11>(v, v);
-                }
-                let mut uk = [zero; H1];
-                for (q, &h) in d.iter().enumerate() {
-                    uk[4 * q] = _mm256_shuffle_ps::<0x00>(h, h);
-                    uk[4 * q + 1] = _mm256_shuffle_ps::<0x55>(h, h);
-                    uk[4 * q + 2] = _mm256_shuffle_ps::<0xAA>(h, h);
-                    uk[4 * q + 3] = _mm256_shuffle_ps::<0xFF>(h, h);
-                }
+                // Broadcast each squared activation directly from its stored
+                // lane (as the wide branch does), instead of first building
+                // 32 shuffled copies on the stack.
+                let inputs = u.as_ptr().cast::<f32>();
                 let w2 = &self.w2[b];
                 let mut z2 = [zero; H2 / 8];
                 for (r, z) in z2.iter_mut().enumerate() {
                     *z = _mm256_loadu_ps(self.b2[b].as_ptr().add(8 * r));
                 }
                 for k in 0..KA {
+                    let uk = _mm256_set1_ps(*inputs.add(k));
                     for (r, z) in z2.iter_mut().enumerate() {
-                        *z = _mm256_add_ps(*z, _mm256_mul_ps(_mm256_loadu_ps(w2[k].as_ptr().add(8 * r)), uk[k]));
+                        *z = _mm256_add_ps(*z, _mm256_mul_ps(_mm256_loadu_ps(w2[k].as_ptr().add(8 * r)), uk));
                     }
                 }
                 z2
