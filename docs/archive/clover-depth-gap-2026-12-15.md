@@ -115,3 +115,60 @@ reference on flaggable moves. Candidate signals need to save work
 without losing too many real challenges. Treat the Clover misses as
 diagnostic examples, and choose any candidate for games on separate
 positions and openings. Keep the existing queue order.
+
+## Follow-up on the cost of shallow late quiets
+
+The [instrumented build at 38c9502](https://github.com/dukky/rustduck/tree/38c9502)
+replayed all 127 positions at 200,000 reported nodes with the same
+settings. Against the current engine at fbb078b, all final moves and
+1,731 completed iterations matched on move, score and nodes. Run the
+same harness with that build as `--other`; summarize its JSONL with
+`scripts/diag/late_quiet_report.py`.
+
+Moves at rank five or later outside check and remaining depth 1–3
+accounted for 7,096,522 of 25,400,054 counted nodes (27.94%). Each subtree
+was charged once at the outermost qualifying move. Its first search
+accounted for 6,229,757 nodes (24.53% of all nodes) and its direct retries
+866,765 (3.41%). A first-search subtree can itself contain re-searches.
+The counts exclude unfinished subtrees.
+
+As a shadow rule, flag late quiets in zero-window searches when corrected
+static eval is at least 64 cp below alpha. Protect checks, killers,
+countermoves, singular verification and lines where all searched moves
+have a losing mate score. The build still searched every flagged move. It flagged
+339,271 searched moves, corresponding to 388,241 counted nodes (1.53%)
+after removing overlap. The flagged searches produced 585 beta cutoffs
+and 14,785 improvements to the node's current best score, including
+those cutoffs. There were no flagged depth-one moves; the existing
+futility margin of 39 cp already prunes this group.
+
+| Cohort | Share of counted nodes flagged | Flagged beta cutoffs |
+|---|---:|---:|
+| Openings | 1.79% | 207 |
+| Middlegames | 1.35% | 212 |
+| Clover misses | 1.40% | 166 |
+
+Close this rule without a game test. There is plenty of first-search work,
+but widening this existing eval-gap signal reaches a small share of it
+and loses observed cutoffs in all three cohorts. A fresh experiment needs
+a signal that better identifies which quiet moves are safe to search
+less, or an exact way to reduce the cost of the first search.
+
+## Follow-up on sibling capture ordering
+
+The [shadow probe at c34d1ae](https://github.com/dukky/rustduck/tree/c34d1ae)
+tested reusing the preceding sibling's searched tactical cutoff as an
+ordering hint for depth-one late quiets in zero-window searches. The hint
+must match a legal nonlosing capture, and TT order is preserved. No moves
+were reordered in this measurement. The 63 positions were the first 16
+openings, first 16 middlegames and all 31 misses, using the same order as
+above at 200,000 nodes per position. Against main 87ed2e4, all 63 best
+moves and 857 completed iterations matched.
+
+Of 206,842 eligible child calls, 8,593 had a hint and 1,351 accepted it
+in the capture loop. The hint cut off 1,023 times, but only 63 of those
+cutoffs followed earlier non-TT searches. Moving it ahead of those
+searches could have avoided 174 of 12,600,024 counted nodes (0.0014%),
+before overhead or any cost of a wrong hint. On 147 occasions an
+accepted hint had yet to be tried when another non-TT move cut off.
+Close this candidate without games.
