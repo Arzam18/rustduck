@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-15 21:17 (UK)._
+_Last updated: 2026-12-15 21:22 (UK)._
 
 ## Status
 
@@ -37,7 +37,14 @@ _Last updated: 2026-12-15 21:17 (UK)._
 
 [Full 15 December log](docs/archive/plan-log-2026-12-15.md).
 
-**Next for agents:** read the audit's "Second review"; decide the search-testing lane / throughput proposal. If proving the speed stack matters, run a 2,000+ game LTC sample or a direct **main vs `06ff1b5` at 60+0.6** — the 440-game ladder cannot resolve +7 Elo. Do not restore 3a/3b as a block on the 3690 ladder; both failed/inconclusive at LTC. Rounds 31–40 of SPSA continue.
+## Priorities through the next release
+
+| Window | Work and decision |
+|---|---|
+| 16–18 Dec | Let the repetition, endgame and stalemate gates run in the queue. The next qualifying merge also triggers a ladder. Read the final `spsa-post10` artifact as soon as round 40 finishes. With nine rounds outstanding and round 31 taking about 99 minutes, Wednesday afternoon is the earliest planning window at the recent pace. Contention can push it into Thursday. Drop unused `FutilityMarginD2`, check whether `LmpHistMul16` changes decisions, and compare the full rounded bundle with an alternative only if the traces identify a specific problem. Put one candidate through the existing game gate. The fastest work in parallel is offline replay while the current games use CI. |
+| 21–27 Dec | Keep the current H1536 net fixed and run one search study of shallow late quiets. They accounted for 27.94% of counted nodes in the trace with nested work removed. Compare a new selective rule to a same-rank control on ordinary positions and deeper replays, measuring avoided work and missed cutoffs. The tested eval-gap and sibling-hint rules are closed. Promote only if a controlled screen gives a reason to spend the LTC lane. If the study finds no usable signal, measure the current cost and reuse potential of singular verification across iterations before building a search variant. Review CI time per decision and total concurrent shard use before scheduling another SPSA. [Trace](docs/archive/clover-depth-gap-2026-12-15.md), [testing proposal](docs/search-testing-throughput-2026-12-14.md). |
+| In parallel when GPU time is available | Calibrate the 1/30-scale width comparison with H1536 vs H1024 and a same-recipe seed repeat. Budget about 30 minutes per arm on the desktop, followed by controlled games. Prepare a fresh held-out set before using validation loss for selection. A repeatable width signal would justify using the proxy for architecture experiments. Full training needs a separate expected-gain case. |
+| Through 3700 and beyond | Measure each accepted search batch at the existing long controls and repeat the Clover benchmark on the same build when the batch is ready. Use a comparable 120+1 ladder to judge the 3700 release milestone and add comparable games if the first estimate still straddles it. Add stronger anchors before about 3720. The longer target is single-threaded CCRL Blitz top 10 (3751 on the current target list), with multi-thread strength after the single-thread programme slows. |
 
 ## Audit follow-up, 13–15 December
 
