@@ -143,8 +143,8 @@ impl CorrIdx {
     fn new(board: &Board, prev_move: Option<Move>) -> Self {
         let keys = corr_keys(&board.bb);
         let cont = prev_move.and_then(|mv| {
-            let piece = board.squares[mv.to as usize]?;
-            Some((crate::tt::piece_index(piece) * 64 + mv.to as usize) as u16)
+            let piece = board.squares[mv.to() as usize]?;
+            Some((crate::tt::piece_index(piece) * 64 + mv.to() as usize) as u16)
         });
         Self {
             stm: color_index(board.side_to_move),
@@ -247,7 +247,7 @@ fn update_correction(
     if best.abs() >= MATE_SCORE - 2 * MAX_PLY as i32 {
         return;
     }
-    if best_move.is_some_and(|mv| mv.promotion.is_some() || is_capture_move(board, mv)) {
+    if best_move.is_some_and(|mv| mv.promotion().is_some() || is_capture_move(board, mv)) {
         return;
     }
     match bound {
@@ -492,12 +492,12 @@ impl Search {
 /// opponent's attacks, or 0 with ThreatHistory off) covers its from/to squares.
 #[inline(always)]
 fn threat_slot(threats: u64, mv: Move) -> (usize, usize) {
-    (((threats >> mv.from) & 1) as usize, ((threats >> mv.to) & 1) as usize)
+    (((threats >> mv.from()) & 1) as usize, ((threats >> mv.to()) & 1) as usize)
 }
 
 fn history_score(history: &HistoryTable, side: Color, threats: u64, mv: Move) -> i32 {
     let (tf, tt) = threat_slot(threats, mv);
-    history[color_index(side)][tf][tt][mv.from as usize][mv.to as usize] as i32
+    history[color_index(side)][tf][tt][mv.from() as usize][mv.to() as usize] as i32
 }
 
 /// Opponent threat maps at a node that orders quiets; all-zero (and free)
@@ -534,14 +534,14 @@ fn threatened_pieces(board: &Board, maps: &ThreatMaps, bonus: i32) -> u64 {
 /// piece to a square no lesser enemy piece attacks.
 #[inline(always)]
 fn threat_escape_bonus(board: &Board, maps: &ThreatMaps, threatened: u64, mv: Move, bonus: i32) -> i32 {
-    if (threatened >> mv.from) & 1 == 0 {
+    if (threatened >> mv.from()) & 1 == 0 {
         return 0;
     }
-    let Some(piece) = board.squares[mv.from as usize] else {
+    let Some(piece) = board.squares[mv.from() as usize] else {
         return 0;
     };
     let lesser = maps.by_lesser(piece.kind);
-    if (lesser >> mv.from) & 1 != 0 && (lesser >> mv.to) & 1 == 0 {
+    if (lesser >> mv.from()) & 1 != 0 && (lesser >> mv.to()) & 1 == 0 {
         bonus
     } else {
         0
@@ -556,8 +556,8 @@ fn continuation_history_score(
 ) -> i32 {
     prev_move
         .map(|prev| {
-            engine.continuation_history[color_index(side)][prev.to as usize][mv.from as usize]
-                [mv.to as usize] as i32
+            engine.continuation_history[color_index(side)][prev.to() as usize][mv.from() as usize]
+                [mv.to() as usize] as i32
         })
         .unwrap_or(0)
 }
@@ -596,7 +596,7 @@ fn apply_gravity(h: &mut i16, delta: i32) {
 
 fn apply_history_delta(engine: &mut EngineState, side: Color, threats: u64, mv: Move, delta: i32) {
     let (tf, tt) = threat_slot(threats, mv);
-    let h = &mut engine.history[color_index(side)][tf][tt][mv.from as usize][mv.to as usize];
+    let h = &mut engine.history[color_index(side)][tf][tt][mv.from() as usize][mv.to() as usize];
     apply_gravity(h, delta);
 }
 
@@ -610,25 +610,25 @@ fn apply_continuation_history_delta(
     let Some(prev) = prev_move else {
         return;
     };
-    let h = &mut engine.continuation_history[color_index(side)][prev.to as usize][mv.from as usize]
-        [mv.to as usize];
+    let h = &mut engine.continuation_history[color_index(side)][prev.to() as usize][mv.from() as usize]
+        [mv.to() as usize];
     apply_gravity(h, delta);
 }
 
 /// Capture-history slot of a capture: (moving kind, to, victim kind).
 #[inline(always)]
 fn capture_slot(board: &Board, mv: Move) -> (usize, usize, usize) {
-    let mover = board.squares[mv.from as usize]
+    let mover = board.squares[mv.from() as usize]
         .map(|p| crate::bitboard::kind_index(p.kind))
         .unwrap_or(0);
-    let victim = if mv.is_en_passant {
+    let victim = if mv.is_en_passant() {
         0
     } else {
-        board.squares[mv.to as usize]
+        board.squares[mv.to() as usize]
             .map(|p| crate::bitboard::kind_index(p.kind))
             .unwrap_or(0)
     };
-    (mover, mv.to as usize, victim)
+    (mover, mv.to() as usize, victim)
 }
 
 fn capture_history_score(engine: &EngineState, side: Color, board: &Board, mv: Move) -> i32 {
@@ -649,7 +649,7 @@ fn apply_capture_history_delta(engine: &mut EngineState, side: Color, board: &Bo
 // keeps failing is pruned sooner (at the default 64 the bound is worth 256 cp).
 
 fn counter_move_for(engine: &EngineState, side: Color, prev_move: Option<Move>) -> Option<Move> {
-    prev_move.and_then(|mv| engine.counter_moves[color_index(side)][mv.from as usize][mv.to as usize])
+    prev_move.and_then(|mv| engine.counter_moves[color_index(side)][mv.from() as usize][mv.to() as usize])
 }
 
 /// Tightens a static eval with the TT entry's score bound, if not a mate score.
@@ -793,7 +793,7 @@ impl MovePicker {
         // with each history table read once per move.
         let side_hist = &history[color_index(side)];
         let cont_row = prev_move
-            .map(|prev| &engine.continuation_history[color_index(side)][prev.to as usize]);
+            .map(|prev| &engine.continuation_history[color_index(side)][prev.to() as usize]);
 
         for mv in move_buf.iter().copied() {
             if Some(mv) == tt_move {
@@ -819,8 +819,8 @@ impl MovePicker {
             }
 
             let (tf, tt) = threat_slot(threats, mv);
-            let h = side_hist[tf][tt][mv.from as usize][mv.to as usize] as i32;
-            let ch = cont_row.map(|row| row[mv.from as usize][mv.to as usize] as i32).unwrap_or(0);
+            let h = side_hist[tf][tt][mv.from() as usize][mv.to() as usize] as i32;
+            let ch = cont_row.map(|row| row[mv.from() as usize][mv.to() as usize] as i32).unwrap_or(0);
             let is_k0 = Some(mv) == killers[0];
             let is_k1 = Some(mv) == killers[1];
             let is_counter = Some(mv) == counter_move;
@@ -832,11 +832,10 @@ impl MovePicker {
             } else if is_k1 {
                 score += 10_000;
             }
-            if mv.is_castle {
+            if mv.is_castle() {
                 score += 10;
             }
-            score += mv
-                .promotion
+            score += mv.promotion()
                 .map(piece_value)
                 .unwrap_or(0)
                 .saturating_sub(piece_value(PieceType::Pawn));
@@ -878,7 +877,7 @@ impl MovePicker {
 /// and destination captures. Recompute only for other board changes.
 #[inline(always)]
 fn prefetched_child_key(early: u64, key: u64, board: &Board, mv: Move, undo: Undo, engine: &EngineState) -> u64 {
-    if mv.is_castle || mv.is_en_passant || mv.promotion.is_some()
+    if mv.is_castle() || mv.is_en_passant() || mv.promotion().is_some()
         || board.en_passant.is_some() || board.castling != undo.castling
     {
         let exact = child_hash(key, board, mv, undo, &engine.zobrist);
@@ -1370,7 +1369,7 @@ fn helper_search(
 }
 
 fn root_node_index(mv: Move) -> usize {
-    mv.from as usize * 64 + mv.to as usize
+    mv.from() as usize * 64 + mv.to() as usize
 }
 
 /// Soft target and hard limit in ms for a clock search. The soft target is
@@ -2169,8 +2168,8 @@ fn negamax_body(
         if stage == Stage::BadCapture
             && !in_check
             && !(depth == 1
-                && board.squares[mv.from as usize].is_some_and(|p| p.kind == PieceType::Rook)
-                && board.squares[mv.to as usize]
+                && board.squares[mv.from() as usize].is_some_and(|p| p.kind == PieceType::Rook)
+                && board.squares[mv.to() as usize]
                     .is_some_and(|p| matches!(p.kind, PieceType::Knight | PieceType::Bishop)))
             && beta - alpha <= 1
             && depth <= crate::tunables::see_capture_max_depth()
@@ -2363,7 +2362,7 @@ fn negamax_body(
             }
             if quiet {
                 if let Some(prev) = prev_move {
-                    engine.counter_moves[color_index(side)][prev.from as usize][prev.to as usize] =
+                    engine.counter_moves[color_index(side)][prev.from() as usize][prev.to() as usize] =
                         Some(mv);
                 }
                 if search.killers[ply][0] != Some(mv) {
@@ -2630,14 +2629,14 @@ fn order_moves(
 }
 
 fn is_capture_move(board: &Board, mv: Move) -> bool {
-    mv.is_en_passant || board.squares[mv.to as usize].is_some()
+    mv.is_en_passant() || board.squares[mv.to() as usize].is_some()
 }
 
 /// Captures and queen promotions: the moves the picker stages by SEE and the
 /// quiet-move pruning, LMR and history leave alone.
 #[inline]
 fn is_tactical_move(board: &Board, mv: Move) -> bool {
-    mv.promotion == Some(PieceType::Queen) || is_capture_move(board, mv)
+    mv.promotion() == Some(PieceType::Queen) || is_capture_move(board, mv)
 }
 
 /// Ordering score for a capture inside the bucket its `see_score` sign selects
@@ -2654,14 +2653,14 @@ fn is_tactical_move(board: &Board, mv: Move) -> bool {
 /// first (SEE nearest zero), then MVV/LVA. They are yielded after the quiets,
 /// where the move worth trying is the sacrifice that is nearly sound.
 fn capture_stage_score_from_see(board: &Board, mv: Move, see_score: i32) -> i32 {
-    let victim = if mv.is_en_passant {
+    let victim = if mv.is_en_passant() {
         piece_value(PieceType::Pawn)
     } else {
-        board.squares[mv.to as usize]
+        board.squares[mv.to() as usize]
             .map(|p| piece_value(p.kind))
             .unwrap_or(0)
     };
-    let attacker = board.squares[mv.from as usize]
+    let attacker = board.squares[mv.from() as usize]
         .map(|p| piece_value(p.kind))
         .unwrap_or(piece_value(PieceType::Pawn));
     if see_score >= 0 {
@@ -2819,43 +2818,42 @@ mod see_reference {
     }
 
     pub(super) fn see(board: &Board, mv: Move) -> i32 {
-        if mv.is_castle {
+        if mv.is_castle() {
             return 0;
         }
 
         let mut squares = board.squares;
-        let moving = match squares[mv.from as usize] {
+        let moving = match squares[mv.from() as usize] {
             Some(p) => p,
             None => return 0,
         };
 
         let mut occ = board.bb.occ_all();
 
-        let captured = if mv.is_en_passant {
-            let cap_sq = if moving.color == Color::White { mv.to - 8 } else { mv.to + 8 };
+        let captured = if mv.is_en_passant() {
+            let cap_sq = if moving.color == Color::White { mv.to() - 8 } else { mv.to() + 8 };
             let c = squares[cap_sq as usize];
             squares[cap_sq as usize] = None;
             occ &= !(1u64 << cap_sq);
             c
         } else {
-            squares[mv.to as usize]
+            squares[mv.to() as usize]
         };
         // A quiet move starts the swap from 0: nothing is won on arrival.
         let captured_value = captured.map(|c| piece_value(c.kind)).unwrap_or(0);
 
-        squares[mv.from as usize] = None;
-        occ &= !(1u64 << mv.from);
-        occ |= 1u64 << mv.to;
+        squares[mv.from() as usize] = None;
+        occ &= !(1u64 << mv.from());
+        occ |= 1u64 << mv.to();
         let mut placed = moving;
-        if let Some(promo) = mv.promotion {
+        if let Some(promo) = mv.promotion() {
             placed.kind = promo;
         }
-        squares[mv.to as usize] = Some(placed);
+        squares[mv.to() as usize] = Some(placed);
 
         // Only a promotion changes the value of the capturing piece; a plain
         // capture must not be charged the pawn value.
-        let promo_delta = mv
-            .promotion
+        let promo_delta = mv.promotion()
             .map(|p| piece_value(p) - piece_value(PieceType::Pawn))
             .unwrap_or(0);
 
@@ -2864,7 +2862,7 @@ mod see_reference {
         gain[0] = captured_value + promo_delta;
 
         let mut side = board.side_to_move.opposite();
-        let target = mv.to;
+        let target = mv.to();
         let mut occupant_value = piece_value(placed.kind);
 
         loop {
@@ -2950,35 +2948,34 @@ const SEE_QUEEN_ORDER: &[(bool, usize)] = &[
 fn see(board: &Board, mv: Move) -> i32 {
     use crate::bitboard::{bishop_attacks, rook_attacks, KING_ATTACKS, KNIGHT_ATTACKS, PAWN_ATTACKERS};
 
-    if mv.is_castle {
+    if mv.is_castle() {
         return 0;
     }
 
-    let moving = match board.squares[mv.from as usize] {
+    let moving = match board.squares[mv.from() as usize] {
         Some(p) => p,
         None => return 0,
     };
 
     let mut occ = board.bb.occ_all();
 
-    let captured = if mv.is_en_passant {
-        let cap_sq = if moving.color == Color::White { mv.to - 8 } else { mv.to + 8 };
+    let captured = if mv.is_en_passant() {
+        let cap_sq = if moving.color == Color::White { mv.to() - 8 } else { mv.to() + 8 };
         occ &= !(1u64 << cap_sq);
         board.squares[cap_sq as usize]
     } else {
-        board.squares[mv.to as usize]
+        board.squares[mv.to() as usize]
     };
     // A quiet move starts the swap from 0: nothing is won on arrival.
     let captured_value = captured.map(|c| piece_value(c.kind)).unwrap_or(0);
 
-    occ &= !(1u64 << mv.from);
-    occ |= 1u64 << mv.to;
-    let placed_kind = mv.promotion.unwrap_or(moving.kind);
+    occ &= !(1u64 << mv.from());
+    occ |= 1u64 << mv.to();
+    let placed_kind = mv.promotion().unwrap_or(moving.kind);
 
     // Only a promotion changes the value of the capturing piece; a plain
     // capture must not be charged the pawn value.
-    let promo_delta = mv
-        .promotion
+    let promo_delta = mv.promotion()
         .map(|p| piece_value(p) - piece_value(PieceType::Pawn))
         .unwrap_or(0);
 
@@ -2987,7 +2984,7 @@ fn see(board: &Board, mv: Move) -> i32 {
     gain[0] = captured_value + promo_delta;
 
     let pc = &board.bb.pieces;
-    let t = mv.to as usize;
+    let t = mv.to() as usize;
     let diag_sliders = pc[0][2] | pc[0][4] | pc[1][2] | pc[1][4];
     let ortho_sliders = pc[0][3] | pc[0][4] | pc[1][3] | pc[1][4];
     let mut attackers = (PAWN_ATTACKERS[0][t] & pc[0][0])
@@ -3078,32 +3075,31 @@ fn see(board: &Board, mv: Move) -> i32 {
 fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
     use crate::bitboard::{bishop_attacks, rook_attacks, KING_ATTACKS, KNIGHT_ATTACKS, PAWN_ATTACKERS};
 
-    if mv.is_castle {
+    if mv.is_castle() {
         return 0 >= threshold;
     }
 
-    let moving = match board.squares[mv.from as usize] {
+    let moving = match board.squares[mv.from() as usize] {
         Some(p) => p,
         None => return 0 >= threshold,
     };
 
     let mut occ = board.bb.occ_all();
 
-    let captured = if mv.is_en_passant {
-        let cap_sq = if moving.color == Color::White { mv.to - 8 } else { mv.to + 8 };
+    let captured = if mv.is_en_passant() {
+        let cap_sq = if moving.color == Color::White { mv.to() - 8 } else { mv.to() + 8 };
         occ &= !(1u64 << cap_sq);
         board.squares[cap_sq as usize]
     } else {
-        board.squares[mv.to as usize]
+        board.squares[mv.to() as usize]
     };
     let captured_value = captured.map(|c| piece_value(c.kind)).unwrap_or(0);
 
-    occ &= !(1u64 << mv.from);
-    occ |= 1u64 << mv.to;
-    let placed_kind = mv.promotion.unwrap_or(moving.kind);
+    occ &= !(1u64 << mv.from());
+    occ |= 1u64 << mv.to();
+    let placed_kind = mv.promotion().unwrap_or(moving.kind);
 
-    let promo_delta = mv
-        .promotion
+    let promo_delta = mv.promotion()
         .map(|p| piece_value(p) - piece_value(PieceType::Pawn))
         .unwrap_or(0);
 
@@ -3123,7 +3119,7 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
     let mut bound = -threshold;
 
     let pc = &board.bb.pieces;
-    let t = mv.to as usize;
+    let t = mv.to() as usize;
     let diag_sliders = pc[0][2] | pc[0][4] | pc[1][2] | pc[1][4];
     let ortho_sliders = pc[0][3] | pc[0][4] | pc[1][3] | pc[1][4];
     let mut attackers = (PAWN_ATTACKERS[0][t] & pc[0][0])
@@ -3227,12 +3223,11 @@ fn move_order_score(
         return 800_000;
     }
 
-    let promo = mv
-        .promotion
+    let promo = mv.promotion()
         .map(piece_value)
         .unwrap_or(0)
         .saturating_sub(piece_value(PieceType::Pawn));
-    let castle = if mv.is_castle { 10 } else { 0 };
+    let castle = if mv.is_castle() { 10 } else { 0 };
     let continuation = continuation_history_score(engine, board.side_to_move, prev_move, mv);
     let params = &engine.search_params;
     let threats = history_threats(maps, params);
@@ -3362,7 +3357,7 @@ mod tests {
                     let special: Vec<Move> = legal
                         .iter()
                         .copied()
-                        .filter(|m| m.is_castle || m.is_en_passant || m.promotion.is_some())
+                        .filter(|m| m.is_castle() || m.is_en_passant() || m.promotion().is_some())
                         .collect();
                     let r = crate::tt::splitmix64(&mut rng);
                     let mv = if !special.is_empty() && r % 3 == 0 {
@@ -3370,9 +3365,9 @@ mod tests {
                     } else {
                         legal[(r >> 8) as usize % legal.len()]
                     };
-                    castles += mv.is_castle as u32;
-                    eps += mv.is_en_passant as u32;
-                    promos += mv.promotion.is_some() as u32;
+                    castles += mv.is_castle() as u32;
+                    eps += mv.is_en_passant() as u32;
+                    promos += mv.promotion().is_some() as u32;
                     let before = corr_keys(&board.bb);
                     let undo = board.make_move(mv);
                     let keys = corr_keys(&board.bb);
@@ -3574,9 +3569,9 @@ mod tests {
                 moves.clear();
                 generate_pseudo_moves(&board, false, &mut moves);
                 for &mv in &moves {
-                    castles += mv.is_castle as usize;
-                    eps += mv.is_en_passant as usize;
-                    promos += mv.promotion.is_some() as usize;
+                    castles += mv.is_castle() as usize;
+                    eps += mv.is_en_passant() as usize;
+                    promos += mv.promotion().is_some() as usize;
                     let v = see(&board, mv);
                     for t in (-2000..=2000).step_by(25) {
                         assert_eq!(
@@ -3751,7 +3746,7 @@ mod tests {
                 board.set_fen("8/4P1k1/8/8/8/8/8/4K3 w - - 0 1");
                 let mut moves = Vec::new();
                 board.generate_legal_moves(true, &mut moves);
-                let promos: Vec<_> = moves.iter().map(|m| (m.from, m.to, m.promotion)).collect();
+                let promos: Vec<_> = moves.iter().map(|m| (m.from(), m.to(), m.promotion())).collect();
                 assert_eq!(promos, vec![(52, 60, Some(PieceType::Queen))]);
 
                 let mut engine = EngineState::new();
@@ -3892,7 +3887,7 @@ mod tests {
         board.generate_legal_moves(true, &mut moves);
         let mv = *moves
             .iter()
-            .find(|m| m.from == from && m.to == to)
+            .find(|m| m.from() == from && m.to() == to)
             .unwrap_or_else(|| panic!("no capture {from}->{to} in {fen}"));
         let see_score = see(&board, mv);
         let score = capture_stage_score_from_see(&board, mv, see_score);

@@ -945,7 +945,7 @@ fn table_wdl(tb: &Tablebases, board: &Board) -> Option<i32> {
 }
 
 fn is_capture(board: &Board, mv: &Move) -> bool {
-    mv.is_en_passant || board.squares[mv.to as usize].is_some()
+    mv.is_en_passant() || board.squares[mv.to() as usize].is_some()
 }
 
 /// WDL (-2 loss, -1 blessed loss, 0 draw, 1 cursed win, 2 win) for the side
@@ -970,7 +970,7 @@ fn wdl_inner(tb: &Tablebases, board: &mut Board) -> Option<i32> {
     let mut best_cap = -3;
     let mut non_ep = false;
     for mv in moves.iter() {
-        if !mv.is_en_passant {
+        if !mv.is_en_passant() {
             non_ep = true;
         }
         if !is_capture(board, mv) {
@@ -1016,7 +1016,7 @@ fn dtz_inner(tb: &Tablebases, board: &mut Board, w: i32) -> Option<i32> {
     // A zeroing move that keeps the result: DTZ 1 (stored value is a don't-care).
     if w > 0 {
         for mv in moves.iter() {
-            let zeroing = is_capture(board, mv) || board.squares[mv.from as usize].map(|p| p.kind) == Some(PieceType::Pawn);
+            let zeroing = is_capture(board, mv) || board.squares[mv.from() as usize].map(|p| p.kind) == Some(PieceType::Pawn);
             let undo = board.make_move(*mv);
             // Checkmate ends the game: it counts like a zeroing move (DTZ 1).
             if !zeroing {
@@ -1043,7 +1043,7 @@ fn dtz_inner(tb: &Tablebases, board: &mut Board, w: i32) -> Option<i32> {
     // Side not stored (or ep right present): one ply of search.
     let mut best: Option<i32> = None;
     for mv in moves.iter() {
-        let zeroing = is_capture(board, mv) || board.squares[mv.from as usize].map(|p| p.kind) == Some(PieceType::Pawn);
+        let zeroing = is_capture(board, mv) || board.squares[mv.from() as usize].map(|p| p.kind) == Some(PieceType::Pawn);
         let undo = board.make_move(*mv);
         let cw = wdl_inner(tb, board).map(|x| -x);
         let r = match cw {
@@ -1090,7 +1090,7 @@ fn probe_dtz_inner_child(tb: &Tablebases, board: &mut Board, w: i32) -> Option<i
             let mut moves = Vec::with_capacity(64);
             board.generate_legal_moves(false, &mut moves);
             for mv in moves.iter() {
-                let zeroing = is_capture(board, mv) || board.squares[mv.from as usize].map(|p| p.kind) == Some(PieceType::Pawn);
+                let zeroing = is_capture(board, mv) || board.squares[mv.from() as usize].map(|p| p.kind) == Some(PieceType::Pawn);
                 let undo = board.make_move(*mv);
                 // Checkmate ends the game: it counts like a zeroing move (DTZ 1).
                 if !zeroing {
@@ -1177,7 +1177,7 @@ pub(crate) fn filter_root_moves(tb: &Tablebases, board: &mut Board, moves: &mut 
     let clock = board.halfmove_clock as i32;
     let mut ranked: Vec<(i32, i32, Move)> = Vec::with_capacity(moves.len());
     for &mv in moves.iter() {
-        let zeroing = is_capture(board, &mv) || board.squares[mv.from as usize].map(|p| p.kind) == Some(PieceType::Pawn);
+        let zeroing = is_capture(board, &mv) || board.squares[mv.from() as usize].map(|p| p.kind) == Some(PieceType::Pawn);
         let undo = board.make_move(mv);
         let res = (|| {
             let mut legal = Vec::new();

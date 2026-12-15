@@ -119,25 +119,104 @@ struct Piece {
     kind: PieceType,
 }
 
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
-struct Move {
-    from: u8,
-    to: u8,
-    promotion: Option<PieceType>,
-    is_en_passant: bool,
-    is_castle: bool,
+#[derive(Copy, Clone, Eq, PartialEq)]
+struct Move(std::num::NonZeroU16);
+
+impl Move {
+    /// Pack a legal move into 15 bits plus a set high bit (so the
+    /// `NonZeroU16` niche makes `Option<Move>` two bytes): from[0..6],
+    /// to[6..12], kind[12..15] = normal / N,B,R,Q promotion / en passant /
+    /// castle.
+    #[inline(always)]
+    fn new(from: u8, to: u8, promotion: Option<PieceType>, is_en_passant: bool, is_castle: bool) -> Self {
+        let kind: u16 = match promotion {
+            Some(PieceType::Knight) => 1,
+            Some(PieceType::Bishop) => 2,
+            Some(PieceType::Rook) => 3,
+            Some(PieceType::Queen) => 4,
+            Some(PieceType::Pawn | PieceType::King) | None => {
+                if is_en_passant { 5 } else if is_castle { 6 } else { 0 }
+            }
+        };
+        let bits = 0x8000 | from as u16 | ((to as u16) << 6) | (kind << 12);
+        // SAFETY: bit 15 is set, so the value is never zero.
+        Move(unsafe { std::num::NonZeroU16::new_unchecked(bits) })
+    }
+
+    #[inline(always)]
+    fn raw(self) -> u16 {
+        self.0.get()
+    }
+
+    /// Rebuild from `raw()` output (or any bit pattern with bit 15 set).
+    #[inline(always)]
+    fn from_raw(bits: u16) -> Self {
+        debug_assert!(bits & 0x8000 != 0);
+        // SAFETY: bit 15 is set, so the value is never zero.
+        Move(unsafe { std::num::NonZeroU16::new_unchecked(bits) })
+    }
+
+    #[inline(always)]
+    fn from(self) -> u8 {
+        (self.0.get() & 0x3f) as u8
+    }
+
+    #[inline(always)]
+    fn to(self) -> u8 {
+        ((self.0.get() >> 6) & 0x3f) as u8
+    }
+
+    #[inline(always)]
+    fn promotion(self) -> Option<PieceType> {
+        match (self.0.get() >> 12) & 7 {
+            1 => Some(PieceType::Knight),
+            2 => Some(PieceType::Bishop),
+            3 => Some(PieceType::Rook),
+            4 => Some(PieceType::Queen),
+            _ => None,
+        }
+    }
+
+    #[inline(always)]
+    fn is_en_passant(self) -> bool {
+        ((self.0.get() >> 12) & 7) == 5
+    }
+
+    #[inline(always)]
+    fn is_castle(self) -> bool {
+        ((self.0.get() >> 12) & 7) == 6
+    }
 }
+
+impl std::fmt::Debug for Move {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Move")
+            .field("from", &self.from())
+            .field("to", &self.to())
+            .field("promotion", &self.promotion())
+            .field("is_en_passant", &self.is_en_passant())
+            .field("is_castle", &self.is_castle())
+            .finish()
+    }
+}
+
+/// `Option<Move>` relies on the `NonZeroU16` niche staying two bytes.
+const _: () = assert!(std::mem::size_of::<Option<Move>>() == 2);
+
+const NO_SQUARE: u8 = 64;
 
 #[derive(Copy, Clone, Debug)]
 struct Undo {
     captured: Option<Piece>,
-    captured_sq: Option<u8>,
+    captured_sq: u8,
     castling: u8,
-    en_passant: Option<u8>,
+    en_passant: u8,
     halfmove_clock: u32,
     fullmove_number: u32,
     moved_piece: Piece,
 }
+
+const _: () = assert!(std::mem::size_of::<Undo>() == 16);
 
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq)]
 struct EvalAcc {
@@ -659,15 +738,15 @@ impl Board {
             st.push_move(self, mv);
             self.nnue = Some(st);
         }
-        let moving_piece = self.squares[mv.from as usize].unwrap();
-        let mut captured = self.squares[mv.to as usize];
-        let mut captured_sq = if captured.is_some() { Some(mv.to) } else { None };
+        let moving_piece = self.squares[mv.from() as usize].unwrap();
+        let mut captured = self.squares[mv.to() as usize];
+        let mut captured_sq = if captured.is_some() { mv.to() } else { NO_SQUARE };
 
         let undo = Undo {
             captured,
             captured_sq,
             castling: self.castling,
-            en_passant: self.en_passant,
+            en_passant: self.en_passant.unwrap_or(NO_SQUARE),
             halfmove_clock: self.halfmove_clock,
             fullmove_number: self.fullmove_number,
             moved_piece: moving_piece,
@@ -679,43 +758,43 @@ impl Board {
             self.halfmove_clock += 1;
         }
 
-        self.squares[mv.from as usize] = None;
+        self.squares[mv.from() as usize] = None;
 
-        if mv.is_en_passant {
+        if mv.is_en_passant() {
             let cap_sq = if moving_piece.color == Color::White {
-                mv.to - 8
+                mv.to() - 8
             } else {
-                mv.to + 8
+                mv.to() + 8
             };
             captured = self.squares[cap_sq as usize];
-            captured_sq = Some(cap_sq);
+            captured_sq = cap_sq;
             if let Some(cp) = captured {
                 self.acc_remove(cap_sq, cp);
             }
             self.squares[cap_sq as usize] = None;
         } else if let Some(cp) = captured {
-            self.acc_remove(mv.to, cp);
+            self.acc_remove(mv.to(), cp);
         }
 
         let mut placed = moving_piece;
-        if let Some(promo) = mv.promotion {
+        if let Some(promo) = mv.promotion() {
             placed.kind = promo;
-            self.acc_remove(mv.from, moving_piece);
-            self.acc_add(mv.to, placed);
+            self.acc_remove(mv.from(), moving_piece);
+            self.acc_add(mv.to(), placed);
         } else {
-            self.acc_shift(mv.from, mv.to, moving_piece);
+            self.acc_shift(mv.from(), mv.to(), moving_piece);
         }
-        self.squares[mv.to as usize] = Some(placed);
+        self.squares[mv.to() as usize] = Some(placed);
         if moving_piece.kind == PieceType::King {
             if moving_piece.color == Color::White {
-                self.white_king_sq = Some(mv.to);
+                self.white_king_sq = Some(mv.to());
             } else {
-                self.black_king_sq = Some(mv.to);
+                self.black_king_sq = Some(mv.to());
             }
         }
 
-        if mv.is_castle {
-            let rook_shift = match mv.to {
+        if mv.is_castle() {
+            let rook_shift = match mv.to() {
                 6 => Some((7u8, 5u8, Color::White)),
                 2 => Some((0, 3, Color::White)),
                 62 => Some((63, 61, Color::Black)),
@@ -735,16 +814,16 @@ impl Board {
 
         self.en_passant = None;
         if moving_piece.kind == PieceType::Pawn {
-            let from_rank = mv.from / 8;
-            let to_rank = mv.to / 8;
+            let from_rank = mv.from() / 8;
+            let to_rank = mv.to() / 8;
             // Only record the square when an enemy pawn stands beside the
             // pushed pawn: otherwise no capture is possible, and keeping it
             // would give the same position two hash keys (1.d4 .. 2.e4 vs
             // 1.e4 .. 2.d4) and hide repetitions and transpositions.
             let double = (moving_piece.color == Color::White && from_rank == 1 && to_rank == 3)
                 || (moving_piece.color == Color::Black && from_rank == 6 && to_rank == 4);
-            if double && self.ep_capturable(mv.to, moving_piece.color.opposite()) {
-                self.en_passant = Some((mv.from + mv.to) / 2);
+            if double && self.ep_capturable(mv.to(), moving_piece.color.opposite()) {
+                self.en_passant = Some((mv.from() + mv.to()) / 2);
             }
         }
 
@@ -754,19 +833,19 @@ impl Board {
                     self.castling &= !(1 | 2);
                 }
                 if moving_piece.kind == PieceType::Rook {
-                    if mv.from == 0 {
+                    if mv.from() == 0 {
                         self.castling &= !2;
                     }
-                    if mv.from == 7 {
+                    if mv.from() == 7 {
                         self.castling &= !1;
                     }
                 }
                 if let Some(c) = captured {
                     if c.kind == PieceType::Rook {
-                        if mv.to == 56 {
+                        if mv.to() == 56 {
                             self.castling &= !8;
                         }
-                        if mv.to == 63 {
+                        if mv.to() == 63 {
                             self.castling &= !4;
                         }
                     }
@@ -777,19 +856,19 @@ impl Board {
                     self.castling &= !(4 | 8);
                 }
                 if moving_piece.kind == PieceType::Rook {
-                    if mv.from == 56 {
+                    if mv.from() == 56 {
                         self.castling &= !8;
                     }
-                    if mv.from == 63 {
+                    if mv.from() == 63 {
                         self.castling &= !4;
                     }
                 }
                 if let Some(c) = captured {
                     if c.kind == PieceType::Rook {
-                        if mv.to == 0 {
+                        if mv.to() == 0 {
                             self.castling &= !2;
                         }
-                        if mv.to == 7 {
+                        if mv.to() == 7 {
                             self.castling &= !1;
                         }
                     }
@@ -815,31 +894,31 @@ impl Board {
         }
         self.side_to_move = self.side_to_move.opposite();
         self.castling = undo.castling;
-        self.en_passant = undo.en_passant;
+        self.en_passant = if undo.en_passant == NO_SQUARE { None } else { Some(undo.en_passant) };
         self.halfmove_clock = undo.halfmove_clock;
         self.fullmove_number = undo.fullmove_number;
 
-        if let Some(promo) = mv.promotion {
+        if let Some(promo) = mv.promotion() {
             let mut placed = undo.moved_piece;
             placed.kind = promo;
-            self.acc_remove(mv.to, placed);
-            self.acc_add(mv.from, undo.moved_piece);
+            self.acc_remove(mv.to(), placed);
+            self.acc_add(mv.from(), undo.moved_piece);
         } else {
-            self.acc_shift(mv.to, mv.from, undo.moved_piece);
+            self.acc_shift(mv.to(), mv.from(), undo.moved_piece);
         }
 
-        self.squares[mv.to as usize] = None;
-        self.squares[mv.from as usize] = Some(undo.moved_piece);
+        self.squares[mv.to() as usize] = None;
+        self.squares[mv.from() as usize] = Some(undo.moved_piece);
         if undo.moved_piece.kind == PieceType::King {
             if undo.moved_piece.color == Color::White {
-                self.white_king_sq = Some(mv.from);
+                self.white_king_sq = Some(mv.from());
             } else {
-                self.black_king_sq = Some(mv.from);
+                self.black_king_sq = Some(mv.from());
             }
         }
 
-        if mv.is_castle {
-            let rook_shift = match mv.to {
+        if mv.is_castle() {
+            let rook_shift = match mv.to() {
                 6 => Some((7u8, 5u8, Color::White)),
                 2 => Some((0, 3, Color::White)),
                 62 => Some((63, 61, Color::Black)),
@@ -858,9 +937,9 @@ impl Board {
         }
 
         if let Some(cp) = undo.captured {
-            if let Some(cs) = undo.captured_sq {
-                self.squares[cs as usize] = Some(cp);
-                self.acc_add(cs, cp);
+            if undo.captured_sq != NO_SQUARE {
+                self.squares[undo.captured_sq as usize] = Some(cp);
+                self.acc_add(undo.captured_sq, cp);
             }
         }
     }
@@ -883,13 +962,7 @@ impl Board {
                 let sq = pawns.trailing_zeros() as u8;
                 pawns &= pawns - 1;
                 if PAWN_ATTACKERS[1 - c][sq as usize] & ep_bit != 0 {
-                    let mv = Move {
-                        from: sq,
-                        to: ep,
-                        promotion: None,
-                        is_en_passant: true,
-                        is_castle: false,
-                    };
+                    let mv = Move::new(sq, ep, None, true, false);
                     let undo = self.make_move(mv);
                     let legal = !self.is_in_check(side);
                     self.undo_move(mv, undo);
@@ -919,11 +992,11 @@ impl Board {
         let mut write = 0usize;
         for read in 0..buf.len() {
             let mv = buf[read];
-            if Some(mv.from) == king_sq {
-                if is_square_attacked_occ(self, mv.to, enemy, occ_no_king) {
+            if Some(mv.from()) == king_sq {
+                if is_square_attacked_occ(self, mv.to(), enemy, occ_no_king) {
                     continue;
                 }
-            } else if mv.is_en_passant {
+            } else if mv.is_en_passant() {
                 let undo = self.make_move(mv);
                 let legal = !self.is_in_check(side);
                 self.undo_move(mv, undo);
@@ -934,11 +1007,11 @@ impl Board {
                 if check_count >= 2 {
                     continue;
                 }
-                if check_count == 1 && (evasion_mask & square_mask(mv.to)) == 0 {
+                if check_count == 1 && (evasion_mask & square_mask(mv.to())) == 0 {
                     continue;
                 }
-                let pin_mask = pin_masks[mv.from as usize];
-                if pin_mask != u64::MAX && (pin_mask & square_mask(mv.to)) == 0 {
+                let pin_mask = pin_masks[mv.from() as usize];
+                if pin_mask != u64::MAX && (pin_mask & square_mask(mv.to())) == 0 {
                     continue;
                 }
             }

@@ -864,23 +864,23 @@ impl Delta {
 
 fn move_delta(board: &Board, mv: Move) -> Delta {
     let mut d = Delta::default();
-    let moving = board.squares[mv.from as usize].expect("nnue: no piece on from square");
+    let moving = board.squares[mv.from() as usize].expect("nnue: no piece on from square");
     let mut placed = moving;
-    if let Some(promo) = mv.promotion {
+    if let Some(promo) = mv.promotion() {
         placed.kind = promo;
     }
-    d.sub(mv.from, moving);
-    d.add(mv.to, placed);
-    if mv.is_en_passant {
-        let cap_sq = if moving.color == Color::White { mv.to - 8 } else { mv.to + 8 };
+    d.sub(mv.from(), moving);
+    d.add(mv.to(), placed);
+    if mv.is_en_passant() {
+        let cap_sq = if moving.color == Color::White { mv.to() - 8 } else { mv.to() + 8 };
         if let Some(cp) = board.squares[cap_sq as usize] {
             d.sub(cap_sq, cp);
         }
-    } else if let Some(cp) = board.squares[mv.to as usize] {
-        d.sub(mv.to, cp);
+    } else if let Some(cp) = board.squares[mv.to() as usize] {
+        d.sub(mv.to(), cp);
     }
-    if mv.is_castle {
-        let rook_shift = match mv.to {
+    if mv.is_castle() {
+        let rook_shift = match mv.to() {
             6 => Some((7u8, 5u8)),
             2 => Some((0, 3)),
             62 => Some((63, 61)),
@@ -1020,7 +1020,7 @@ impl<L: Layout> NnueState<L> {
             let moving = delta.sub[0].1.unwrap();
             if moving.kind == PieceType::King {
                 let pi = moving.color as usize;
-                let k = king_ctx::<L>(moving.color, mv.to);
+                let k = king_ctx::<L>(moving.color, mv.to());
                 if k != prev[pi] {
                     slot.ctx[pi] = k;
                     slot.refresh[pi] = true;
@@ -2545,12 +2545,12 @@ mod tests {
                         break;
                     }
                     let mv = legal[(next() as usize) % legal.len()];
-                    if board.squares[mv.to as usize].is_some() || mv.is_en_passant {
+                    if board.squares[mv.to() as usize].is_some() || mv.is_en_passant() {
                         caps += 1;
                     }
-                    castles += mv.is_castle as usize;
-                    eps += mv.is_en_passant as usize;
-                    promos += mv.promotion.is_some() as usize;
+                    castles += mv.is_castle() as usize;
+                    eps += mv.is_en_passant() as usize;
+                    promos += mv.promotion().is_some() as usize;
                     let undo = board.make_move(mv);
                     history.push((mv, undo));
                     let st = board.nnue.as_ref().unwrap();
@@ -2706,7 +2706,7 @@ mod tests {
                 let kings: Vec<Move> = legal
                     .iter()
                     .copied()
-                    .filter(|m| board.squares[m.from as usize].unwrap().kind == PieceType::King)
+                    .filter(|m| board.squares[m.from() as usize].unwrap().kind == PieceType::King)
                     .collect();
                 let mv = if !kings.is_empty() && next() % 2 == 0 {
                     kings[(next() as usize) % kings.len()]
@@ -2714,9 +2714,9 @@ mod tests {
                     legal[(next() as usize) % legal.len()]
                 };
                 let mover = board.side_to_move;
-                if board.squares[mv.from as usize].unwrap().kind == PieceType::King {
+                if board.squares[mv.from() as usize].unwrap().kind == PieceType::King {
                     king_moves += 1;
-                    let (a, b) = (king_ctx::<L>(mover, mv.from), king_ctx::<L>(mover, mv.to));
+                    let (a, b) = (king_ctx::<L>(mover, mv.from()), king_ctx::<L>(mover, mv.to()));
                     refreshes += (a != b) as usize;
                     flips += (a.flip != b.flip) as usize;
                 }

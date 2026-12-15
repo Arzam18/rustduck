@@ -18,13 +18,7 @@ pub(crate) fn generate_pseudo_moves(board: &Board, captures_only: bool, moves: &
     let target_mask = if captures_only { them } else { !own };
 
     let push_move = |moves: &mut Vec<Move>, from: u8, to: u8| {
-        moves.push(Move {
-            from,
-            to,
-            promotion: None,
-            is_en_passant: false,
-            is_castle: false,
-        });
+        moves.push(Move::new(from, to, None, false, false));
     };
     let push_promos = |moves: &mut Vec<Move>, from: u8, to: u8| {
         for promo in [
@@ -33,13 +27,7 @@ pub(crate) fn generate_pseudo_moves(board: &Board, captures_only: bool, moves: &
             PieceType::Bishop,
             PieceType::Knight,
         ] {
-            moves.push(Move {
-                from,
-                to,
-                promotion: Some(promo),
-                is_en_passant: false,
-                is_castle: false,
-            });
+            moves.push(Move::new(from, to, Some(promo), false, false));
         }
     };
 
@@ -72,13 +60,7 @@ pub(crate) fn generate_pseudo_moves(board: &Board, captures_only: bool, moves: &
         } else if is_promo {
             let one = if us == Color::White { sq + 8 } else { sq - 8 };
             if occ & (1u64 << one) == 0 {
-                moves.push(Move {
-                    from: sq,
-                    to: one,
-                    promotion: Some(PieceType::Queen),
-                    is_en_passant: false,
-                    is_castle: false,
-                });
+                moves.push(Move::new(sq, one, Some(PieceType::Queen), false, false));
             }
         }
 
@@ -96,13 +78,7 @@ pub(crate) fn generate_pseudo_moves(board: &Board, captures_only: bool, moves: &
             }
         }
         if attacks & ep_bit != 0 {
-            moves.push(Move {
-                from: sq,
-                to: ep_bit.trailing_zeros() as u8,
-                promotion: None,
-                is_en_passant: true,
-                is_castle: false,
-            });
+            moves.push(Move::new(sq, ep_bit.trailing_zeros() as u8, None, true, false));
         }
     }
 
@@ -161,13 +137,7 @@ pub(crate) fn generate_pseudo_moves(board: &Board, captures_only: bool, moves: &
                     && !is_square_attacked(board, 5, Color::Black)
                     && !is_square_attacked(board, 6, Color::Black)
                 {
-                    moves.push(Move {
-                        from: 4,
-                        to: 6,
-                        promotion: None,
-                        is_en_passant: false,
-                        is_castle: true,
-                    });
+                    moves.push(Move::new(4, 6, None, false, true));
                 }
                 if board.castling & 2 != 0
                     && board.squares[0]
@@ -182,13 +152,7 @@ pub(crate) fn generate_pseudo_moves(board: &Board, captures_only: bool, moves: &
                     && !is_square_attacked(board, 3, Color::Black)
                     && !is_square_attacked(board, 2, Color::Black)
                 {
-                    moves.push(Move {
-                        from: 4,
-                        to: 2,
-                        promotion: None,
-                        is_en_passant: false,
-                        is_castle: true,
-                    });
+                    moves.push(Move::new(4, 2, None, false, true));
                 }
             }
             if us == Color::Black && sq == 60 {
@@ -204,13 +168,7 @@ pub(crate) fn generate_pseudo_moves(board: &Board, captures_only: bool, moves: &
                     && !is_square_attacked(board, 61, Color::White)
                     && !is_square_attacked(board, 62, Color::White)
                 {
-                    moves.push(Move {
-                        from: 60,
-                        to: 62,
-                        promotion: None,
-                        is_en_passant: false,
-                        is_castle: true,
-                    });
+                    moves.push(Move::new(60, 62, None, false, true));
                 }
                 if board.castling & 8 != 0
                     && board.squares[56]
@@ -225,13 +183,7 @@ pub(crate) fn generate_pseudo_moves(board: &Board, captures_only: bool, moves: &
                     && !is_square_attacked(board, 59, Color::White)
                     && !is_square_attacked(board, 58, Color::White)
                 {
-                    moves.push(Move {
-                        from: 60,
-                        to: 58,
-                        promotion: None,
-                        is_en_passant: false,
-                        is_castle: true,
-                    });
+                    moves.push(Move::new(60, 58, None, false, true));
                 }
             }
         }
@@ -290,13 +242,7 @@ pub(crate) fn generate_legal_moves_fused(
     let target_mask = if captures_only { them } else { !own };
 
     let push_move = |out: &mut MoveSink, from: u8, to: u8| {
-        out.push(Move {
-            from,
-            to,
-            promotion: None,
-            is_en_passant: false,
-            is_castle: false,
-        });
+        out.push(Move::new(from, to, None, false, false));
     };
     let push_promos = |out: &mut MoveSink, from: u8, to: u8| {
         for promo in [
@@ -305,13 +251,7 @@ pub(crate) fn generate_legal_moves_fused(
             PieceType::Bishop,
             PieceType::Knight,
         ] {
-            out.push(Move {
-                from,
-                to,
-                promotion: Some(promo),
-                is_en_passant: false,
-                is_castle: false,
-            });
+            out.push(Move::new(from, to, Some(promo), false, false));
         }
     };
 
@@ -363,13 +303,7 @@ pub(crate) fn generate_legal_moves_fused(
             // a capture (under-promotions stay out).
             let one = if us == Color::White { sq + 8 } else { sq - 8 };
             if occ & (1u64 << one) == 0 && allowed & (1u64 << one) != 0 {
-                sink.push(Move {
-                    from: sq,
-                    to: one,
-                    promotion: Some(PieceType::Queen),
-                    is_en_passant: false,
-                    is_castle: false,
-                });
+                sink.push(Move::new(sq, one, Some(PieceType::Queen), false, false));
             }
         }
 
@@ -385,13 +319,7 @@ pub(crate) fn generate_legal_moves_fused(
             }
         }
         if attacks & ep_bit != 0 && ep_legal_from & (1u64 << sq) != 0 {
-            sink.push(Move {
-                from: sq,
-                to: ep_bit.trailing_zeros() as u8,
-                promotion: None,
-                is_en_passant: true,
-                is_castle: false,
-            });
+            sink.push(Move::new(sq, ep_bit.trailing_zeros() as u8, None, true, false));
         }
     }
 
@@ -459,13 +387,7 @@ pub(crate) fn generate_legal_moves_fused(
                     && !is_square_attacked(board, 6, Color::Black)
                     && !is_square_attacked_occ(board, 6, enemy, occ_no_king)
                 {
-                    sink.push(Move {
-                        from: 4,
-                        to: 6,
-                        promotion: None,
-                        is_en_passant: false,
-                        is_castle: true,
-                    });
+                    sink.push(Move::new(4, 6, None, false, true));
                 }
                 if board.castling & 2 != 0
                     && board.squares[0]
@@ -481,13 +403,7 @@ pub(crate) fn generate_legal_moves_fused(
                     && !is_square_attacked(board, 2, Color::Black)
                     && !is_square_attacked_occ(board, 2, enemy, occ_no_king)
                 {
-                    sink.push(Move {
-                        from: 4,
-                        to: 2,
-                        promotion: None,
-                        is_en_passant: false,
-                        is_castle: true,
-                    });
+                    sink.push(Move::new(4, 2, None, false, true));
                 }
             }
             if us == Color::Black && sq == 60 {
@@ -504,13 +420,7 @@ pub(crate) fn generate_legal_moves_fused(
                     && !is_square_attacked(board, 62, Color::White)
                     && !is_square_attacked_occ(board, 62, enemy, occ_no_king)
                 {
-                    sink.push(Move {
-                        from: 60,
-                        to: 62,
-                        promotion: None,
-                        is_en_passant: false,
-                        is_castle: true,
-                    });
+                    sink.push(Move::new(60, 62, None, false, true));
                 }
                 if board.castling & 8 != 0
                     && board.squares[56]
@@ -526,13 +436,7 @@ pub(crate) fn generate_legal_moves_fused(
                     && !is_square_attacked(board, 58, Color::White)
                     && !is_square_attacked_occ(board, 58, enemy, occ_no_king)
                 {
-                    sink.push(Move {
-                        from: 60,
-                        to: 58,
-                        promotion: None,
-                        is_en_passant: false,
-                        is_castle: true,
-                    });
+                    sink.push(Move::new(60, 58, None, false, true));
                 }
             }
         }
@@ -695,15 +599,15 @@ impl CheckInfo {
     pub(crate) fn gives_check(&self, board: &Board, mv: Move) -> bool {
         use crate::bitboard::{bishop_attacks, rook_attacks};
 
-        let Some(piece) = board.squares[mv.from as usize] else {
+        let Some(piece) = board.squares[mv.from() as usize] else {
             return false;
         };
         let k = self.king as usize;
-        let (from_bit, to_bit) = (1u64 << mv.from, 1u64 << mv.to);
+        let (from_bit, to_bit) = (1u64 << mv.from(), 1u64 << mv.to());
         let occ = board.bb.occ_all();
 
-        if mv.is_castle {
-            let (rook_from, rook_to) = match mv.to {
+        if mv.is_castle() {
+            let (rook_from, rook_to) = match mv.to() {
                 6 => (7u8, 5u8),
                 2 => (0, 3),
                 62 => (63, 61),
@@ -714,19 +618,19 @@ impl CheckInfo {
             let ortho = (self.ortho & !rf) | rt;
             return rook_attacks(k, occ2) & ortho != 0 || bishop_attacks(k, occ2) & self.diag != 0;
         }
-        if mv.is_en_passant {
+        if mv.is_en_passant() {
             if self.check_squares[0] & to_bit != 0 {
                 return true;
             }
-            let cap = if board.side_to_move == Color::White { mv.to - 8 } else { mv.to + 8 };
+            let cap = if board.side_to_move == Color::White { mv.to() - 8 } else { mv.to() + 8 };
             let occ2 = (occ ^ from_bit ^ (1u64 << cap)) | to_bit;
             return rook_attacks(k, occ2) & self.ortho != 0 || bishop_attacks(k, occ2) & self.diag != 0;
         }
 
-        if let Some(promo) = mv.promotion {
+        if let Some(promo) = mv.promotion() {
             // The vacated from-square may lie between `to` and the king.
             let promoted = Piece { color: piece.color, kind: promo };
-            if piece_attacks(mv.to, promoted, occ ^ from_bit) & (1u64 << self.king) != 0 {
+            if piece_attacks(mv.to(), promoted, occ ^ from_bit) & (1u64 << self.king) != 0 {
                 return true;
             }
         } else if self.check_squares[crate::bitboard::kind_index(piece.kind)] & to_bit != 0 {
@@ -779,12 +683,12 @@ mod tests {
                         assert_eq!(fast, slow, "{mv:?} in a line from {fen}");
                         if slow {
                             checks += 1;
-                            let disc = info.discoverers >> mv.from & 1 == 1;
-                            let i = if mv.is_castle {
+                            let disc = info.discoverers >> mv.from() & 1 == 1;
+                            let i = if mv.is_castle() {
                                 0
-                            } else if mv.is_en_passant {
+                            } else if mv.is_en_passant() {
                                 1
-                            } else if mv.promotion.is_some() {
+                            } else if mv.promotion().is_some() {
                                 2
                             } else {
                                 3 * disc as usize
@@ -833,11 +737,11 @@ mod tests {
 
         board.set_fen("4k3/8/8/8/8/8/8/4K3 w K - 0 1");
         board.generate_legal_moves(false, &mut moves);
-        assert!(moves.iter().all(|mv| !mv.is_castle));
+        assert!(moves.iter().all(|mv| !mv.is_castle()));
 
         board.set_fen("4k3/8/8/8/8/8/8/4K3 b k - 0 1");
         board.generate_legal_moves(false, &mut moves);
-        assert!(moves.iter().all(|mv| !mv.is_castle));
+        assert!(moves.iter().all(|mv| !mv.is_castle()));
     }
 }
 pub(crate) fn is_square_attacked(board: &Board, sq: u8, by: Color) -> bool {
@@ -898,7 +802,7 @@ pub(crate) fn parse_uci_move(board: &mut Board, s: &str) -> Option<Move> {
 
     let mut legal = Vec::new();
     board.generate_legal_moves(false, &mut legal);
-    legal.into_iter().find(|m| m.from == from && m.to == to && m.promotion == promotion)
+    legal.into_iter().find(|m| m.from() == from && m.to() == to && m.promotion() == promotion)
 }
 
 pub(crate) fn parse_square(s: &str) -> Option<u8> {
@@ -917,8 +821,8 @@ pub(crate) fn parse_square(s: &str) -> Option<u8> {
 }
 
 pub(crate) fn move_to_uci(mv: Move) -> String {
-    let mut out = format!("{}{}", square_to_string(mv.from), square_to_string(mv.to));
-    if let Some(p) = mv.promotion {
+    let mut out = format!("{}{}", square_to_string(mv.from()), square_to_string(mv.to()));
+    if let Some(p) = mv.promotion() {
         out.push(match p {
             PieceType::Queen => 'q',
             PieceType::Rook => 'r',

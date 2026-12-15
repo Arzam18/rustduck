@@ -83,42 +83,15 @@ pub(crate) struct TransTable {
 }
 
 fn pack_move(mv: Move) -> u64 {
-    let promo = match mv.promotion {
-        None => 0,
-        Some(PieceType::Knight) => 1,
-        Some(PieceType::Bishop) => 2,
-        Some(PieceType::Rook) => 3,
-        Some(PieceType::Queen) => 4,
-        Some(PieceType::Pawn | PieceType::King) => 0,
-    };
-    mv.from as u64
-        | ((mv.to as u64) << 6)
-        | ((promo as u64) << 12)
-        | ((mv.is_en_passant as u64) << 15)
-        | ((mv.is_castle as u64) << 16)
+    mv.raw() as u64
 }
 
 fn unpack_move(bits: u64) -> Option<Move> {
     let bits = bits & MOVE_BITS;
-    // from == to == 0 never encodes a real move.
-    if bits & 0xfff == 0 {
+    if bits & 0xffff == 0 {
         return None;
     }
-    let promotion = match (bits >> 12) & 0x7 {
-        0 => None,
-        1 => Some(PieceType::Knight),
-        2 => Some(PieceType::Bishop),
-        3 => Some(PieceType::Rook),
-        4 => Some(PieceType::Queen),
-        _ => return None,
-    };
-    Some(Move {
-        from: (bits & 0x3f) as u8,
-        to: ((bits >> 6) & 0x3f) as u8,
-        promotion,
-        is_en_passant: ((bits >> 15) & 1) != 0,
-        is_castle: ((bits >> 16) & 1) != 0,
-    })
+    Some(Move::from_raw(bits as u16))
 }
 
 fn bound_to_bits(bound: Bound) -> u64 {
@@ -390,40 +363,42 @@ pub(crate) fn child_hash(key: u64, board_after: &Board, mv: Move, undo: Undo, zo
     next ^= zobrist.castling[undo.castling as usize];
     next ^= zobrist.castling[board_after.castling as usize];
 
-    if let Some(ep) = undo.en_passant {
-        next ^= zobrist.ep_file[(ep % 8) as usize];
+    if undo.en_passant != NO_SQUARE {
+        next ^= zobrist.ep_file[(undo.en_passant % 8) as usize];
     }
     if let Some(ep) = board_after.en_passant {
         next ^= zobrist.ep_file[(ep % 8) as usize];
     }
 
-    next ^= zobrist.piece[piece_index(undo.moved_piece)][mv.from as usize];
+    next ^= zobrist.piece[piece_index(undo.moved_piece)][mv.from() as usize];
 
     let mut placed = undo.moved_piece;
-    if let Some(promo) = mv.promotion {
+    if let Some(promo) = mv.promotion() {
         placed.kind = promo;
     }
-    next ^= zobrist.piece[piece_index(placed)][mv.to as usize];
+    next ^= zobrist.piece[piece_index(placed)][mv.to() as usize];
 
     if let Some(captured) = undo.captured {
-        let capture_sq = if mv.is_en_passant {
+        let capture_sq = if mv.is_en_passant() {
             if undo.moved_piece.color == Color::White {
-                mv.to - 8
+                mv.to() - 8
             } else {
-                mv.to + 8
+                mv.to() + 8
             }
+        } else if undo.captured_sq == NO_SQUARE {
+            mv.to()
         } else {
-            undo.captured_sq.unwrap_or(mv.to)
+            undo.captured_sq
         };
         next ^= zobrist.piece[piece_index(captured)][capture_sq as usize];
     }
 
-    if mv.is_castle {
+    if mv.is_castle() {
         let rook = Piece {
             color: undo.moved_piece.color,
             kind: PieceType::Rook,
         };
-        let (rook_from, rook_to) = match mv.to {
+        let (rook_from, rook_to) = match mv.to() {
             6 => (7usize, 5usize),
             2 => (0usize, 3usize),
             62 => (63usize, 61usize),
@@ -447,12 +422,12 @@ pub(crate) fn approx_child_hash(key: u64, board_before: &Board, mv: Move, zobris
     if let Some(ep) = board_before.en_passant {
         next ^= zobrist.ep_file[(ep % 8) as usize];
     }
-    if let Some(p) = board_before.squares[mv.from as usize] {
+    if let Some(p) = board_before.squares[mv.from() as usize] {
         let pi = piece_index(p);
-        next ^= zobrist.piece[pi][mv.from as usize] ^ zobrist.piece[pi][mv.to as usize];
+        next ^= zobrist.piece[pi][mv.from() as usize] ^ zobrist.piece[pi][mv.to() as usize];
     }
-    if let Some(c) = board_before.squares[mv.to as usize] {
-        next ^= zobrist.piece[piece_index(c)][mv.to as usize];
+    if let Some(c) = board_before.squares[mv.to() as usize] {
+        next ^= zobrist.piece[piece_index(c)][mv.to() as usize];
     }
     next
 }
@@ -514,7 +489,7 @@ mod tests {
     }
 
     fn mv(from: u8, to: u8, promotion: Option<PieceType>, ep: bool, castle: bool) -> Move {
-        Move { from, to, promotion, is_en_passant: ep, is_castle: castle }
+        Move::new(from, to, promotion, ep, castle)
     }
 
     #[test]

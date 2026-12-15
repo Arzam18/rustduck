@@ -115,7 +115,7 @@ fn parse_san(board: &mut Board, token: &str, legal: &mut Vec<Move>) -> Option<Mo
     board.generate_legal_moves(false, legal);
     if t == "O-O" || t == "O-O-O" {
         let to_file = if t == "O-O" { 6 } else { 2 };
-        return legal.iter().copied().find(|m| m.is_castle && m.to % 8 == to_file);
+        return legal.iter().copied().find(|m| m.is_castle() && m.to() % 8 == to_file);
     }
     let mut body = t.as_str();
     let kind = match body.chars().next()? {
@@ -149,15 +149,15 @@ fn parse_san(board: &mut Board, token: &str, legal: &mut Vec<Move>) -> Option<Mo
     let hints: Vec<char> = body[..body.len() - 2].chars().filter(|&c| c != 'x').collect();
     let mut found = None;
     for &m in legal.iter() {
-        if m.to != dest || m.is_castle || m.promotion != promotion {
+        if m.to() != dest || m.is_castle() || m.promotion() != promotion {
             continue;
         }
-        if board.squares[m.from as usize].map(|p| p.kind) != Some(kind) {
+        if board.squares[m.from() as usize].map(|p| p.kind) != Some(kind) {
             continue;
         }
         let fits = hints.iter().all(|&h| match h {
-            'a'..='h' => m.from % 8 == h as u8 - b'a',
-            '1'..='8' => m.from / 8 == h as u8 - b'1',
+            'a'..='h' => m.from() % 8 == h as u8 - b'a',
+            '1'..='8' => m.from() / 8 == h as u8 - b'1',
             _ => false,
         });
         if fits {

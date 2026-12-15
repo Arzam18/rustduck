@@ -274,12 +274,12 @@ mod tests {
     }
 
     fn is_reversible(board: &Board, mv: Move) -> bool {
-        let Some(p) = board.squares[mv.from as usize] else { return false };
+        let Some(p) = board.squares[mv.from() as usize] else { return false };
         p.kind != PieceType::Pawn
-            && !mv.is_castle
-            && mv.promotion.is_none()
-            && !mv.is_en_passant
-            && board.squares[mv.to as usize].is_none()
+            && !mv.is_castle()
+            && mv.promotion().is_none()
+            && !mv.is_en_passant()
+            && board.squares[mv.to() as usize].is_none()
     }
 
     /// Does `child` (key after one move from the current position) occur at an
