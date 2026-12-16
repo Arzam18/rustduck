@@ -880,30 +880,44 @@ function sprtCharts(p) {
   const last = hist[hist.length - 1];
   g1 += `<text x="${W - m.r - 4}" y="${yL(last.llr) - 10}" text-anchor="end" font-size="12" font-weight="600" fill="var(--text)">${signed(last.llr, 2)}</text>`;
 
-  // 2) Elo versus LLR: the same wave points in the (Elo, LLR) plane.
+  // 2) Elo over games: effect size and uncertainty, separate from the LLR evidence.
   const epts = hist.filter((h) => h.elo != null);
   let g2 = "";
   if (epts.length) {
-    const eLo = Math.min(elo0, ...epts.map((h) => h.elo)) - 2;
-    const eHi = Math.max(elo1, ...epts.map((h) => h.elo)) + 2;
-    const xE = (v) => m.l + ((v - eLo) / Math.max(1e-9, eHi - eLo)) * (W - m.l - m.r);
-    g2 += `<rect x="${m.l}" y="${yL(hiB)}" width="${W - m.l - m.r}" height="${yL(loB) - yL(hiB)}" fill="var(--accent-soft)" opacity="0.35"/>`;
-    g2 += grid(eLo, eHi, xE, yL);
-    g2 += `<line x1="${xE(elo0)}" x2="${xE(elo0)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--muted)" stroke-dasharray="2 4"/>`;
-    g2 += `<text x="${xE(elo0) + 4}" y="${H - m.b - 6}" font-size="11" fill="var(--muted)">H0 ${fmt(elo0)}</text>`;
-    g2 += `<line x1="${xE(elo1)}" x2="${xE(elo1)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--muted)" stroke-dasharray="2 4"/>`;
-    g2 += `<text x="${xE(elo1) + 4}" y="${H - m.b - 6}" font-size="11" fill="var(--muted)">H1 ${fmt(elo1)}</text>`;
-    g2 += `<text transform="translate(12 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle" font-size="11" fill="var(--text-2)">LLR</text>`;
-    g2 += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--text-2)">Elo estimate</text>`;
-    g2 += `<path d="M${epts.map((h) => `${xE(h.elo)},${yL(h.llr)}`).join("L")}" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity=".75"/>`;
+    const eLo = Math.min(elo0, ...epts.map((h) => h.elo),
+      ...epts.map((h) => Array.isArray(h.elo_ci95) ? h.elo_ci95[0] : h.elo)) - 2;
+    const eHi = Math.max(elo1, ...epts.map((h) => h.elo),
+      ...epts.map((h) => Array.isArray(h.elo_ci95) ? h.elo_ci95[1] : h.elo)) + 2;
+    const yE = (v) => m.t + (eHi - v) / Math.max(1e-9, eHi - eLo) * (H - m.t - m.b);
+    for (const v of [eLo, (eLo + eHi) / 2, eHi]) {
+      g2 += `<line x1="${m.l}" x2="${W - m.r}" y1="${yE(v)}" y2="${yE(v)}" stroke="var(--grid)"/>`;
+      g2 += `<text x="${m.l - 6}" y="${yE(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt(v)}</text>`;
+    }
+    for (const [v, label] of [[elo0, `H0 ${fmt(elo0)}`], [elo1, `H1 ${fmt(elo1)}`]]) {
+      g2 += `<line x1="${m.l}" x2="${W - m.r}" y1="${yE(v)}" y2="${yE(v)}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+      g2 += `<text x="${W - m.r - 4}" y="${yE(v) - 5}" text-anchor="end" font-size="11" fill="var(--muted)">${label}</text>`;
+    }
+    g2 += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--border)"/>`;
+    g2 += `<text transform="translate(12 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle" font-size="11" fill="var(--text-2)">Elo estimate</text>`;
+    const ciPts = epts.filter((h) => Array.isArray(h.elo_ci95) && h.elo_ci95.length === 2);
+    if (ciPts.length > 1) {
+      g2 += `<path d="M${ciPts.map((h) => `${xG(h.games)},${yE(h.elo_ci95[1])}`).join("L")}L${ciPts.slice().reverse().map((h) => `${xG(h.games)},${yE(h.elo_ci95[0])}`).join("L")}Z" fill="var(--accent-soft)" opacity=".7"/>`;
+    }
+    g2 += `<path d="M${epts.map((h) => `${xG(h.games)},${yE(h.elo)}`).join("L")}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
     epts.forEach((h, i) => {
-      g2 += `<circle cx="${xE(h.elo)}" cy="${yL(h.llr)}" r="${i === epts.length - 1 ? 5 : 3.5}" fill="${i === epts.length - 1 ? "var(--accent)" : "var(--surface)"}" stroke="var(--accent)" stroke-width="1.6"><title>wave ${h.wave ?? "?"}: Elo ${signed(h.elo, 2)}, LLR ${signed(h.llr, 2)}, ${fmt(h.games)} games</title></circle>`;
+      const ci = Array.isArray(h.elo_ci95) && h.elo_ci95.length === 2 ? `, 95% CI ${fmt(h.elo_ci95[0])} to ${fmt(h.elo_ci95[1])}` : "";
+      g2 += `<circle cx="${xG(h.games)}" cy="${yE(h.elo)}" r="${i === epts.length - 1 ? 5 : 3.5}" fill="${i === epts.length - 1 ? "var(--accent)" : "var(--surface)"}" stroke="var(--accent)" stroke-width="1.6"><title>wave ${h.wave ?? "?"}: Elo ${signed(h.elo, 2)}${ci}, ${fmt(h.games)} games</title></circle>`;
     });
+    for (const t of [0, maxG / 2, maxG]) {
+      g2 += `<text x="${xG(t)}" y="${H - m.b + 17}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmt(t)}</text>`;
+    }
+    const lastElo = epts[epts.length - 1];
+    g2 += `<text x="${W - m.r - 4}" y="${yE(lastElo.elo) - 10}" text-anchor="end" font-size="12" font-weight="600" fill="var(--text)">${signed(lastElo.elo, 2)}</text>`;
   }
   return `<div class="sprt-charts">
     <div class="sprt-chart"><h3>SPRT evidence: LLR over games</h3><div class="sub">Each dot is a completed wave. Pass at LLR ≥ ${signed(hiB, 2)}, fail at LLR ≤ ${signed(loB, 2)}; shaded band is the continue region.</div>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="LLR over games with pass and fail bounds">${g1}</svg></div>
-    ${epts.length ? `<div class="sprt-chart"><h3>Elo vs LLR</h3><div class="sub">The same wave points: Elo estimate on the x-axis, LLR on the y-axis. H0 = ${fmt(elo0)} Elo, H1 = ${fmt(elo1)} Elo.</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Elo estimate versus LLR with pass and fail bounds">${g2}</svg></div>` : ""}
+    ${epts.length ? `<div class="sprt-chart"><h3>Elo over games</h3><div class="sub">Each dot is a completed wave; the shaded band is its 95% confidence interval. H0 = ${fmt(elo0)} Elo, H1 = ${fmt(elo1)} Elo. The pass/fail decision comes from the LLR chart above.</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Elo estimate over games with 95% confidence interval">${g2}</svg></div>` : ""}
   </div>`;
 }
 

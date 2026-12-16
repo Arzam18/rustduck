@@ -82,9 +82,11 @@ so the page has an LLR and Elo while the next wave is still running. The
 each wave; the server reads it from raw.githubusercontent.com. Each published
 state keeps the per-wave `history` for the current test. The test dialog plots
 two inline SVG charts from those points: **LLR over games** with the pass/fail
-bounds and continue band, and **Elo vs LLR** for the same waves; each dot's
-tooltip has wave, Elo, LLR and games. Pass is LLR ≥ the upper bound (usually
-+2.944), fail is LLR ≤ the lower bound; H0/H1 are the Elo endpoints.
+bounds and continue band, and **Elo over games** with each wave's 95% confidence
+band and the H0/H1 Elo lines; each dot's tooltip has wave, Elo, LLR and games.
+Pass is LLR ≥ the upper bound (usually +2.944), fail is LLR ≤ the lower bound;
+H0/H1 are the Elo endpoints, and the pass/fail decision is read from the LLR
+chart rather than the Elo estimate.
 
 ### CI runners
 The panel counts what is actually running, not the queue's lane settings: the
