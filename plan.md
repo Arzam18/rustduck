@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-15 21:49 (UK)._
+_Last updated: 2026-12-16 18:20 (UK)._
 
 ## Status
 
@@ -55,6 +55,18 @@ _Last updated: 2026-12-15 21:49 (UK)._
 | After width calibration | Audit piece-count and WDL coverage from existing data first. If that identifies a gap, screen one matched UHO-seeded self-play or filtering arm against the current random-start data at equal sample and compute budgets. Treat random per-FEN skipping as a separate experiment from buffered shuffling and stream stride. |
 | Conditional | Reopen dynamic WDL, stronger labels, relabeling or adversarial self-play with a specific data or teacher hypothesis. Prior lambda schedules had no clear gain and the 20k-node relabel pilot was costly. Profile the floating-point tail before an integer-head experiment. Consider dual activations, pawn-pawn features, or cheaper threat inputs only with a timed cost target and a controlled training comparison. King-plane merging and a data-format or OpenBench migration have low priority. |
 | Parked search variants | The current engine has single singular extensions, multicut, negative extensions and one-move continuation history. The tested double-extension and follow-up-history variants lost, and qsearch delta pruning lost its game test. The history terms for futility, LMP and quiet SEE are available at zero by default and are covered by SPSA. Revisit these only with new evidence. |
+
+### CPU-efficient options from the 16 Dec eval-only session
+
+Full designs: [docs/research-2026-12-16-cpu-options.md](docs/research-2026-12-16-cpu-options.md). Baseline measured that day (main net H1536 i8x4, 1 thread, CCRL Blitz 1CPU anchors): raw 1-ply value only ~400 Elo (MLE 364, 95% CI 302-425), depth-1 + qsearch 2204 (2122-2282), full engine 3677 — search is worth ~+3300 Elo, so these options are CPU-cheap search or near-zero-cost net capacity. What I would actually try, in order:
+
+1. **Material-banded input experts (MoE-NNUE)** — main bet, after the width calibration. Split the feature transformer's 768-input block into 4 expert tables by total piece count (`[band][kb][768][H]`), one band active per evaluation; Triumviratus's 8.0/8.1 (material input experts, +27.3 ± 8.3 and +10.3 ± 4.3 Elo) took their engine to 3796, #1 single-CPU. Expect +10-25 Elo for ≤2% NPS. Needs a trainer `--experts` mode (warm start from main, band masks) plus an engine band index and refresh-rate instrumentation; watch NPS, i8x4 RAM (~75 MB vs ~19 MB at H1536) and the 100 MB GitHub file limit (4-expert H1536 is ~154 MB as an i16 file → i8x4-on-disk or H1024 first). Gate as a new-shape net (`stc`). Follow-ons only after it lands: per-band corrections/margins, per-side routing, passed-pawns block.
+2. **Multi-ProbCut** — one cheap search branch (Othello/shogi precedent): several (depth, margin) pairs and per-phase margins, fixed-node screen against a dummy control, then `stc`. Kill without a fixed-node hit.
+3. **df-pn mate solver** — shogi-standard exact oracle; `go mate N` command + mate-suite benchmark first, root wiring only if it beats the current mate search; then STC/LTC.
+4. **One-afternoon anti-PV tests** — MTD(f) driver over the existing TT, enhanced transposition cutoffs (ETC), PV-free internals; separate branches, keep only if ≥1% at STC.
+5. **Tiny policy head + cousin engine** — research lane, not a strength bet yet: hard best-move labels from the engine at low nodes (pool records lack the move played), ~0.25M-param policy MLP; root-only prior in Rustduck (one STC branch, kill if no gain) and a searchless/policy-only baseline plus a batched Gumbel-MCTS cousin (16-lane AVX-512; must beat 2204 by +300-500 at ~5k sims/move or it is an exhibit).
+
+Not trying now: dense 5-20 GB nets (memory bandwidth, training state, ~2300-2600 internal ceiling), full best-first/PNS search, learned gates beyond fixed material bands, retrieval/comparator/SAT/plan search, LUT nets for the main eval, bandit root.
 
 ## Audit follow-up, 13–15 December
 
