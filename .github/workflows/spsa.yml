@@ -58,6 +58,9 @@ jobs:
           PARAMS: ${{ inputs.params }}
           STATE: ${{ inputs.state }}
           SHARDS: ${{ fromJSON(inputs.settings).shards }}
+          ITERS: ${{ fromJSON(inputs.settings).iterations }}
+          ROUNDS: ${{ fromJSON(inputs.settings).rounds || 1 }}
+          COMBINE: ${{ fromJSON(inputs.settings).combine || 'mean' }}
         run: |
           resolve() { git rev-parse --verify --quiet "origin/$1^{commit}" || git rev-parse --verify "$1^{commit}"; }
           echo "sha=$(resolve "$REF")" >> "$GITHUB_OUTPUT"
@@ -65,6 +68,11 @@ jobs:
           if [ -n "$STATE" ]; then printf '%s' "$STATE" > spsa-base.json; else cp "$PARAMS" spsa-base.json; fi
           python3 -c "import json; s=json.load(open('spsa-base.json')); s.pop('pending', None); json.dump(s, open('spsa-base.json','w'), indent=2)"
           cat spsa-base.json
+          # First round only: refuse a dispatch that cannot finish the gain
+          # schedule, or a multi-shard mean that wastes most of its games.
+          if [ -z "$STATE" ]; then
+            python3 scripts/spsa.py check spsa-base.json --shards "$SHARDS" --iterations "$ITERS" --rounds "$ROUNDS" --combine "$COMBINE"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: spsa-base

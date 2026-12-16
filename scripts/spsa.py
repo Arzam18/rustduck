@@ -40,6 +40,8 @@ Commands:
   perturb STATE [--plus-file F --minus-file F]  pick delta, write fastchess option args
   update  STATE --fastchess-log LOG | --ptnml a,b,c,d,e
   merge   BASE SHARD... --out NEW [--summary MD] [--combine mean|sum]
+  check   STATE --shards S --iterations N --rounds R --combine C
+          fail unless the schedule's remaining iterations match the dispatch
   toy     [--rounds R --chain-iters N --shards S --combine C]  convergence demo on a fake quadratic
 """
 import argparse
@@ -113,6 +115,31 @@ def update(state, ptnml):
     state["iterations_run"] = state.get("iterations_run", 0) + 1
     state["ptnml"] = [a + b for a, b in zip(state.get("ptnml", [0] * 5), ptnml)]
     return result
+
+
+def check_schedule(state, shards, iterations, rounds, combine, tol=0.1):
+    """Error message if the dispatch does not finish the gain schedule, else None.
+
+    mean advances one chain's worth (iterations) per round, sum advances every
+    shard's (shards x iterations). 16 Dec: spsa-post10 ran mean with
+    total_iterations 800, so 153,600 games gave 800 averaged steps.
+    """
+    if combine == "mean" and shards > 1 and not state.get("allow_mean"):
+        return (f"combine=mean with {shards} shards applies one chain's steps per round "
+                f"({iterations * rounds} updates from {shards * iterations * rounds} iterations "
+                "of games); use combine=sum, or set \"allow_mean\": true in the params file")
+    remaining = int(state["total_iterations"]) - int(state.get("iteration", 0))
+    per_round = iterations * (shards if combine == "sum" else 1)
+    planned = per_round * rounds
+    if remaining <= 0:
+        return f"schedule already complete (iteration {state.get('iteration')} of {state['total_iterations']})"
+    if abs(planned - remaining) > tol * remaining:
+        want_sum = shards * iterations * rounds
+        return (f"dispatch covers {planned} iterations ({rounds} rounds x {per_round}, combine={combine}) "
+                f"but the schedule has {remaining} left. For combine=sum set total_iterations to "
+                f"{state.get('iteration', 0) + want_sum} (= iteration + shards x iterations x rounds); "
+                f"for mean, rounds = {math.ceil(remaining / iterations)}.")
+    return None
 
 
 def merge(base, shards, combine="mean"):
@@ -276,6 +303,13 @@ def main():
     s.add_argument("--summary")
     s.add_argument("--combine", choices=("mean", "sum"), default="mean")
 
+    s = sub.add_parser("check")
+    s.add_argument("state")
+    s.add_argument("--shards", type=int, required=True)
+    s.add_argument("--iterations", type=int, required=True)
+    s.add_argument("--rounds", type=int, required=True)
+    s.add_argument("--combine", choices=("mean", "sum"), default="mean")
+
     s = sub.add_parser("show")
     s.add_argument("state")
 
@@ -332,6 +366,11 @@ def main():
             with open(args.summary, "a") as fh:
                 fh.write(md)
         print(md)
+    elif args.cmd == "check":
+        err = check_schedule(load(args.state), args.shards, args.iterations, args.rounds, args.combine)
+        if err:
+            sys.exit("spsa schedule check failed: " + err)
+        print("spsa schedule check ok")
     elif args.cmd == "show":
         print(json.dumps(engine_values(load(args.state)), indent=2))
     elif args.cmd == "toy":
