@@ -1,0 +1,8182 @@
+{
+ "source": "CCRL Blitz rating list, single-CPU engines, best versions only",
+ "url": "https://computerchess.org.uk/ccrl/404/cgi/compare_engines.cgi?class=Single-CPU+engines&print=Rating+list&cross_tables_for_best_versions_only=1",
+ "computed": "2026-12-12",
+ "fetched": "2026-12-16",
+ "engines_listed": 908,
+ "all_engines_listed": 2706,
+ "best_versions": [
+  {
+   "rank": "1",
+   "rank_start": 1,
+   "name": "Stockfish 19 64-bit",
+   "rating": 3792,
+   "error": 9,
+   "score": "56.6%",
+   "games": 4525
+  },
+  {
+   "rank": "2",
+   "rank_start": 2,
+   "name": "Triumviratus 8.0 64-bit",
+   "rating": 3787,
+   "error": 12,
+   "score": "58.4%",
+   "games": 1722
+  },
+  {
+   "rank": "3",
+   "rank_start": 3,
+   "name": "Gaia 4.4.3 64-bit",
+   "rating": 3781,
+   "error": 22,
+   "score": "52.5%",
+   "games": 423
+  },
+  {
+   "rank": "4",
+   "rank_start": 4,
+   "name": "Torch v4d 64-bit",
+   "rating": 3776,
+   "error": 11,
+   "score": "53.3%",
+   "games": 2347
+  },
+  {
+   "rank": "5",
+   "rank_start": 5,
+   "name": "PlentyChess 8.0.0 64-bit",
+   "rating": 3773,
+   "error": 10,
+   "score": "52.8%",
+   "games": 3142
+  },
+  {
+   "rank": "6\u20117",
+   "rank_start": 6,
+   "name": "Coda 0.9.4 64-bit",
+   "rating": 3769,
+   "error": 11,
+   "score": "51.5%",
+   "games": 2306
+  },
+  {
+   "rank": "6\u20117",
+   "rank_start": 6,
+   "name": "Reckless 0.9.0 64-bit",
+   "rating": 3769,
+   "error": 9,
+   "score": "53.7%",
+   "games": 4251
+  },
+  {
+   "rank": "8",
+   "rank_start": 8,
+   "name": "Cinder 0.6.1 64-bit",
+   "rating": 3762,
+   "error": 11,
+   "score": "51.1%",
+   "games": 2678
+  },
+  {
+   "rank": "9\u201110",
+   "rank_start": 9,
+   "name": "Hobbes 4.0 64-bit",
+   "rating": 3758,
+   "error": 13,
+   "score": "49.8%",
+   "games": 1614
+  },
+  {
+   "rank": "9\u201110",
+   "rank_start": 9,
+   "name": "pawnocchio 2.0 64-bit",
+   "rating": 3758,
+   "error": 10,
+   "score": "50.6%",
+   "games": 3604
+  },
+  {
+   "rank": "11\u201112",
+   "rank_start": 11,
+   "name": "Alexandria 9.1.0 64-bit",
+   "rating": 3754,
+   "error": 13,
+   "score": "49.0%",
+   "games": 1735
+  },
+  {
+   "rank": "11\u201112",
+   "rank_start": 11,
+   "name": "Integral 8 64-bit",
+   "rating": 3754,
+   "error": 10,
+   "score": "49.7%",
+   "games": 3184
+  },
+  {
+   "rank": "13",
+   "rank_start": 13,
+   "name": "Viridithas 20.0.0 64-bit",
+   "rating": 3751,
+   "error": 10,
+   "score": "49.6%",
+   "games": 3390
+  },
+  {
+   "rank": "14",
+   "rank_start": 14,
+   "name": "Caissa 2.0 64-bit",
+   "rating": 3750,
+   "error": 11,
+   "score": "50.8%",
+   "games": 2304
+  },
+  {
+   "rank": "15",
+   "rank_start": 15,
+   "name": "Obsidian 16.0 64-bit",
+   "rating": 3749,
+   "error": 8,
+   "score": "52.8%",
+   "games": 6065
+  },
+  {
+   "rank": "16",
+   "rank_start": 16,
+   "name": "JustBot 0.6.0 64-bit",
+   "rating": 3748,
+   "error": 13,
+   "score": "51.5%",
+   "games": 1408
+  },
+  {
+   "rank": "17",
+   "rank_start": 17,
+   "name": "Stormphrax 8.0.0 64-bit",
+   "rating": 3747,
+   "error": 10,
+   "score": "49.8%",
+   "games": 3246
+  },
+  {
+   "rank": "18",
+   "rank_start": 18,
+   "name": "Incipit 0.6.0 64-bit",
+   "rating": 3743,
+   "error": 13,
+   "score": "51.8%",
+   "games": 1743
+  },
+  {
+   "rank": "19",
+   "rank_start": 19,
+   "name": "Berserk 14 64-bit",
+   "rating": 3742,
+   "error": 10,
+   "score": "48.1%",
+   "games": 3955
+  },
+  {
+   "rank": "20",
+   "rank_start": 20,
+   "name": "Ravager 3 64-bit",
+   "rating": 3737,
+   "error": 13,
+   "score": "61.7%",
+   "games": 1470
+  },
+  {
+   "rank": "21",
+   "rank_start": 21,
+   "name": "PZChessBot 8.0 64-bit",
+   "rating": 3733,
+   "error": 13,
+   "score": "50.0%",
+   "games": 1490
+  },
+  {
+   "rank": "22",
+   "rank_start": 22,
+   "name": "Raphael 4.2.0 64-bit",
+   "rating": 3732,
+   "error": 11,
+   "score": "49.7%",
+   "games": 2293
+  },
+  {
+   "rank": "23",
+   "rank_start": 23,
+   "name": "Astra 7.0 64-bit",
+   "rating": 3731,
+   "error": 10,
+   "score": "50.0%",
+   "games": 3466
+  },
+  {
+   "rank": "24",
+   "rank_start": 24,
+   "name": "Zangdar 8 64-bit",
+   "rating": 3730,
+   "error": 16,
+   "score": "54.9%",
+   "games": 950
+  },
+  {
+   "rank": "25",
+   "rank_start": 25,
+   "name": "Dragon by Komodo 3.3 64-bit",
+   "rating": 3729,
+   "error": 7,
+   "score": "53.5%",
+   "games": 12452
+  },
+  {
+   "rank": "26",
+   "rank_start": 26,
+   "name": "Clover 9.1 64-bit",
+   "rating": 3727,
+   "error": 8,
+   "score": "50.5%",
+   "games": 7059
+  },
+  {
+   "rank": "27",
+   "rank_start": 27,
+   "name": "Halogen 16.0.0 64-bit",
+   "rating": 3723,
+   "error": 8,
+   "score": "52.8%",
+   "games": 8069
+  },
+  {
+   "rank": "28",
+   "rank_start": 28,
+   "name": "Tarnished 6.0 (Eternal) 64-bit",
+   "rating": 3722,
+   "error": 19,
+   "score": "49.3%",
+   "games": 615
+  },
+  {
+   "rank": "29\u201130",
+   "rank_start": 29,
+   "name": "Igel 3.8.0 64-bit",
+   "rating": 3718,
+   "error": 13,
+   "score": "51.7%",
+   "games": 1351
+  },
+  {
+   "rank": "29\u201130",
+   "rank_start": 29,
+   "name": "Quanticade Cronus 3.0 64-bit",
+   "rating": 3718,
+   "error": 9,
+   "score": "47.8%",
+   "games": 3969
+  },
+  {
+   "rank": "31",
+   "rank_start": 31,
+   "name": "ZigQueen 6.5.0 64-bit",
+   "rating": 3714,
+   "error": 13,
+   "score": "52.0%",
+   "games": 1362
+  },
+  {
+   "rank": "32",
+   "rank_start": 32,
+   "name": "Horsie 1.1.0 64-bit",
+   "rating": 3710,
+   "error": 9,
+   "score": "48.4%",
+   "games": 3992
+  },
+  {
+   "rank": "33",
+   "rank_start": 33,
+   "name": "Devre 7.0 64-bit",
+   "rating": 3705,
+   "error": 11,
+   "score": "49.4%",
+   "games": 2307
+  },
+  {
+   "rank": "34",
+   "rank_start": 34,
+   "name": "Minke 7.0.0 64-bit",
+   "rating": 3703,
+   "error": 13,
+   "score": "49.3%",
+   "games": 1551
+  },
+  {
+   "rank": "35",
+   "rank_start": 35,
+   "name": "Clever Girl 2.1 64-bit",
+   "rating": 3701,
+   "error": 19,
+   "score": "58.8%",
+   "games": 636
+  },
+  {
+   "rank": "36",
+   "rank_start": 36,
+   "name": "Tcheran 14.0 64-bit",
+   "rating": 3699,
+   "error": 13,
+   "score": "48.9%",
+   "games": 1585
+  },
+  {
+   "rank": "37",
+   "rank_start": 37,
+   "name": "Lizard 11.2 64-bit",
+   "rating": 3696,
+   "error": 11,
+   "score": "47.8%",
+   "games": 2369
+  },
+  {
+   "rank": "38\u201140",
+   "rank_start": 38,
+   "name": "Fritz 21 64-bit",
+   "rating": 3695,
+   "error": 10,
+   "score": "48.1%",
+   "games": 2975
+  },
+  {
+   "rank": "38\u201140",
+   "rank_start": 38,
+   "name": "Motor 0.9.0 64-bit",
+   "rating": 3695,
+   "error": 9,
+   "score": "49.3%",
+   "games": 4740
+  },
+  {
+   "rank": "38\u201140",
+   "rank_start": 38,
+   "name": "Renegade 1.3.0 64-bit",
+   "rating": 3695,
+   "error": 11,
+   "score": "49.9%",
+   "games": 2528
+  },
+  {
+   "rank": "41\u201142",
+   "rank_start": 41,
+   "name": "Chess System Tal 3.00 64-bit",
+   "rating": 3693,
+   "error": 12,
+   "score": "47.1%",
+   "games": 1989
+  },
+  {
+   "rank": "41\u201142",
+   "rank_start": 41,
+   "name": "RubiChess 20240817 64-bit",
+   "rating": 3693,
+   "error": 7,
+   "score": "48.6%",
+   "games": 9834
+  },
+  {
+   "rank": "43\u201144",
+   "rank_start": 43,
+   "name": "Starzix 6.0 64-bit",
+   "rating": 3691,
+   "error": 8,
+   "score": "48.5%",
+   "games": 8029
+  },
+  {
+   "rank": "43\u201144",
+   "rank_start": 43,
+   "name": "Uralochka 3.42a 64-bit",
+   "rating": 3691,
+   "error": 10,
+   "score": "50.1%",
+   "games": 3418
+  },
+  {
+   "rank": "45",
+   "rank_start": 45,
+   "name": "Rebel 17.0 64-bit",
+   "rating": 3689,
+   "error": 14,
+   "score": "48.4%",
+   "games": 1159
+  },
+  {
+   "rank": "46",
+   "rank_start": 46,
+   "name": "Heimdall 1.5.2 64-bit",
+   "rating": 3687,
+   "error": 14,
+   "score": "48.8%",
+   "games": 1106
+  },
+  {
+   "rank": "47",
+   "rank_start": 47,
+   "name": "Ethereal 14.25 64-bit",
+   "rating": 3685,
+   "error": 7,
+   "score": "48.2%",
+   "games": 12675
+  },
+  {
+   "rank": "48",
+   "rank_start": 48,
+   "name": "Icarus 1.0 64-bit",
+   "rating": 3672,
+   "error": 11,
+   "score": "50.2%",
+   "games": 2278
+  },
+  {
+   "rank": "49",
+   "rank_start": 49,
+   "name": "Cwtch 7.1 64-bit",
+   "rating": 3670,
+   "error": 16,
+   "score": "53.1%",
+   "games": 864
+  },
+  {
+   "rank": "50",
+   "rank_start": 50,
+   "name": "Avalanche 5.0.0 64-bit",
+   "rating": 3663,
+   "error": 12,
+   "score": "48.2%",
+   "games": 1599
+  },
+  {
+   "rank": "51",
+   "rank_start": 51,
+   "name": "GOOB 3 64-bit",
+   "rating": 3659,
+   "error": 15,
+   "score": "52.7%",
+   "games": 1148
+  },
+  {
+   "rank": "52",
+   "rank_start": 52,
+   "name": "Arasan 26.0 64-bit",
+   "rating": 3657,
+   "error": 13,
+   "score": "48.8%",
+   "games": 1571
+  },
+  {
+   "rank": "53",
+   "rank_start": 53,
+   "name": "Titan 1.1.0 64-bit",
+   "rating": 3656,
+   "error": 8,
+   "score": "46.9%",
+   "games": 6309
+  },
+  {
+   "rank": "54\u201155",
+   "rank_start": 54,
+   "name": "Cataphract 1.5.1 64-bit",
+   "rating": 3655,
+   "error": 12,
+   "score": "54.8%",
+   "games": 1929
+  },
+  {
+   "rank": "54\u201155",
+   "rank_start": 54,
+   "name": "FunComp 3.1 64-bit",
+   "rating": 3655,
+   "error": 16,
+   "score": "50.4%",
+   "games": 821
+  },
+  {
+   "rank": "56",
+   "rank_start": 56,
+   "name": "Deep Sjeng 3.6 a86 64-bit",
+   "rating": 3654,
+   "error": 12,
+   "score": "52.3%",
+   "games": 1690
+  },
+  {
+   "rank": "57\u201158",
+   "rank_start": 57,
+   "name": "Booot 7.4 64-bit",
+   "rating": 3653,
+   "error": 9,
+   "score": "53.9%",
+   "games": 3743
+  },
+  {
+   "rank": "57\u201158",
+   "rank_start": 57,
+   "name": "Revenge 4.0 64-bit",
+   "rating": 3653,
+   "error": 9,
+   "score": "48.2%",
+   "games": 3682
+  },
+  {
+   "rank": "59",
+   "rank_start": 59,
+   "name": "Sykora 4.2 64-bit",
+   "rating": 3650,
+   "error": 15,
+   "score": "47.8%",
+   "games": 963
+  },
+  {
+   "rank": "60",
+   "rank_start": 60,
+   "name": "Velvet 8.1.1 64-bit",
+   "rating": 3648,
+   "error": 10,
+   "score": "48.4%",
+   "games": 3002
+  },
+  {
+   "rank": "61\u201162",
+   "rank_start": 61,
+   "name": "Clarity 7.2.0 64-bit",
+   "rating": 3646,
+   "error": 13,
+   "score": "46.9%",
+   "games": 1490
+  },
+  {
+   "rank": "61\u201162",
+   "rank_start": 61,
+   "name": "Prune 4.0.1 64-bit",
+   "rating": 3646,
+   "error": 12,
+   "score": "49.7%",
+   "games": 1721
+  },
+  {
+   "rank": "63",
+   "rank_start": 63,
+   "name": "Ursus 2.0.0 64-bit",
+   "rating": 3645,
+   "error": 17,
+   "score": "34.6%",
+   "games": 853
+  },
+  {
+   "rank": "64",
+   "rank_start": 64,
+   "name": "Seer 2.8.0 64-bit",
+   "rating": 3641,
+   "error": 7,
+   "score": "45.1%",
+   "games": 10090
+  },
+  {
+   "rank": "65",
+   "rank_start": 65,
+   "name": "Thrawn 3.3 64-bit",
+   "rating": 3640,
+   "error": 15,
+   "score": "50.4%",
+   "games": 1120
+  },
+  {
+   "rank": "66\u201167",
+   "rank_start": 66,
+   "name": "Ginkgo Santiago 1.0 64-bit",
+   "rating": 3632,
+   "error": 8,
+   "score": "45.8%",
+   "games": 6445
+  },
+  {
+   "rank": "66\u201167",
+   "rank_start": 66,
+   "name": "Koivisto 9.0 64-bit",
+   "rating": 3632,
+   "error": 7,
+   "score": "49.0%",
+   "games": 8762
+  },
+  {
+   "rank": "68",
+   "rank_start": 68,
+   "name": "rofChade 3.1 64-bit",
+   "rating": 3630,
+   "error": 7,
+   "score": "45.9%",
+   "games": 8394
+  },
+  {
+   "rank": "69",
+   "rank_start": 69,
+   "name": "Bread 4.0.0 64-bit",
+   "rating": 3625,
+   "error": 13,
+   "score": "51.5%",
+   "games": 1488
+  },
+  {
+   "rank": "70",
+   "rank_start": 70,
+   "name": "SimpleChess 3.7.0 64-bit",
+   "rating": 3624,
+   "error": 17,
+   "score": "47.9%",
+   "games": 852
+  },
+  {
+   "rank": "71",
+   "rank_start": 71,
+   "name": "StockDory 0.4 (Barracuda) 64-bit",
+   "rating": 3618,
+   "error": 18,
+   "score": "45.4%",
+   "games": 716
+  },
+  {
+   "rank": "72",
+   "rank_start": 72,
+   "name": "Deep Shredder 14 64-bit",
+   "rating": 3614,
+   "error": 12,
+   "score": "49.4%",
+   "games": 1775
+  },
+  {
+   "rank": "73",
+   "rank_start": 73,
+   "name": "Peacekeeper 3.01 64-bit",
+   "rating": 3613,
+   "error": 9,
+   "score": "50.1%",
+   "games": 4372
+  },
+  {
+   "rank": "74",
+   "rank_start": 74,
+   "name": "Calvin 6.1.0 64-bit",
+   "rating": 3608,
+   "error": 11,
+   "score": "50.6%",
+   "games": 2412
+  },
+  {
+   "rank": "75",
+   "rank_start": 75,
+   "name": "Superpawn 1.9.2 64-bit",
+   "rating": 3594,
+   "error": 14,
+   "score": "49.4%",
+   "games": 1421
+  },
+  {
+   "rank": "76",
+   "rank_start": 76,
+   "name": "Black Marlin 9.0 64-bit",
+   "rating": 3591,
+   "error": 9,
+   "score": "50.1%",
+   "games": 3382
+  },
+  {
+   "rank": "77",
+   "rank_start": 77,
+   "name": "Eleanor 4.1 64-bit",
+   "rating": 3589,
+   "error": 12,
+   "score": "54.4%",
+   "games": 1880
+  },
+  {
+   "rank": "78",
+   "rank_start": 78,
+   "name": "Altair 7.0.0 64-bit",
+   "rating": 3579,
+   "error": 9,
+   "score": "51.8%",
+   "games": 3534
+  },
+  {
+   "rank": "79",
+   "rank_start": 79,
+   "name": "Turbulence 0.0.8 64-bit",
+   "rating": 3578,
+   "error": 11,
+   "score": "49.3%",
+   "games": 2206
+  },
+  {
+   "rank": "80",
+   "rank_start": 80,
+   "name": "Farzin 0.5.2 64-bit",
+   "rating": 3576,
+   "error": 14,
+   "score": "52.4%",
+   "games": 1191
+  },
+  {
+   "rank": "81\u201182",
+   "rank_start": 81,
+   "name": "Gyatso 1.6.0 64-bit",
+   "rating": 3572,
+   "error": 15,
+   "score": "46.4%",
+   "games": 1148
+  },
+  {
+   "rank": "81\u201182",
+   "rank_start": 81,
+   "name": "Ynode 0234 64-bit",
+   "rating": 3572,
+   "error": 12,
+   "score": "49.4%",
+   "games": 1678
+  },
+  {
+   "rank": "83\u201184",
+   "rank_start": 83,
+   "name": "Elixir 3.0 64-bit",
+   "rating": 3568,
+   "error": 10,
+   "score": "51.9%",
+   "games": 2914
+  },
+  {
+   "rank": "83\u201184",
+   "rank_start": 83,
+   "name": "akimbo 1.0.0 64-bit",
+   "rating": 3568,
+   "error": 9,
+   "score": "49.9%",
+   "games": 3495
+  },
+  {
+   "rank": "85\u201186",
+   "rank_start": 85,
+   "name": "Coco 2.0.0 64-bit",
+   "rating": 3564,
+   "error": 15,
+   "score": "52.8%",
+   "games": 1047
+  },
+  {
+   "rank": "85\u201186",
+   "rank_start": 85,
+   "name": "SlowChess Blitz 2.9 64-bit",
+   "rating": 3564,
+   "error": 7,
+   "score": "47.9%",
+   "games": 9417
+  },
+  {
+   "rank": "87",
+   "rank_start": 87,
+   "name": "Texel 1.12 64-bit",
+   "rating": 3563,
+   "error": 10,
+   "score": "56.6%",
+   "games": 3490
+  },
+  {
+   "rank": "88",
+   "rank_start": 88,
+   "name": "Equisetum 1.0 64-bit",
+   "rating": 3561,
+   "error": 9,
+   "score": "48.6%",
+   "games": 3462
+  },
+  {
+   "rank": "89",
+   "rank_start": 89,
+   "name": "pawn 4.0 64-bit",
+   "rating": 3554,
+   "error": 12,
+   "score": "50.1%",
+   "games": 1968
+  },
+  {
+   "rank": "90",
+   "rank_start": 90,
+   "name": "Minic 3.45 64-bit",
+   "rating": 3553,
+   "error": 13,
+   "score": "47.8%",
+   "games": 1415
+  },
+  {
+   "rank": "91",
+   "rank_start": 91,
+   "name": "Serendipity 1.0 64-bit",
+   "rating": 3551,
+   "error": 11,
+   "score": "49.8%",
+   "games": 2337
+  },
+  {
+   "rank": "92",
+   "rank_start": 92,
+   "name": "Quirky 3.0 64-bit",
+   "rating": 3550,
+   "error": 13,
+   "score": "50.6%",
+   "games": 1363
+  },
+  {
+   "rank": "93",
+   "rank_start": 93,
+   "name": "Kociolek 2.3 64-bit",
+   "rating": 3549,
+   "error": 17,
+   "score": "53.9%",
+   "games": 946
+  },
+  {
+   "rank": "94",
+   "rank_start": 94,
+   "name": "Winter 5.0 64-bit",
+   "rating": 3543,
+   "error": 12,
+   "score": "50.0%",
+   "games": 1637
+  },
+  {
+   "rank": "95\u201196",
+   "rank_start": 95,
+   "name": "Patricia 5.0 64-bit",
+   "rating": 3541,
+   "error": 11,
+   "score": "49.8%",
+   "games": 2340
+  },
+  {
+   "rank": "95\u201196",
+   "rank_start": 95,
+   "name": "Yukari 2025.11.1 64-bit",
+   "rating": 3541,
+   "error": 12,
+   "score": "49.2%",
+   "games": 1853
+  },
+  {
+   "rank": "97",
+   "rank_start": 97,
+   "name": "Rodent V 1.2 64-bit",
+   "rating": 3540,
+   "error": 14,
+   "score": "50.0%",
+   "games": 1296
+  },
+  {
+   "rank": "98\u201199",
+   "rank_start": 98,
+   "name": "Mr Bob 2.0.0 64-bit",
+   "rating": 3537,
+   "error": 14,
+   "score": "46.5%",
+   "games": 1138
+  },
+  {
+   "rank": "98\u201199",
+   "rank_start": 98,
+   "name": "Oxide 3.0.0 64-bit",
+   "rating": 3537,
+   "error": 13,
+   "score": "50.3%",
+   "games": 1393
+  },
+  {
+   "rank": "100",
+   "rank_start": 100,
+   "name": "Sapling 2.0.0 64-bit",
+   "rating": 3533,
+   "error": 16,
+   "score": "52.9%",
+   "games": 896
+  },
+  {
+   "rank": "101",
+   "rank_start": 101,
+   "name": "Willow 4.0 64-bit",
+   "rating": 3532,
+   "error": 9,
+   "score": "50.1%",
+   "games": 4252
+  },
+  {
+   "rank": "102\u2011103",
+   "rank_start": 102,
+   "name": "Rice 8.0.0 64-bit",
+   "rating": 3531,
+   "error": 9,
+   "score": "50.3%",
+   "games": 3912
+  },
+  {
+   "rank": "102\u2011103",
+   "rank_start": 102,
+   "name": "Wasp 7.15 64-bit",
+   "rating": 3531,
+   "error": 25,
+   "score": "50.3%",
+   "games": 360
+  },
+  {
+   "rank": "104\u2011105",
+   "rank_start": 104,
+   "name": "Crustik 0.5.0 64-bit",
+   "rating": 3530,
+   "error": 22,
+   "score": "61.9%",
+   "games": 476
+  },
+  {
+   "rank": "104\u2011105",
+   "rank_start": 104,
+   "name": "Sirius 9.0 64-bit",
+   "rating": 3530,
+   "error": 11,
+   "score": "49.4%",
+   "games": 2309
+  },
+  {
+   "rank": "106",
+   "rank_start": 106,
+   "name": "Superultra 2.1 64-bit",
+   "rating": 3528,
+   "error": 11,
+   "score": "48.3%",
+   "games": 2517
+  },
+  {
+   "rank": "107",
+   "rank_start": 107,
+   "name": "Carp 3.0.1 64-bit",
+   "rating": 3526,
+   "error": 8,
+   "score": "50.9%",
+   "games": 5265
+  },
+  {
+   "rank": "108",
+   "rank_start": 108,
+   "name": "Panda 2.0 64-bit",
+   "rating": 3522,
+   "error": 14,
+   "score": "49.0%",
+   "games": 1242
+  },
+  {
+   "rank": "109",
+   "rank_start": 109,
+   "name": "Lunar 0.4.0 64-bit",
+   "rating": 3515,
+   "error": 11,
+   "score": "49.3%",
+   "games": 2282
+  },
+  {
+   "rank": "110",
+   "rank_start": 110,
+   "name": "Lavi 4 64-bit",
+   "rating": 3512,
+   "error": 16,
+   "score": "49.8%",
+   "games": 975
+  },
+  {
+   "rank": "111",
+   "rank_start": 111,
+   "name": "Lambergar 1.5 64-bit",
+   "rating": 3506,
+   "error": 13,
+   "score": "49.1%",
+   "games": 1738
+  },
+  {
+   "rank": "112",
+   "rank_start": 112,
+   "name": "Endspiel 2.0.0 64-bit",
+   "rating": 3504,
+   "error": 15,
+   "score": "44.5%",
+   "games": 1045
+  },
+  {
+   "rank": "113",
+   "rank_start": 113,
+   "name": "Schoenemann 0.5.0 64-bit",
+   "rating": 3503,
+   "error": 11,
+   "score": "51.0%",
+   "games": 2092
+  },
+  {
+   "rank": "114",
+   "rank_start": 114,
+   "name": "Bitfox 3.0.0 64-bit",
+   "rating": 3500,
+   "error": 16,
+   "score": "51.2%",
+   "games": 978
+  },
+  {
+   "rank": "115\u2011116",
+   "rank_start": 115,
+   "name": "Grail 3.0.0 64-bit",
+   "rating": 3490,
+   "error": 15,
+   "score": "51.0%",
+   "games": 1133
+  },
+  {
+   "rank": "115\u2011116",
+   "rank_start": 115,
+   "name": "Tucano 12.00 64-bit",
+   "rating": 3490,
+   "error": 10,
+   "score": "51.2%",
+   "games": 3024
+  },
+  {
+   "rank": "117",
+   "rank_start": 117,
+   "name": "Leorik 3.2 64-bit",
+   "rating": 3489,
+   "error": 11,
+   "score": "49.6%",
+   "games": 2285
+  },
+  {
+   "rank": "118",
+   "rank_start": 118,
+   "name": "Bagatur 5.5c 64-bit",
+   "rating": 3485,
+   "error": 13,
+   "score": "49.7%",
+   "games": 1499
+  },
+  {
+   "rank": "119",
+   "rank_start": 119,
+   "name": "Fire 9 64-bit",
+   "rating": 3483,
+   "error": 17,
+   "score": "46.1%",
+   "games": 800
+  },
+  {
+   "rank": "120",
+   "rank_start": 120,
+   "name": "Yakka 1.7 64-bit",
+   "rating": 3480,
+   "error": 23,
+   "score": "63.2%",
+   "games": 447
+  },
+  {
+   "rank": "121",
+   "rank_start": 121,
+   "name": "Midnight 9 64-bit",
+   "rating": 3479,
+   "error": 9,
+   "score": "50.1%",
+   "games": 3922
+  },
+  {
+   "rank": "122",
+   "rank_start": 122,
+   "name": "Celeris 2.0 64-bit",
+   "rating": 3478,
+   "error": 11,
+   "score": "49.9%",
+   "games": 2042
+  },
+  {
+   "rank": "123",
+   "rank_start": 123,
+   "name": "Houdini 6 64-bit",
+   "rating": 3469,
+   "error": 10,
+   "score": "49.6%",
+   "games": 2940
+  },
+  {
+   "rank": "124",
+   "rank_start": 124,
+   "name": "Prelude 2.1 64-bit",
+   "rating": 3466,
+   "error": 13,
+   "score": "52.1%",
+   "games": 1592
+  },
+  {
+   "rank": "125\u2011126",
+   "rank_start": 125,
+   "name": "Midge 0.2 64-bit",
+   "rating": 3464,
+   "error": 16,
+   "score": "49.5%",
+   "games": 956
+  },
+  {
+   "rank": "125\u2011126",
+   "rank_start": 125,
+   "name": "Sturddle 2.8.0 64-bit",
+   "rating": 3464,
+   "error": 16,
+   "score": "49.5%",
+   "games": 926
+  },
+  {
+   "rank": "127",
+   "rank_start": 127,
+   "name": "Jackal 2.0.0 64-bit",
+   "rating": 3462,
+   "error": 15,
+   "score": "45.5%",
+   "games": 1454
+  },
+  {
+   "rank": "128",
+   "rank_start": 128,
+   "name": "Marvin 6.3.0 64-bit",
+   "rating": 3460,
+   "error": 9,
+   "score": "49.5%",
+   "games": 3339
+  },
+  {
+   "rank": "129",
+   "rank_start": 129,
+   "name": "Nemorino 6.00 64-bit",
+   "rating": 3459,
+   "error": 8,
+   "score": "51.6%",
+   "games": 6180
+  },
+  {
+   "rank": "130",
+   "rank_start": 130,
+   "name": "Arcanum 2.8 64-bit",
+   "rating": 3458,
+   "error": 13,
+   "score": "48.8%",
+   "games": 1470
+  },
+  {
+   "rank": "131\u2011132",
+   "rank_start": 131,
+   "name": "Cheng 4.49 64-bit",
+   "rating": 3457,
+   "error": 14,
+   "score": "49.4%",
+   "games": 1332
+  },
+  {
+   "rank": "131\u2011132",
+   "rank_start": 131,
+   "name": "Sable 3.0.0 64-bit",
+   "rating": 3457,
+   "error": 14,
+   "score": "54.4%",
+   "games": 1245
+  },
+  {
+   "rank": "133",
+   "rank_start": 133,
+   "name": "Smallbrain 7.0 64-bit",
+   "rating": 3456,
+   "error": 8,
+   "score": "50.0%",
+   "games": 5770
+  },
+  {
+   "rank": "134",
+   "rank_start": 134,
+   "name": "Clockwork 20260705 64-bit",
+   "rating": 3451,
+   "error": 13,
+   "score": "52.2%",
+   "games": 1489
+  },
+  {
+   "rank": "135",
+   "rank_start": 135,
+   "name": "Dolphin 2.2 64-bit",
+   "rating": 3447,
+   "error": 14,
+   "score": "51.3%",
+   "games": 1275
+  },
+  {
+   "rank": "136",
+   "rank_start": 136,
+   "name": "Saturn 1.3 64-bit",
+   "rating": 3446,
+   "error": 11,
+   "score": "50.0%",
+   "games": 2195
+  },
+  {
+   "rank": "137\u2011138",
+   "rank_start": 137,
+   "name": "Illumina 3 64-bit",
+   "rating": 3439,
+   "error": 10,
+   "score": "51.2%",
+   "games": 2534
+  },
+  {
+   "rank": "137\u2011138",
+   "rank_start": 137,
+   "name": "Weiawaga 6.0 64-bit",
+   "rating": 3439,
+   "error": 11,
+   "score": "52.0%",
+   "games": 2179
+  },
+  {
+   "rank": "139",
+   "rank_start": 139,
+   "name": "BlackCore 6.0 64-bit",
+   "rating": 3438,
+   "error": 8,
+   "score": "51.2%",
+   "games": 5589
+  },
+  {
+   "rank": "140",
+   "rank_start": 140,
+   "name": "Molybdenum 4.1 64-bit",
+   "rating": 3432,
+   "error": 10,
+   "score": "49.6%",
+   "games": 3013
+  },
+  {
+   "rank": "141",
+   "rank_start": 141,
+   "name": "Erebus 2.1.1 64-bit",
+   "rating": 3430,
+   "error": 14,
+   "score": "55.8%",
+   "games": 1251
+  },
+  {
+   "rank": "142",
+   "rank_start": 142,
+   "name": "Arabica 0.4.1 64-bit",
+   "rating": 3427,
+   "error": 17,
+   "score": "51.4%",
+   "games": 864
+  },
+  {
+   "rank": "143",
+   "rank_start": 143,
+   "name": "Stash 37.0 64-bit",
+   "rating": 3419,
+   "error": 11,
+   "score": "50.3%",
+   "games": 2455
+  },
+  {
+   "rank": "144",
+   "rank_start": 144,
+   "name": "bitbit 1.7 64-bit",
+   "rating": 3407,
+   "error": 14,
+   "score": "49.5%",
+   "games": 1281
+  },
+  {
+   "rank": "145",
+   "rank_start": 145,
+   "name": "Schneckbert 3.0 64-bit",
+   "rating": 3402,
+   "error": 11,
+   "score": "45.6%",
+   "games": 2377
+  },
+  {
+   "rank": "146",
+   "rank_start": 146,
+   "name": "Pedantic 2.1.0 64-bit",
+   "rating": 3401,
+   "error": 10,
+   "score": "49.8%",
+   "games": 3142
+  },
+  {
+   "rank": "147\u2011148",
+   "rank_start": 147,
+   "name": "Perseus 1.1 64-bit",
+   "rating": 3399,
+   "error": 10,
+   "score": "49.4%",
+   "games": 3055
+  },
+  {
+   "rank": "147\u2011148",
+   "rank_start": 147,
+   "name": "Vajolet2 3.2 64-bit",
+   "rating": 3399,
+   "error": 14,
+   "score": "49.2%",
+   "games": 1252
+  },
+  {
+   "rank": "149\u2011150",
+   "rank_start": 149,
+   "name": "Ember 1.3.1 64-bit",
+   "rating": 3392,
+   "error": 15,
+   "score": "53.6%",
+   "games": 1188
+  },
+  {
+   "rank": "149\u2011150",
+   "rank_start": 149,
+   "name": "Onyx 2.0 64-bit",
+   "rating": 3392,
+   "error": 9,
+   "score": "64.2%",
+   "games": 6404
+  },
+  {
+   "rank": "151",
+   "rank_start": 151,
+   "name": "Belette 4.0.0 64-bit",
+   "rating": 3391,
+   "error": 16,
+   "score": "53.6%",
+   "games": 1017
+  },
+  {
+   "rank": "152",
+   "rank_start": 152,
+   "name": "MACE-Kraken 1 64-bit",
+   "rating": 3390,
+   "error": 14,
+   "score": "47.2%",
+   "games": 1249
+  },
+  {
+   "rank": "153",
+   "rank_start": 153,
+   "name": "Expositor 4WR02 64-bit",
+   "rating": 3388,
+   "error": 9,
+   "score": "48.9%",
+   "games": 3449
+  },
+  {
+   "rank": "154",
+   "rank_start": 154,
+   "name": "Scarlet 2.0 64-bit",
+   "rating": 3385,
+   "error": 16,
+   "score": "49.7%",
+   "games": 993
+  },
+  {
+   "rank": "155",
+   "rank_start": 155,
+   "name": "Pea 9.1 64-bit",
+   "rating": 3381,
+   "error": 15,
+   "score": "46.2%",
+   "games": 1252
+  },
+  {
+   "rank": "156",
+   "rank_start": 156,
+   "name": "EveAnn 7.0 64-bit",
+   "rating": 3378,
+   "error": 15,
+   "score": "47.9%",
+   "games": 1090
+  },
+  {
+   "rank": "157",
+   "rank_start": 157,
+   "name": "RukChess 4.2.0 64-bit",
+   "rating": 3375,
+   "error": 12,
+   "score": "49.2%",
+   "games": 1770
+  },
+  {
+   "rank": "158",
+   "rank_start": 158,
+   "name": "Chessnix 1.4 64-bit",
+   "rating": 3368,
+   "error": 13,
+   "score": "49.4%",
+   "games": 1638
+  },
+  {
+   "rank": "159",
+   "rank_start": 159,
+   "name": "Lynx 1.11.0 64-bit",
+   "rating": 3364,
+   "error": 11,
+   "score": "50.5%",
+   "games": 2214
+  },
+  {
+   "rank": "160",
+   "rank_start": 160,
+   "name": "Frozenight 6.0.0 64-bit",
+   "rating": 3362,
+   "error": 8,
+   "score": "47.8%",
+   "games": 4716
+  },
+  {
+   "rank": "161",
+   "rank_start": 161,
+   "name": "Counter 5.5 64-bit",
+   "rating": 3361,
+   "error": 9,
+   "score": "49.2%",
+   "games": 3514
+  },
+  {
+   "rank": "162",
+   "rank_start": 162,
+   "name": "Xiphos 0.6 64-bit",
+   "rating": 3355,
+   "error": 7,
+   "score": "45.6%",
+   "games": 9812
+  },
+  {
+   "rank": "163",
+   "rank_start": 163,
+   "name": "Princhess 0.22.0 64-bit",
+   "rating": 3354,
+   "error": 14,
+   "score": "48.6%",
+   "games": 1376
+  },
+  {
+   "rank": "164\u2011165",
+   "rank_start": 164,
+   "name": "Gilipol 3.20 64-bit",
+   "rating": 3352,
+   "error": 16,
+   "score": "48.0%",
+   "games": 1021
+  },
+  {
+   "rank": "164\u2011165",
+   "rank_start": 164,
+   "name": "Tunguska 2.1 64-bit",
+   "rating": 3352,
+   "error": 15,
+   "score": "51.8%",
+   "games": 1087
+  },
+  {
+   "rank": "166",
+   "rank_start": 166,
+   "name": "Toga IV 1.1 64-bit",
+   "rating": 3351,
+   "error": 9,
+   "score": "49.7%",
+   "games": 4158
+  },
+  {
+   "rank": "167",
+   "rank_start": 167,
+   "name": "Odonata 1.1.0 64-bit",
+   "rating": 3347,
+   "error": 11,
+   "score": "49.6%",
+   "games": 2113
+  },
+  {
+   "rank": "168",
+   "rank_start": 168,
+   "name": "Colossus 2026c 64-bit",
+   "rating": 3344,
+   "error": 15,
+   "score": "52.2%",
+   "games": 1120
+  },
+  {
+   "rank": "169",
+   "rank_start": 169,
+   "name": "Nalwald 19 64-bit",
+   "rating": 3341,
+   "error": 10,
+   "score": "49.4%",
+   "games": 3055
+  },
+  {
+   "rank": "170",
+   "rank_start": 170,
+   "name": "Catalyst 3.1.0 64-bit",
+   "rating": 3340,
+   "error": 14,
+   "score": "47.2%",
+   "games": 1341
+  },
+  {
+   "rank": "171",
+   "rank_start": 171,
+   "name": "Luna CE 4.0.0 64-bit",
+   "rating": 3337,
+   "error": 15,
+   "score": "51.0%",
+   "games": 1118
+  },
+  {
+   "rank": "172",
+   "rank_start": 172,
+   "name": "Dual 0.4.3 64-bit",
+   "rating": 3336,
+   "error": 15,
+   "score": "53.2%",
+   "games": 1114
+  },
+  {
+   "rank": "173",
+   "rank_start": 173,
+   "name": "Zahak 10.0 64-bit",
+   "rating": 3334,
+   "error": 8,
+   "score": "47.2%",
+   "games": 6133
+  },
+  {
+   "rank": "174\u2011175",
+   "rank_start": 174,
+   "name": "Caligula 7.0 64-bit",
+   "rating": 3320,
+   "error": 13,
+   "score": "48.4%",
+   "games": 1562
+  },
+  {
+   "rank": "174\u2011175",
+   "rank_start": 174,
+   "name": "HIARCS 15.2 64-bit",
+   "rating": 3320,
+   "error": 14,
+   "score": "48.8%",
+   "games": 1320
+  },
+  {
+   "rank": "176\u2011177",
+   "rank_start": 176,
+   "name": "Maelstrom 3.3.0 64-bit",
+   "rating": 3319,
+   "error": 11,
+   "score": "49.6%",
+   "games": 2195
+  },
+  {
+   "rank": "176\u2011177",
+   "rank_start": 176,
+   "name": "Weiss 2.0 64-bit",
+   "rating": 3319,
+   "error": 7,
+   "score": "46.8%",
+   "games": 6718
+  },
+  {
+   "rank": "178",
+   "rank_start": 178,
+   "name": "Little Goliath Evolution 3.16 64-bit",
+   "rating": 3315,
+   "error": 9,
+   "score": "45.8%",
+   "games": 3309
+  },
+  {
+   "rank": "179",
+   "rank_start": 179,
+   "name": "Mantissa 3.7.2 64-bit",
+   "rating": 3312,
+   "error": 8,
+   "score": "49.7%",
+   "games": 4415
+  },
+  {
+   "rank": "180",
+   "rank_start": 180,
+   "name": "c4ke 3.0 64-bit",
+   "rating": 3311,
+   "error": 13,
+   "score": "50.8%",
+   "games": 1593
+  },
+  {
+   "rank": "181",
+   "rank_start": 181,
+   "name": "Solo 2.2.0 64-bit",
+   "rating": 3308,
+   "error": 13,
+   "score": "52.7%",
+   "games": 1849
+  },
+  {
+   "rank": "182",
+   "rank_start": 182,
+   "name": "Myrddin 0.96 64-bit",
+   "rating": 3305,
+   "error": 15,
+   "score": "45.9%",
+   "games": 1207
+  },
+  {
+   "rank": "183\u2011184",
+   "rank_start": 183,
+   "name": "Defenchess 2.3 64-bit",
+   "rating": 3303,
+   "error": 7,
+   "score": "47.1%",
+   "games": 7912
+  },
+  {
+   "rank": "183\u2011184",
+   "rank_start": 183,
+   "name": "Zevra 2.7 64-bit",
+   "rating": 3303,
+   "error": 14,
+   "score": "55.3%",
+   "games": 1335
+  },
+  {
+   "rank": "185",
+   "rank_start": 185,
+   "name": "Lozza 10 64-bit",
+   "rating": 3300,
+   "error": 15,
+   "score": "50.9%",
+   "games": 1244
+  },
+  {
+   "rank": "186",
+   "rank_start": 186,
+   "name": "Casanchess 2.1 64-bit",
+   "rating": 3295,
+   "error": 16,
+   "score": "53.0%",
+   "games": 1053
+  },
+  {
+   "rank": "187",
+   "rank_start": 187,
+   "name": "Protej 0.6.8 64-bit",
+   "rating": 3294,
+   "error": 11,
+   "score": "48.8%",
+   "games": 2605
+  },
+  {
+   "rank": "188\u2011189",
+   "rank_start": 188,
+   "name": "Laser 1.7 64-bit",
+   "rating": 3292,
+   "error": 7,
+   "score": "48.4%",
+   "games": 8098
+  },
+  {
+   "rank": "188\u2011189",
+   "rank_start": 188,
+   "name": "Schooner 2.2 64-bit",
+   "rating": 3292,
+   "error": 7,
+   "score": "48.1%",
+   "games": 7905
+  },
+  {
+   "rank": "190",
+   "rank_start": 190,
+   "name": "Drofa 4.1.0 64-bit",
+   "rating": 3287,
+   "error": 10,
+   "score": "51.2%",
+   "games": 3110
+  },
+  {
+   "rank": "191\u2011192",
+   "rank_start": 191,
+   "name": "Cadie 2.1 64-bit",
+   "rating": 3283,
+   "error": 11,
+   "score": "51.1%",
+   "games": 2298
+  },
+  {
+   "rank": "191\u2011192",
+   "rank_start": 191,
+   "name": "DanaSah 9.1 64-bit",
+   "rating": 3283,
+   "error": 9,
+   "score": "49.3%",
+   "games": 3415
+  },
+  {
+   "rank": "193",
+   "rank_start": 193,
+   "name": "Roxie 0.7.0 64-bit",
+   "rating": 3282,
+   "error": 21,
+   "score": "40.6%",
+   "games": 577
+  },
+  {
+   "rank": "194",
+   "rank_start": 194,
+   "name": "Kobra 2.1 64-bit",
+   "rating": 3276,
+   "error": 15,
+   "score": "50.5%",
+   "games": 1211
+  },
+  {
+   "rank": "195",
+   "rank_start": 195,
+   "name": "Combusken 2.0.0 64-bit",
+   "rating": 3272,
+   "error": 8,
+   "score": "52.6%",
+   "games": 5384
+  },
+  {
+   "rank": "196",
+   "rank_start": 196,
+   "name": "StockNemo 5.7.0.0 64-bit",
+   "rating": 3269,
+   "error": 9,
+   "score": "50.1%",
+   "games": 3860
+  },
+  {
+   "rank": "197\u2011198",
+   "rank_start": 197,
+   "name": "Chiron 5 64-bit",
+   "rating": 3265,
+   "error": 8,
+   "score": "49.6%",
+   "games": 5136
+  },
+  {
+   "rank": "197\u2011198",
+   "rank_start": 197,
+   "name": "Fizbo 2 64-bit",
+   "rating": 3265,
+   "error": 7,
+   "score": "51.1%",
+   "games": 7325
+  },
+  {
+   "rank": "199",
+   "rank_start": 199,
+   "name": "Isa 4.5 64-bit",
+   "rating": 3264,
+   "error": 12,
+   "score": "49.4%",
+   "games": 1999
+  },
+  {
+   "rank": "200\u2011201",
+   "rank_start": 200,
+   "name": "Aspen 2.3.0 64-bit",
+   "rating": 3259,
+   "error": 11,
+   "score": "46.6%",
+   "games": 2472
+  },
+  {
+   "rank": "200\u2011201",
+   "rank_start": 200,
+   "name": "Monolith 3 64-bit",
+   "rating": 3259,
+   "error": 15,
+   "score": "50.9%",
+   "games": 1283
+  },
+  {
+   "rank": "202",
+   "rank_start": 202,
+   "name": "Svart 6 64-bit",
+   "rating": 3255,
+   "error": 11,
+   "score": "50.8%",
+   "games": 2611
+  },
+  {
+   "rank": "203",
+   "rank_start": 203,
+   "name": "Senpai 3.0.2 64-bit",
+   "rating": 3251,
+   "error": 22,
+   "score": "54.8%",
+   "games": 499
+  },
+  {
+   "rank": "204\u2011205",
+   "rank_start": 204,
+   "name": "Gambit 1.0 64-bit",
+   "rating": 3248,
+   "error": 15,
+   "score": "55.0%",
+   "games": 1180
+  },
+  {
+   "rank": "204\u2011205",
+   "rank_start": 204,
+   "name": "TacTurn 1.1 64-bit",
+   "rating": 3248,
+   "error": 17,
+   "score": "47.3%",
+   "games": 898
+  },
+  {
+   "rank": "206",
+   "rank_start": 206,
+   "name": "Slate 0.5.3 64-bit",
+   "rating": 3243,
+   "error": 15,
+   "score": "51.0%",
+   "games": 1119
+  },
+  {
+   "rank": "207",
+   "rank_start": 207,
+   "name": "Andscacs 0.95 64-bit",
+   "rating": 3241,
+   "error": 7,
+   "score": "51.0%",
+   "games": 6786
+  },
+  {
+   "rank": "208",
+   "rank_start": 208,
+   "name": "Simbelmyne 1.10.0 64-bit",
+   "rating": 3237,
+   "error": 11,
+   "score": "51.2%",
+   "games": 2452
+  },
+  {
+   "rank": "209",
+   "rank_start": 209,
+   "name": "Demolito 2021-10-04 64-bit",
+   "rating": 3235,
+   "error": 20,
+   "score": "34.3%",
+   "games": 760
+  },
+  {
+   "rank": "210",
+   "rank_start": 210,
+   "name": "Roc 1.8 64-bit",
+   "rating": 3224,
+   "error": 10,
+   "score": "45.6%",
+   "games": 2931
+  },
+  {
+   "rank": "211",
+   "rank_start": 211,
+   "name": "Parallax 1.0.1 64-bit",
+   "rating": 3223,
+   "error": 16,
+   "score": "50.7%",
+   "games": 1055
+  },
+  {
+   "rank": "212",
+   "rank_start": 212,
+   "name": "Pounce 3.0.0 64-bit",
+   "rating": 3219,
+   "error": 11,
+   "score": "51.3%",
+   "games": 2177
+  },
+  {
+   "rank": "213",
+   "rank_start": 213,
+   "name": "Seredina 1.2c 64-bit",
+   "rating": 3213,
+   "error": 10,
+   "score": "50.3%",
+   "games": 2745
+  },
+  {
+   "rank": "214",
+   "rank_start": 214,
+   "name": "Facon 1.8 Cabo 64-bit",
+   "rating": 3212,
+   "error": 16,
+   "score": "49.7%",
+   "games": 1018
+  },
+  {
+   "rank": "215",
+   "rank_start": 215,
+   "name": "4kc 10.0 64-bit",
+   "rating": 3198,
+   "error": 17,
+   "score": "50.3%",
+   "games": 927
+  },
+  {
+   "rank": "216\u2011217",
+   "rank_start": 216,
+   "name": "BarbaBranca v6 fac1.2 64-bit",
+   "rating": 3193,
+   "error": 21,
+   "score": "54.3%",
+   "games": 544
+  },
+  {
+   "rank": "216\u2011217",
+   "rank_start": 216,
+   "name": "Jet 1.2 64-bit",
+   "rating": 3193,
+   "error": 10,
+   "score": "54.8%",
+   "games": 3097
+  },
+  {
+   "rank": "218",
+   "rank_start": 218,
+   "name": "Pingu 5.0.0 64-bit",
+   "rating": 3179,
+   "error": 14,
+   "score": "51.3%",
+   "games": 1435
+  },
+  {
+   "rank": "219",
+   "rank_start": 219,
+   "name": "Jackknife 2.0.0 64-bit",
+   "rating": 3176,
+   "error": 17,
+   "score": "55.0%",
+   "games": 941
+  },
+  {
+   "rank": "220",
+   "rank_start": 220,
+   "name": "Priessnitz 2.0 64-bit",
+   "rating": 3175,
+   "error": 10,
+   "score": "49.9%",
+   "games": 3043
+  },
+  {
+   "rank": "221",
+   "rank_start": 221,
+   "name": "Equinox 3.30 64-bit",
+   "rating": 3171,
+   "error": 9,
+   "score": "46.7%",
+   "games": 4264
+  },
+  {
+   "rank": "222\u2011223",
+   "rank_start": 222,
+   "name": "Anubis 3.06 64-bit",
+   "rating": 3170,
+   "error": 12,
+   "score": "46.4%",
+   "games": 1996
+  },
+  {
+   "rank": "222\u2011223",
+   "rank_start": 222,
+   "name": "Echekinator 1.3 64-bit",
+   "rating": 3170,
+   "error": 16,
+   "score": "51.2%",
+   "games": 1116
+  },
+  {
+   "rank": "224\u2011226",
+   "rank_start": 224,
+   "name": "Erinn 2 64-bit",
+   "rating": 3168,
+   "error": 14,
+   "score": "50.6%",
+   "games": 1327
+  },
+  {
+   "rank": "224\u2011226",
+   "rank_start": 224,
+   "name": "KnightX 5.0 64-bit",
+   "rating": 3168,
+   "error": 14,
+   "score": "51.8%",
+   "games": 1307
+  },
+  {
+   "rank": "224\u2011226",
+   "rank_start": 224,
+   "name": "NirvanaChess 2.5 64-bit",
+   "rating": 3168,
+   "error": 8,
+   "score": "46.2%",
+   "games": 5494
+  },
+  {
+   "rank": "227\u2011228",
+   "rank_start": 227,
+   "name": "Critter 1.6a 64-bit",
+   "rating": 3163,
+   "error": 8,
+   "score": "46.4%",
+   "games": 5847
+  },
+  {
+   "rank": "227\u2011228",
+   "rank_start": 227,
+   "name": "Orion 1.1 64-bit",
+   "rating": 3163,
+   "error": 12,
+   "score": "46.6%",
+   "games": 2111
+  },
+  {
+   "rank": "229",
+   "rank_start": 229,
+   "name": "Rybka 4.1 64-bit",
+   "rating": 3137,
+   "error": 8,
+   "score": "49.2%",
+   "games": 5285
+  },
+  {
+   "rank": "230",
+   "rank_start": 230,
+   "name": "Noggin 2.1 64-bit",
+   "rating": 3136,
+   "error": 14,
+   "score": "55.7%",
+   "games": 1399
+  },
+  {
+   "rank": "231",
+   "rank_start": 231,
+   "name": "Admete 1.9.0 64-bit",
+   "rating": 3135,
+   "error": 14,
+   "score": "45.7%",
+   "games": 1383
+  },
+  {
+   "rank": "232",
+   "rank_start": 232,
+   "name": "Atlas 4.35 64-bit",
+   "rating": 3134,
+   "error": 9,
+   "score": "49.2%",
+   "games": 3589
+  },
+  {
+   "rank": "233",
+   "rank_start": 233,
+   "name": "Chal 2.0.0 64-bit",
+   "rating": 3133,
+   "error": 14,
+   "score": "50.8%",
+   "games": 1298
+  },
+  {
+   "rank": "234",
+   "rank_start": 234,
+   "name": "Meltdown 1.11 64-bit",
+   "rating": 3132,
+   "error": 11,
+   "score": "48.0%",
+   "games": 2313
+  },
+  {
+   "rank": "235",
+   "rank_start": 235,
+   "name": "Invictus r382 64-bit",
+   "rating": 3130,
+   "error": 8,
+   "score": "50.4%",
+   "games": 4575
+  },
+  {
+   "rank": "236",
+   "rank_start": 236,
+   "name": "ChessBrainVB 4.00",
+   "rating": 3129,
+   "error": 10,
+   "score": "50.2%",
+   "games": 2907
+  },
+  {
+   "rank": "237",
+   "rank_start": 237,
+   "name": "Deep iCE 4.0 64-bit",
+   "rating": 3128,
+   "error": 8,
+   "score": "50.6%",
+   "games": 5209
+  },
+  {
+   "rank": "238",
+   "rank_start": 238,
+   "name": "Gecko 0.40 64-bit",
+   "rating": 3126,
+   "error": 15,
+   "score": "39.5%",
+   "games": 1760
+  },
+  {
+   "rank": "239",
+   "rank_start": 239,
+   "name": "Hannibal 1.7 64-bit",
+   "rating": 3125,
+   "error": 8,
+   "score": "50.1%",
+   "games": 5043
+  },
+  {
+   "rank": "240",
+   "rank_start": 240,
+   "name": "MagicTree 3.8 64-bit",
+   "rating": 3124,
+   "error": 15,
+   "score": "49.5%",
+   "games": 1108
+  },
+  {
+   "rank": "241",
+   "rank_start": 241,
+   "name": "Protector 1.9.0 64-bit",
+   "rating": 3118,
+   "error": 8,
+   "score": "52.4%",
+   "games": 4847
+  },
+  {
+   "rank": "242",
+   "rank_start": 242,
+   "name": "PasKnight 2.0.0 64-bit",
+   "rating": 3117,
+   "error": 17,
+   "score": "52.2%",
+   "games": 926
+  },
+  {
+   "rank": "243",
+   "rank_start": 243,
+   "name": "chess22k 1.14 64-bit",
+   "rating": 3114,
+   "error": 9,
+   "score": "50.2%",
+   "games": 3624
+  },
+  {
+   "rank": "244",
+   "rank_start": 244,
+   "name": "ECE 26.10 64-bit",
+   "rating": 3110,
+   "error": 16,
+   "score": "50.0%",
+   "games": 1057
+  },
+  {
+   "rank": "245\u2011246",
+   "rank_start": 245,
+   "name": "Fructosita 3.3.0 64-bit",
+   "rating": 3105,
+   "error": 18,
+   "score": "47.8%",
+   "games": 936
+  },
+  {
+   "rank": "245\u2011246",
+   "rank_start": 245,
+   "name": "MIDA 2.3 64-bit",
+   "rating": 3105,
+   "error": 11,
+   "score": "52.1%",
+   "games": 2654
+  },
+  {
+   "rank": "247",
+   "rank_start": 247,
+   "name": "VeryChess 0.13.0 64-bit",
+   "rating": 3101,
+   "error": 24,
+   "score": "63.2%",
+   "games": 448
+  },
+  {
+   "rank": "248",
+   "rank_start": 248,
+   "name": "Vault 0.4.1 64-bit",
+   "rating": 3097,
+   "error": 19,
+   "score": "38.3%",
+   "games": 847
+  },
+  {
+   "rank": "249",
+   "rank_start": 249,
+   "name": "Wahoo 4.0.0 64-bit",
+   "rating": 3095,
+   "error": 9,
+   "score": "48.4%",
+   "games": 3518
+  },
+  {
+   "rank": "250",
+   "rank_start": 250,
+   "name": "Inanis 1.6.0 64-bit",
+   "rating": 3091,
+   "error": 11,
+   "score": "46.4%",
+   "games": 2689
+  },
+  {
+   "rank": "251",
+   "rank_start": 251,
+   "name": "Aurora 1.28.1 64-bit",
+   "rating": 3088,
+   "error": 16,
+   "score": "51.5%",
+   "games": 1152
+  },
+  {
+   "rank": "252",
+   "rank_start": 252,
+   "name": "Bit-Genie 9 64-bit",
+   "rating": 3087,
+   "error": 9,
+   "score": "49.5%",
+   "games": 4097
+  },
+  {
+   "rank": "253",
+   "rank_start": 253,
+   "name": "SmarThink 1.98 64-bit",
+   "rating": 3073,
+   "error": 8,
+   "score": "50.0%",
+   "games": 5258
+  },
+  {
+   "rank": "254",
+   "rank_start": 254,
+   "name": "Aku 2025.7.9 64-bit",
+   "rating": 3070,
+   "error": 14,
+   "score": "48.5%",
+   "games": 1291
+  },
+  {
+   "rank": "255",
+   "rank_start": 255,
+   "name": "CuckooChess 1.13 64-bit",
+   "rating": 3068,
+   "error": 11,
+   "score": "51.9%",
+   "games": 2250
+  },
+  {
+   "rank": "256",
+   "rank_start": 256,
+   "name": "Potential 3.0.0 64-bit",
+   "rating": 3064,
+   "error": 14,
+   "score": "52.5%",
+   "games": 1445
+  },
+  {
+   "rank": "257\u2011258",
+   "rank_start": 257,
+   "name": "4ku 5.1 64-bit",
+   "rating": 3058,
+   "error": 13,
+   "score": "48.9%",
+   "games": 1641
+  },
+  {
+   "rank": "257\u2011258",
+   "rank_start": 257,
+   "name": "Pirarucu 3.3.5 64-bit",
+   "rating": 3058,
+   "error": 8,
+   "score": "47.4%",
+   "games": 4743
+  },
+  {
+   "rank": "259",
+   "rank_start": 259,
+   "name": "Radiance 5.0 64-bit",
+   "rating": 3055,
+   "error": 17,
+   "score": "51.4%",
+   "games": 1019
+  },
+  {
+   "rank": "260",
+   "rank_start": 260,
+   "name": "Maharajah 1.3.2 64-bit",
+   "rating": 3054,
+   "error": 17,
+   "score": "51.9%",
+   "games": 1020
+  },
+  {
+   "rank": "261",
+   "rank_start": 261,
+   "name": "FabChess 1.16 64-bit",
+   "rating": 3053,
+   "error": 9,
+   "score": "48.1%",
+   "games": 4349
+  },
+  {
+   "rank": "262",
+   "rank_start": 262,
+   "name": "Polaris 1.8.1 64-bit",
+   "rating": 3049,
+   "error": 9,
+   "score": "44.7%",
+   "games": 3824
+  },
+  {
+   "rank": "263",
+   "rank_start": 263,
+   "name": "Naum 4.6 64-bit",
+   "rating": 3047,
+   "error": 8,
+   "score": "48.2%",
+   "games": 4762
+  },
+  {
+   "rank": "264\u2011265",
+   "rank_start": 264,
+   "name": "Phoenix 9 64-bit",
+   "rating": 3046,
+   "error": 17,
+   "score": "51.2%",
+   "games": 1038
+  },
+  {
+   "rank": "264\u2011265",
+   "rank_start": 264,
+   "name": "tomitankChess 7.0 64-bit",
+   "rating": 3046,
+   "error": 14,
+   "score": "49.3%",
+   "games": 1299
+  },
+  {
+   "rank": "266",
+   "rank_start": 266,
+   "name": "Hakkapeliitta TCEC v2 64-bit",
+   "rating": 3044,
+   "error": 8,
+   "score": "49.9%",
+   "games": 5571
+  },
+  {
+   "rank": "267",
+   "rank_start": 267,
+   "name": "monty 1.0.0 64-bit",
+   "rating": 3043,
+   "error": 11,
+   "score": "46.5%",
+   "games": 2557
+  },
+  {
+   "rank": "268",
+   "rank_start": 268,
+   "name": "Deuterium 2019.2.37.73 64-bit",
+   "rating": 3041,
+   "error": 8,
+   "score": "48.5%",
+   "games": 4991
+  },
+  {
+   "rank": "269",
+   "rank_start": 269,
+   "name": "Dirty Catpaw 64-bit",
+   "rating": 3040,
+   "error": 13,
+   "score": "48.4%",
+   "games": 1628
+  },
+  {
+   "rank": "270\u2011271",
+   "rank_start": 270,
+   "name": "FoxChess 1.2 64-bit",
+   "rating": 3037,
+   "error": 15,
+   "score": "47.9%",
+   "games": 1141
+  },
+  {
+   "rank": "270\u2011271",
+   "rank_start": 270,
+   "name": "Topple 0.8.1 64-bit",
+   "rating": 3037,
+   "error": 9,
+   "score": "46.1%",
+   "games": 4314
+  },
+  {
+   "rank": "272",
+   "rank_start": 272,
+   "name": "Amoeba 3.4 64-bit",
+   "rating": 3035,
+   "error": 10,
+   "score": "45.8%",
+   "games": 3343
+  },
+  {
+   "rank": "273",
+   "rank_start": 273,
+   "name": "Rudim 3.0.4 64-bit",
+   "rating": 3033,
+   "error": 14,
+   "score": "62.9%",
+   "games": 1698
+  },
+  {
+   "rank": "274",
+   "rank_start": 274,
+   "name": "Cheers 1.0.0 64-bit",
+   "rating": 3032,
+   "error": 11,
+   "score": "50.4%",
+   "games": 2412
+  },
+  {
+   "rank": "275",
+   "rank_start": 275,
+   "name": "Qapla 0.4.0 64-bit",
+   "rating": 3016,
+   "error": 15,
+   "score": "49.8%",
+   "games": 1203
+  },
+  {
+   "rank": "276",
+   "rank_start": 276,
+   "name": "Hunyadi 4.0 64-bit",
+   "rating": 3015,
+   "error": 17,
+   "score": "49.9%",
+   "games": 959
+  },
+  {
+   "rank": "277",
+   "rank_start": 277,
+   "name": "Lc0 0.24.0 w591226 64-bit",
+   "rating": 3008,
+   "error": 18,
+   "score": "60.5%",
+   "games": 864
+  },
+  {
+   "rank": "278",
+   "rank_start": 278,
+   "name": "Gogobello 2.2 64-bit",
+   "rating": 2999,
+   "error": 8,
+   "score": "48.9%",
+   "games": 4878
+  },
+  {
+   "rank": "279",
+   "rank_start": 279,
+   "name": "Godel 7.0 64-bit",
+   "rating": 2996,
+   "error": 8,
+   "score": "47.2%",
+   "games": 5285
+  },
+  {
+   "rank": "280",
+   "rank_start": 280,
+   "name": "Rengar 2.1.1 64-bit",
+   "rating": 2994,
+   "error": 12,
+   "score": "49.1%",
+   "games": 2146
+  },
+  {
+   "rank": "281",
+   "rank_start": 281,
+   "name": "Francesca 0.34a 64-bit",
+   "rating": 2991,
+   "error": 15,
+   "score": "46.9%",
+   "games": 1354
+  },
+  {
+   "rank": "282",
+   "rank_start": 282,
+   "name": "Vengeance 3.0.0 64-bit",
+   "rating": 2990,
+   "error": 10,
+   "score": "48.9%",
+   "games": 3246
+  },
+  {
+   "rank": "283",
+   "rank_start": 283,
+   "name": "Revolver 2.0 64-bit",
+   "rating": 2989,
+   "error": 14,
+   "score": "47.3%",
+   "games": 1399
+  },
+  {
+   "rank": "284\u2011285",
+   "rank_start": 284,
+   "name": "PeSTO 2.210 64-bit",
+   "rating": 2987,
+   "error": 8,
+   "score": "49.5%",
+   "games": 5296
+  },
+  {
+   "rank": "284\u2011285",
+   "rank_start": 284,
+   "name": "Sentinel 2.0 64-bit",
+   "rating": 2987,
+   "error": 11,
+   "score": "51.3%",
+   "games": 2333
+  },
+  {
+   "rank": "286",
+   "rank_start": 286,
+   "name": "Chessatron 1.3.14c 64-bit",
+   "rating": 2986,
+   "error": 21,
+   "score": "50.0%",
+   "games": 667
+  },
+  {
+   "rank": "287\u2011289",
+   "rank_start": 287,
+   "name": "Pluto 1.0.1 64-bit",
+   "rating": 2978,
+   "error": 12,
+   "score": "47.9%",
+   "games": 1900
+  },
+  {
+   "rank": "287\u2011289",
+   "rank_start": 287,
+   "name": "Puffin 5.0 64-bit",
+   "rating": 2978,
+   "error": 11,
+   "score": "50.3%",
+   "games": 2404
+  },
+  {
+   "rank": "287\u2011289",
+   "rank_start": 287,
+   "name": "Seawall 20250322 64-bit",
+   "rating": 2978,
+   "error": 12,
+   "score": "49.1%",
+   "games": 2035
+  },
+  {
+   "rank": "290",
+   "rank_start": 290,
+   "name": "Crafty 25.3 64-bit",
+   "rating": 2973,
+   "error": 11,
+   "score": "49.4%",
+   "games": 2394
+  },
+  {
+   "rank": "291",
+   "rank_start": 291,
+   "name": "Ceibo 1.0 64-bit",
+   "rating": 2970,
+   "error": 11,
+   "score": "47.3%",
+   "games": 2469
+  },
+  {
+   "rank": "292",
+   "rank_start": 292,
+   "name": "Bobcat 8.0 64-bit",
+   "rating": 2966,
+   "error": 9,
+   "score": "47.2%",
+   "games": 4309
+  },
+  {
+   "rank": "293",
+   "rank_start": 293,
+   "name": "Cheese 3.3.0 64-bit",
+   "rating": 2957,
+   "error": 13,
+   "score": "49.6%",
+   "games": 1677
+  },
+  {
+   "rank": "294",
+   "rank_start": 294,
+   "name": "Dorky 5.2 64-bit",
+   "rating": 2945,
+   "error": 16,
+   "score": "51.1%",
+   "games": 1118
+  },
+  {
+   "rank": "295",
+   "rank_start": 295,
+   "name": "Spark 1.0 64-bit",
+   "rating": 2943,
+   "error": 9,
+   "score": "49.1%",
+   "games": 3731
+  },
+  {
+   "rank": "296",
+   "rank_start": 296,
+   "name": "Asymptote 0.8 64-bit",
+   "rating": 2941,
+   "error": 8,
+   "score": "48.6%",
+   "games": 4805
+  },
+  {
+   "rank": "297",
+   "rank_start": 297,
+   "name": "Spike 1.4.1 64-bit",
+   "rating": 2939,
+   "error": 14,
+   "score": "52.1%",
+   "games": 1511
+  },
+  {
+   "rank": "298",
+   "rank_start": 298,
+   "name": "Jacky Chess 25.12 64-bit",
+   "rating": 2933,
+   "error": 14,
+   "score": "52.0%",
+   "games": 1322
+  },
+  {
+   "rank": "299",
+   "rank_start": 299,
+   "name": "DiscoCheck 5.2.1 64-bit",
+   "rating": 2930,
+   "error": 9,
+   "score": "47.5%",
+   "games": 4259
+  },
+  {
+   "rank": "300",
+   "rank_start": 300,
+   "name": "EXchess 7.97b 64-bit",
+   "rating": 2927,
+   "error": 10,
+   "score": "48.6%",
+   "games": 2918
+  },
+  {
+   "rank": "301",
+   "rank_start": 301,
+   "name": "The Baron 3.45 64-bit",
+   "rating": 2925,
+   "error": 10,
+   "score": "48.8%",
+   "games": 2880
+  },
+  {
+   "rank": "302",
+   "rank_start": 302,
+   "name": "Nu-chess 2021.10.15 64-bit",
+   "rating": 2924,
+   "error": 21,
+   "score": "55.5%",
+   "games": 608
+  },
+  {
+   "rank": "303",
+   "rank_start": 303,
+   "name": "Shallow Guess 1.1.0 64-bit",
+   "rating": 2922,
+   "error": 15,
+   "score": "52.1%",
+   "games": 1327
+  },
+  {
+   "rank": "304",
+   "rank_start": 304,
+   "name": "Zurichess Neuchatel 64-bit",
+   "rating": 2921,
+   "error": 9,
+   "score": "48.8%",
+   "games": 3998
+  },
+  {
+   "rank": "305",
+   "rank_start": 305,
+   "name": "Quazar 0.4 64-bit",
+   "rating": 2916,
+   "error": 9,
+   "score": "48.6%",
+   "games": 4174
+  },
+  {
+   "rank": "306",
+   "rank_start": 306,
+   "name": "OliThink 5.11.9 64-bit",
+   "rating": 2905,
+   "error": 13,
+   "score": "50.7%",
+   "games": 1668
+  },
+  {
+   "rank": "307\u2011308",
+   "rank_start": 307,
+   "name": "Daydreamer 2.0.0-pre2 64-bit",
+   "rating": 2899,
+   "error": 9,
+   "score": "48.7%",
+   "games": 4316
+  },
+  {
+   "rank": "307\u2011308",
+   "rank_start": 307,
+   "name": "Murka 3 64-bit",
+   "rating": 2899,
+   "error": 9,
+   "score": "50.1%",
+   "games": 4218
+  },
+  {
+   "rank": "309",
+   "rank_start": 309,
+   "name": "GreKo 2026.11 64-bit",
+   "rating": 2898,
+   "error": 17,
+   "score": "49.8%",
+   "games": 962
+  },
+  {
+   "rank": "310",
+   "rank_start": 310,
+   "name": "Ratsu 2.1.0 64-bit",
+   "rating": 2892,
+   "error": 16,
+   "score": "52.6%",
+   "games": 1201
+  },
+  {
+   "rank": "311",
+   "rank_start": 311,
+   "name": "Thinker 5.4d Inert 64-bit",
+   "rating": 2891,
+   "error": 10,
+   "score": "51.0%",
+   "games": 2928
+  },
+  {
+   "rank": "312",
+   "rank_start": 312,
+   "name": "Cepimetheus 18.0.0 64-bit",
+   "rating": 2888,
+   "error": 18,
+   "score": "47.4%",
+   "games": 868
+  },
+  {
+   "rank": "313",
+   "rank_start": 313,
+   "name": "Deep Junior Yokohama 64-bit",
+   "rating": 2886,
+   "error": 9,
+   "score": "48.6%",
+   "games": 3783
+  },
+  {
+   "rank": "314\u2011315",
+   "rank_start": 314,
+   "name": "DisasterArea 1.65 64-bit",
+   "rating": 2881,
+   "error": 9,
+   "score": "49.4%",
+   "games": 3760
+  },
+  {
+   "rank": "314\u2011315",
+   "rank_start": 314,
+   "name": "Euwe 2.1.0 64-bit",
+   "rating": 2881,
+   "error": 12,
+   "score": "49.3%",
+   "games": 2177
+  },
+  {
+   "rank": "316\u2011317",
+   "rank_start": 316,
+   "name": "MinkoChess 1.3 64-bit",
+   "rating": 2875,
+   "error": 10,
+   "score": "50.4%",
+   "games": 3482
+  },
+  {
+   "rank": "316\u2011317",
+   "rank_start": 316,
+   "name": "Nemo 1.0.1 64-bit",
+   "rating": 2875,
+   "error": 9,
+   "score": "50.9%",
+   "games": 4138
+  },
+  {
+   "rank": "318\u2011319",
+   "rank_start": 318,
+   "name": "Gaviota 1.0 64-bit",
+   "rating": 2870,
+   "error": 9,
+   "score": "49.4%",
+   "games": 3795
+  },
+  {
+   "rank": "318\u2011319",
+   "rank_start": 318,
+   "name": "Zappa Mexico II 64-bit",
+   "rating": 2870,
+   "error": 9,
+   "score": "50.5%",
+   "games": 3744
+  },
+  {
+   "rank": "320",
+   "rank_start": 320,
+   "name": "byte-knight 4.0.0 64-bit",
+   "rating": 2862,
+   "error": 15,
+   "score": "54.1%",
+   "games": 1280
+  },
+  {
+   "rank": "321",
+   "rank_start": 321,
+   "name": "Twisted Logic 20100815 64-bit",
+   "rating": 2857,
+   "error": 11,
+   "score": "50.2%",
+   "games": 2391
+  },
+  {
+   "rank": "322",
+   "rank_start": 322,
+   "name": "Onno 1.2.70 64-bit",
+   "rating": 2846,
+   "error": 12,
+   "score": "49.6%",
+   "games": 2046
+  },
+  {
+   "rank": "323",
+   "rank_start": 323,
+   "name": "Nawito 26.09 64-bit",
+   "rating": 2840,
+   "error": 16,
+   "score": "49.3%",
+   "games": 1119
+  },
+  {
+   "rank": "324",
+   "rank_start": 324,
+   "name": "Dumb 2.3 64-bit",
+   "rating": 2833,
+   "error": 14,
+   "score": "49.0%",
+   "games": 1617
+  },
+  {
+   "rank": "325",
+   "rank_start": 325,
+   "name": "GNU Chess 5.60 64-bit",
+   "rating": 2832,
+   "error": 14,
+   "score": "49.3%",
+   "games": 1407
+  },
+  {
+   "rank": "326",
+   "rank_start": 326,
+   "name": "Clovis III 64-bit",
+   "rating": 2827,
+   "error": 10,
+   "score": "51.3%",
+   "games": 3026
+  },
+  {
+   "rank": "327",
+   "rank_start": 327,
+   "name": "Shallow 5 64-bit",
+   "rating": 2825,
+   "error": 10,
+   "score": "49.6%",
+   "games": 3093
+  },
+  {
+   "rank": "328",
+   "rank_start": 328,
+   "name": "Tornado 8.0 64-bit",
+   "rating": 2823,
+   "error": 10,
+   "score": "48.6%",
+   "games": 3414
+  },
+  {
+   "rank": "329",
+   "rank_start": 329,
+   "name": "Glaurung 2.2 64-bit",
+   "rating": 2818,
+   "error": 14,
+   "score": "50.9%",
+   "games": 1542
+  },
+  {
+   "rank": "330",
+   "rank_start": 330,
+   "name": "Devel 3.8.4",
+   "rating": 2816,
+   "error": 11,
+   "score": "49.5%",
+   "games": 2337
+  },
+  {
+   "rank": "331",
+   "rank_start": 331,
+   "name": "Cadence 0.6.0 64-bit",
+   "rating": 2815,
+   "error": 17,
+   "score": "52.0%",
+   "games": 991
+  },
+  {
+   "rank": "332",
+   "rank_start": 332,
+   "name": "Aconcagua 5.2.0 64-bit",
+   "rating": 2814,
+   "error": 15,
+   "score": "47.8%",
+   "games": 1162
+  },
+  {
+   "rank": "333\u2011334",
+   "rank_start": 333,
+   "name": "Lux 5.0 64-bit",
+   "rating": 2811,
+   "error": 15,
+   "score": "48.2%",
+   "games": 1300
+  },
+  {
+   "rank": "333\u2011334",
+   "rank_start": 333,
+   "name": "RuyDos 1.1.10 64-bit",
+   "rating": 2811,
+   "error": 13,
+   "score": "48.2%",
+   "games": 1841
+  },
+  {
+   "rank": "335",
+   "rank_start": 335,
+   "name": "Rhetoric 1.4.3 64-bit",
+   "rating": 2807,
+   "error": 10,
+   "score": "48.6%",
+   "games": 3397
+  },
+  {
+   "rank": "336",
+   "rank_start": 336,
+   "name": "Delocto 0.61n 64-bit",
+   "rating": 2806,
+   "error": 9,
+   "score": "54.6%",
+   "games": 3980
+  },
+  {
+   "rank": "337",
+   "rank_start": 337,
+   "name": "Octochess r5506 64-bit",
+   "rating": 2803,
+   "error": 10,
+   "score": "48.1%",
+   "games": 3156
+  },
+  {
+   "rank": "338",
+   "rank_start": 338,
+   "name": "MadChess 3.3 64-bit",
+   "rating": 2791,
+   "error": 15,
+   "score": "48.6%",
+   "games": 1361
+  },
+  {
+   "rank": "339",
+   "rank_start": 339,
+   "name": "Naraku 1.4",
+   "rating": 2787,
+   "error": 11,
+   "score": "51.7%",
+   "games": 2561
+  },
+  {
+   "rank": "340\u2011342",
+   "rank_start": 340,
+   "name": "Javelin 3.0.0 64-bit",
+   "rating": 2774,
+   "error": 14,
+   "score": "46.7%",
+   "games": 1549
+  },
+  {
+   "rank": "340\u2011342",
+   "rank_start": 340,
+   "name": "Mess 0.3.0 64-bit",
+   "rating": 2774,
+   "error": 11,
+   "score": "53.3%",
+   "games": 2392
+  },
+  {
+   "rank": "340\u2011342",
+   "rank_start": 340,
+   "name": "Tofiks 1.6.0 64-bit",
+   "rating": 2774,
+   "error": 16,
+   "score": "49.2%",
+   "games": 1133
+  },
+  {
+   "rank": "343",
+   "rank_start": 343,
+   "name": "Jonny 4.00",
+   "rating": 2765,
+   "error": 10,
+   "score": "49.2%",
+   "games": 3143
+  },
+  {
+   "rank": "344",
+   "rank_start": 344,
+   "name": "BugChess2 1.9 64-bit",
+   "rating": 2764,
+   "error": 11,
+   "score": "51.3%",
+   "games": 2514
+  },
+  {
+   "rank": "345",
+   "rank_start": 345,
+   "name": "Pawny 1.2 64-bit",
+   "rating": 2760,
+   "error": 10,
+   "score": "49.9%",
+   "games": 2989
+  },
+  {
+   "rank": "346",
+   "rank_start": 346,
+   "name": "Prophet 5.2 64-bit",
+   "rating": 2759,
+   "error": 17,
+   "score": "50.4%",
+   "games": 1045
+  },
+  {
+   "rank": "347",
+   "rank_start": 347,
+   "name": "Aramis 1.4.0 64-bit",
+   "rating": 2758,
+   "error": 13,
+   "score": "52.9%",
+   "games": 1783
+  },
+  {
+   "rank": "348",
+   "rank_start": 348,
+   "name": "Frenzee 3.5.19 64-bit",
+   "rating": 2757,
+   "error": 11,
+   "score": "49.8%",
+   "games": 2694
+  },
+  {
+   "rank": "349",
+   "rank_start": 349,
+   "name": "Juggernaut 2.00 64-bit",
+   "rating": 2756,
+   "error": 17,
+   "score": "49.3%",
+   "games": 1055
+  },
+  {
+   "rank": "350\u2011351",
+   "rank_start": 350,
+   "name": "Arminius 2018-12-23 64-bit",
+   "rating": 2754,
+   "error": 10,
+   "score": "50.6%",
+   "games": 3251
+  },
+  {
+   "rank": "350\u2011351",
+   "rank_start": 350,
+   "name": "Trinket 3.5.0 64-bit",
+   "rating": 2754,
+   "error": 13,
+   "score": "52.8%",
+   "games": 1766
+  },
+  {
+   "rank": "352",
+   "rank_start": 352,
+   "name": "Bison 9.11 64-bit",
+   "rating": 2751,
+   "error": 10,
+   "score": "51.0%",
+   "games": 2931
+  },
+  {
+   "rank": "353",
+   "rank_start": 353,
+   "name": "K2 0.99",
+   "rating": 2750,
+   "error": 10,
+   "score": "50.4%",
+   "games": 3387
+  },
+  {
+   "rank": "354\u2011355",
+   "rank_start": 354,
+   "name": "Apotheosis 4.0.1 64-bit",
+   "rating": 2746,
+   "error": 11,
+   "score": "54.1%",
+   "games": 2663
+  },
+  {
+   "rank": "354\u2011355",
+   "rank_start": 354,
+   "name": "Fridolin 4.00 64-bit",
+   "rating": 2746,
+   "error": 11,
+   "score": "50.0%",
+   "games": 2727
+  },
+  {
+   "rank": "356",
+   "rank_start": 356,
+   "name": "Bright 0.4a",
+   "rating": 2745,
+   "error": 15,
+   "score": "49.7%",
+   "games": 1369
+  },
+  {
+   "rank": "357\u2011358",
+   "rank_start": 357,
+   "name": "Chronos 1.9.9 64-bit",
+   "rating": 2743,
+   "error": 11,
+   "score": "51.0%",
+   "games": 2739
+  },
+  {
+   "rank": "357\u2011358",
+   "rank_start": 357,
+   "name": "Shield 2.1 64-bit",
+   "rating": 2743,
+   "error": 10,
+   "score": "50.2%",
+   "games": 3292
+  },
+  {
+   "rank": "359",
+   "rank_start": 359,
+   "name": "Boychesser 1.0 64-bit",
+   "rating": 2736,
+   "error": 12,
+   "score": "49.8%",
+   "games": 2229
+  },
+  {
+   "rank": "360",
+   "rank_start": 360,
+   "name": "Fatalii 0.10.0 64-bit",
+   "rating": 2734,
+   "error": 16,
+   "score": "47.8%",
+   "games": 1112
+  },
+  {
+   "rank": "361",
+   "rank_start": 361,
+   "name": "Coiled 1.2 64-bit",
+   "rating": 2730,
+   "error": 12,
+   "score": "50.5%",
+   "games": 2189
+  },
+  {
+   "rank": "362",
+   "rank_start": 362,
+   "name": "Scoria 4.4.7 64-bit",
+   "rating": 2721,
+   "error": 16,
+   "score": "52.1%",
+   "games": 1104
+  },
+  {
+   "rank": "363",
+   "rank_start": 363,
+   "name": "Eubos 4.4 64-bit",
+   "rating": 2714,
+   "error": 15,
+   "score": "50.3%",
+   "games": 1254
+  },
+  {
+   "rank": "364",
+   "rank_start": 364,
+   "name": "CT800 1.46 64-bit",
+   "rating": 2707,
+   "error": 13,
+   "score": "49.8%",
+   "games": 1846
+  },
+  {
+   "rank": "365",
+   "rank_start": 365,
+   "name": "Chess Tiger 2007.1",
+   "rating": 2704,
+   "error": 14,
+   "score": "47.9%",
+   "games": 1511
+  },
+  {
+   "rank": "366",
+   "rank_start": 366,
+   "name": "Donna 4.1 64-bit",
+   "rating": 2703,
+   "error": 11,
+   "score": "49.8%",
+   "games": 2661
+  },
+  {
+   "rank": "367",
+   "rank_start": 367,
+   "name": "Amira 1.82 64-bit",
+   "rating": 2698,
+   "error": 15,
+   "score": "49.6%",
+   "games": 1337
+  },
+  {
+   "rank": "368",
+   "rank_start": 368,
+   "name": "RedQueen 1.1.4 64-bit",
+   "rating": 2693,
+   "error": 14,
+   "score": "48.2%",
+   "games": 1610
+  },
+  {
+   "rank": "369",
+   "rank_start": 369,
+   "name": "Lishex 1.1.1 64-bit",
+   "rating": 2687,
+   "error": 12,
+   "score": "47.5%",
+   "games": 2100
+  },
+  {
+   "rank": "370",
+   "rank_start": 370,
+   "name": "Delfi 5.4",
+   "rating": 2686,
+   "error": 10,
+   "score": "49.0%",
+   "games": 3112
+  },
+  {
+   "rank": "371",
+   "rank_start": 371,
+   "name": "Buster 7.0.2 64-bit",
+   "rating": 2684,
+   "error": 18,
+   "score": "49.1%",
+   "games": 915
+  },
+  {
+   "rank": "372",
+   "rank_start": 372,
+   "name": "Supernova 2.4 64-bit",
+   "rating": 2679,
+   "error": 10,
+   "score": "47.0%",
+   "games": 3586
+  },
+  {
+   "rank": "373",
+   "rank_start": 373,
+   "name": "Annie 1.2 64-bit",
+   "rating": 2671,
+   "error": 14,
+   "score": "48.4%",
+   "games": 1525
+  },
+  {
+   "rank": "374",
+   "rank_start": 374,
+   "name": "Reyna 1.0 64-bit",
+   "rating": 2666,
+   "error": 14,
+   "score": "47.7%",
+   "games": 1570
+  },
+  {
+   "rank": "375",
+   "rank_start": 375,
+   "name": "Blunder 8.5.5 64-bit",
+   "rating": 2662,
+   "error": 11,
+   "score": "48.0%",
+   "games": 2605
+  },
+  {
+   "rank": "376",
+   "rank_start": 376,
+   "name": "Djinn 1.021 64-bit",
+   "rating": 2659,
+   "error": 10,
+   "score": "44.5%",
+   "games": 2922
+  },
+  {
+   "rank": "377",
+   "rank_start": 377,
+   "name": "Gandalf 7 64-bit",
+   "rating": 2658,
+   "error": 10,
+   "score": "47.5%",
+   "games": 3467
+  },
+  {
+   "rank": "378\u2011379",
+   "rank_start": 378,
+   "name": "Drosophila 1.6 64-bit",
+   "rating": 2652,
+   "error": 9,
+   "score": "47.9%",
+   "games": 3893
+  },
+  {
+   "rank": "378\u2011379",
+   "rank_start": 378,
+   "name": "Euphron NEO 0.47 64-bit",
+   "rating": 2652,
+   "error": 17,
+   "score": "49.5%",
+   "games": 1031
+  },
+  {
+   "rank": "380\u2011381",
+   "rank_start": 380,
+   "name": "Keele 1.0 64-bit",
+   "rating": 2646,
+   "error": 11,
+   "score": "46.5%",
+   "games": 2900
+  },
+  {
+   "rank": "380\u2011381",
+   "rank_start": 380,
+   "name": "Phalanx XXV",
+   "rating": 2646,
+   "error": 11,
+   "score": "45.9%",
+   "games": 2681
+  },
+  {
+   "rank": "382",
+   "rank_start": 382,
+   "name": "Alaric 707",
+   "rating": 2643,
+   "error": 11,
+   "score": "46.9%",
+   "games": 2974
+  },
+  {
+   "rank": "383",
+   "rank_start": 383,
+   "name": "Cyrano 0.6b17 64-bit",
+   "rating": 2641,
+   "error": 12,
+   "score": "46.8%",
+   "games": 2325
+  },
+  {
+   "rank": "384",
+   "rank_start": 384,
+   "name": "Rodin 8.0",
+   "rating": 2639,
+   "error": 12,
+   "score": "46.4%",
+   "games": 2297
+  },
+  {
+   "rank": "385",
+   "rank_start": 385,
+   "name": "Nebula 2.0 64-bit",
+   "rating": 2633,
+   "error": 11,
+   "score": "46.7%",
+   "games": 2420
+  },
+  {
+   "rank": "386",
+   "rank_start": 386,
+   "name": "Ruffian 2.1.0",
+   "rating": 2627,
+   "error": 12,
+   "score": "51.3%",
+   "games": 2439
+  },
+  {
+   "rank": "387",
+   "rank_start": 387,
+   "name": "GarboChess 2.20 64-bit",
+   "rating": 2624,
+   "error": 12,
+   "score": "51.8%",
+   "games": 2156
+  },
+  {
+   "rank": "388",
+   "rank_start": 388,
+   "name": "Barbarossa 0.8.0 64-bit",
+   "rating": 2621,
+   "error": 17,
+   "score": "50.2%",
+   "games": 1054
+  },
+  {
+   "rank": "389",
+   "rank_start": 389,
+   "name": "Jellyfish 1.1 64-bit",
+   "rating": 2618,
+   "error": 12,
+   "score": "50.6%",
+   "games": 2317
+  },
+  {
+   "rank": "390",
+   "rank_start": 390,
+   "name": "Glass 2.0 64-bit",
+   "rating": 2617,
+   "error": 12,
+   "score": "50.0%",
+   "games": 2342
+  },
+  {
+   "rank": "391",
+   "rank_start": 391,
+   "name": "Rotor 0.7a",
+   "rating": 2609,
+   "error": 16,
+   "score": "49.2%",
+   "games": 1237
+  },
+  {
+   "rank": "392",
+   "rank_start": 392,
+   "name": "ClassicAra 0.9.5.post0 64-bit",
+   "rating": 2607,
+   "error": 17,
+   "score": "53.2%",
+   "games": 1007
+  },
+  {
+   "rank": "393",
+   "rank_start": 393,
+   "name": "Zarkov 6.55",
+   "rating": 2606,
+   "error": 14,
+   "score": "47.4%",
+   "games": 1589
+  },
+  {
+   "rank": "394\u2011395",
+   "rank_start": 394,
+   "name": "Sjakk 2.2 64-bit",
+   "rating": 2603,
+   "error": 12,
+   "score": "45.6%",
+   "games": 2136
+  },
+  {
+   "rank": "394\u2011395",
+   "rank_start": 394,
+   "name": "WildCat 8",
+   "rating": 2603,
+   "error": 12,
+   "score": "47.8%",
+   "games": 2067
+  },
+  {
+   "rank": "396",
+   "rank_start": 396,
+   "name": "WyldChess 1.51 64-bit",
+   "rating": 2602,
+   "error": 12,
+   "score": "46.5%",
+   "games": 2403
+  },
+  {
+   "rank": "397",
+   "rank_start": 397,
+   "name": "E.T. Chess 13.01.08",
+   "rating": 2601,
+   "error": 13,
+   "score": "46.7%",
+   "games": 2047
+  },
+  {
+   "rank": "398",
+   "rank_start": 398,
+   "name": "Alfil 13.1 64-bit",
+   "rating": 2600,
+   "error": 16,
+   "score": "47.2%",
+   "games": 1281
+  },
+  {
+   "rank": "399",
+   "rank_start": 399,
+   "name": "Blocky 2.0.0 64-bit",
+   "rating": 2599,
+   "error": 13,
+   "score": "49.8%",
+   "games": 1692
+  },
+  {
+   "rank": "400",
+   "rank_start": 400,
+   "name": "NoraGrace 2.0 64-bit",
+   "rating": 2596,
+   "error": 13,
+   "score": "50.6%",
+   "games": 1921
+  },
+  {
+   "rank": "401\u2011402",
+   "rank_start": 401,
+   "name": "Betsabe II 2023 64-bit",
+   "rating": 2593,
+   "error": 16,
+   "score": "50.1%",
+   "games": 1240
+  },
+  {
+   "rank": "401\u2011402",
+   "rank_start": 401,
+   "name": "Philou 3.7.1 64-bit",
+   "rating": 2593,
+   "error": 15,
+   "score": "48.2%",
+   "games": 1312
+  },
+  {
+   "rank": "403",
+   "rank_start": 403,
+   "name": "Sloppy 0.2.2 64-bit",
+   "rating": 2588,
+   "error": 13,
+   "score": "48.6%",
+   "games": 1833
+  },
+  {
+   "rank": "404",
+   "rank_start": 404,
+   "name": "Floyd 0.9 64-bit",
+   "rating": 2583,
+   "error": 12,
+   "score": "50.5%",
+   "games": 2145
+  },
+  {
+   "rank": "405",
+   "rank_start": 405,
+   "name": "CeeChess 2.2 64-bit",
+   "rating": 2582,
+   "error": 15,
+   "score": "50.0%",
+   "games": 1246
+  },
+  {
+   "rank": "406\u2011407",
+   "rank_start": 406,
+   "name": "Maverick 1.5 64-bit",
+   "rating": 2581,
+   "error": 12,
+   "score": "49.5%",
+   "games": 2190
+  },
+  {
+   "rank": "406\u2011407",
+   "rank_start": 406,
+   "name": "ZeroG 1.0.0 64-bit",
+   "rating": 2581,
+   "error": 16,
+   "score": "46.1%",
+   "games": 1111
+  },
+  {
+   "rank": "408\u2011410",
+   "rank_start": 408,
+   "name": "Brutus 8.05 64-bit",
+   "rating": 2580,
+   "error": 13,
+   "score": "51.7%",
+   "games": 1792
+  },
+  {
+   "rank": "408\u2011410",
+   "rank_start": 408,
+   "name": "N2 0.4 64-bit",
+   "rating": 2580,
+   "error": 12,
+   "score": "49.4%",
+   "games": 2055
+  },
+  {
+   "rank": "408\u2011410",
+   "rank_start": 408,
+   "name": "Zeno 3.0 64-bit",
+   "rating": 2580,
+   "error": 18,
+   "score": "51.4%",
+   "games": 886
+  },
+  {
+   "rank": "411",
+   "rank_start": 411,
+   "name": "Amyan 1.72",
+   "rating": 2576,
+   "error": 12,
+   "score": "49.0%",
+   "games": 2300
+  },
+  {
+   "rank": "412",
+   "rank_start": 412,
+   "name": "Liora 11.0 F 64-bit",
+   "rating": 2569,
+   "error": 18,
+   "score": "52.4%",
+   "games": 960
+  },
+  {
+   "rank": "413\u2011414",
+   "rank_start": 413,
+   "name": "Aristarch 4.50",
+   "rating": 2568,
+   "error": 14,
+   "score": "51.4%",
+   "games": 1789
+  },
+  {
+   "rank": "413\u2011414",
+   "rank_start": 413,
+   "name": "Movei 00.8.438 (10 10 10)",
+   "rating": 2568,
+   "error": 29,
+   "score": "44.8%",
+   "games": 335
+  },
+  {
+   "rank": "415",
+   "rank_start": 415,
+   "name": "Pharaon 3.5.1",
+   "rating": 2567,
+   "error": 12,
+   "score": "48.9%",
+   "games": 2085
+  },
+  {
+   "rank": "416",
+   "rank_start": 416,
+   "name": "Luna 2.0.0 64-bit",
+   "rating": 2563,
+   "error": 14,
+   "score": "48.6%",
+   "games": 1551
+  },
+  {
+   "rank": "417",
+   "rank_start": 417,
+   "name": "Hamsters 0.7.1",
+   "rating": 2560,
+   "error": 13,
+   "score": "49.2%",
+   "games": 1898
+  },
+  {
+   "rank": "418",
+   "rank_start": 418,
+   "name": "Tantabus 2.0.0 64-bit",
+   "rating": 2553,
+   "error": 13,
+   "score": "48.7%",
+   "games": 2078
+  },
+  {
+   "rank": "419",
+   "rank_start": 419,
+   "name": "Raven 1.30 64-bit",
+   "rating": 2552,
+   "error": 13,
+   "score": "48.2%",
+   "games": 1811
+  },
+  {
+   "rank": "420",
+   "rank_start": 420,
+   "name": "Muse 0.953 64-bit",
+   "rating": 2548,
+   "error": 14,
+   "score": "48.0%",
+   "games": 1687
+  },
+  {
+   "rank": "421",
+   "rank_start": 421,
+   "name": "Pupsi2 0.09",
+   "rating": 2547,
+   "error": 29,
+   "score": "46.5%",
+   "games": 345
+  },
+  {
+   "rank": "422\u2011423",
+   "rank_start": 422,
+   "name": "SOS 5.1",
+   "rating": 2544,
+   "error": 14,
+   "score": "47.9%",
+   "games": 1746
+  },
+  {
+   "rank": "422\u2011423",
+   "rank_start": 422,
+   "name": "Wasabi 1.5.0 64-bit",
+   "rating": 2544,
+   "error": 13,
+   "score": "52.2%",
+   "games": 1798
+  },
+  {
+   "rank": "424",
+   "rank_start": 424,
+   "name": "Hedgehog 2.407 64-bit",
+   "rating": 2541,
+   "error": 16,
+   "score": "53.2%",
+   "games": 1277
+  },
+  {
+   "rank": "425\u2011426",
+   "rank_start": 425,
+   "name": "Ufim 8.02",
+   "rating": 2537,
+   "error": 14,
+   "score": "50.3%",
+   "games": 1569
+  },
+  {
+   "rank": "425\u2011426",
+   "rank_start": 425,
+   "name": "paulchen332 0.1.1 64-bit",
+   "rating": 2537,
+   "error": 13,
+   "score": "48.9%",
+   "games": 1966
+  },
+  {
+   "rank": "427",
+   "rank_start": 427,
+   "name": "Pseudo 0.7c",
+   "rating": 2531,
+   "error": 15,
+   "score": "46.5%",
+   "games": 1354
+  },
+  {
+   "rank": "428",
+   "rank_start": 428,
+   "name": "nanoSzachy 4.1 64-bit",
+   "rating": 2527,
+   "error": 15,
+   "score": "47.5%",
+   "games": 1556
+  },
+  {
+   "rank": "429",
+   "rank_start": 429,
+   "name": "Petir 4.999999",
+   "rating": 2526,
+   "error": 18,
+   "score": "50.9%",
+   "games": 1010
+  },
+  {
+   "rank": "430",
+   "rank_start": 430,
+   "name": "Galjoen 0.40 64-bit",
+   "rating": 2525,
+   "error": 20,
+   "score": "49.1%",
+   "games": 794
+  },
+  {
+   "rank": "431\u2011432",
+   "rank_start": 431,
+   "name": "Capivara LK 0.09b02g 64-bit",
+   "rating": 2524,
+   "error": 15,
+   "score": "46.8%",
+   "games": 1315
+  },
+  {
+   "rank": "431\u2011432",
+   "rank_start": 431,
+   "name": "JikChess 0.02 64-bit",
+   "rating": 2524,
+   "error": 15,
+   "score": "50.9%",
+   "games": 1458
+  },
+  {
+   "rank": "433",
+   "rank_start": 433,
+   "name": "Hermann 2.8 64-bit",
+   "rating": 2520,
+   "error": 15,
+   "score": "49.4%",
+   "games": 1423
+  },
+  {
+   "rank": "434",
+   "rank_start": 434,
+   "name": "Axolotl 1.9 64-bit",
+   "rating": 2518,
+   "error": 14,
+   "score": "54.1%",
+   "games": 1690
+  },
+  {
+   "rank": "435",
+   "rank_start": 435,
+   "name": "Jumbo 0.7.0 64-bit",
+   "rating": 2516,
+   "error": 12,
+   "score": "51.2%",
+   "games": 2137
+  },
+  {
+   "rank": "436",
+   "rank_start": 436,
+   "name": "Homura 64-bit",
+   "rating": 2511,
+   "error": 15,
+   "score": "51.4%",
+   "games": 1324
+  },
+  {
+   "rank": "437\u2011438",
+   "rank_start": 437,
+   "name": "AnMon 5.75",
+   "rating": 2508,
+   "error": 13,
+   "score": "49.8%",
+   "games": 2036
+  },
+  {
+   "rank": "437\u2011438",
+   "rank_start": 437,
+   "name": "Little Wing 0.8.0 64-bit",
+   "rating": 2508,
+   "error": 17,
+   "score": "49.6%",
+   "games": 1000
+  },
+  {
+   "rank": "439\u2011440",
+   "rank_start": 439,
+   "name": "FrankWalter 2.4.0 64-bit",
+   "rating": 2505,
+   "error": 13,
+   "score": "48.4%",
+   "games": 1773
+  },
+  {
+   "rank": "439\u2011440",
+   "rank_start": 439,
+   "name": "Magnum 4.0 64-bit",
+   "rating": 2505,
+   "error": 14,
+   "score": "49.7%",
+   "games": 1642
+  },
+  {
+   "rank": "441",
+   "rank_start": 441,
+   "name": "Rebel Century",
+   "rating": 2503,
+   "error": 16,
+   "score": "50.0%",
+   "games": 1285
+  },
+  {
+   "rank": "442",
+   "rank_start": 442,
+   "name": "Green Light Chess 3.01.2.2",
+   "rating": 2501,
+   "error": 13,
+   "score": "52.7%",
+   "games": 1906
+  },
+  {
+   "rank": "443",
+   "rank_start": 443,
+   "name": "Dimitri 5.2.3",
+   "rating": 2495,
+   "error": 12,
+   "score": "45.7%",
+   "games": 2171
+  },
+  {
+   "rank": "444",
+   "rank_start": 444,
+   "name": "Detroid 1.0.1 64-bit",
+   "rating": 2494,
+   "error": 14,
+   "score": "50.1%",
+   "games": 1500
+  },
+  {
+   "rank": "445",
+   "rank_start": 445,
+   "name": "Pepito 1.59.2 64-bit",
+   "rating": 2490,
+   "error": 13,
+   "score": "49.6%",
+   "games": 1992
+  },
+  {
+   "rank": "446",
+   "rank_start": 446,
+   "name": "Fornax 4.0 64-bit",
+   "rating": 2477,
+   "error": 12,
+   "score": "50.1%",
+   "games": 2078
+  },
+  {
+   "rank": "447",
+   "rank_start": 447,
+   "name": "FoxSEE 8.2 64-bit",
+   "rating": 2471,
+   "error": 13,
+   "score": "47.3%",
+   "games": 1859
+  },
+  {
+   "rank": "448",
+   "rank_start": 448,
+   "name": "AnkaX 1.0.2 64-bit",
+   "rating": 2467,
+   "error": 18,
+   "score": "47.9%",
+   "games": 993
+  },
+  {
+   "rank": "449",
+   "rank_start": 449,
+   "name": "NoC 4.20 64-bit",
+   "rating": 2465,
+   "error": 11,
+   "score": "56.1%",
+   "games": 3482
+  },
+  {
+   "rank": "450",
+   "rank_start": 450,
+   "name": "Trace 1.36",
+   "rating": 2464,
+   "error": 16,
+   "score": "50.8%",
+   "games": 1219
+  },
+  {
+   "rank": "451",
+   "rank_start": 451,
+   "name": "Ares 2.5 64-bit",
+   "rating": 2462,
+   "error": 14,
+   "score": "46.8%",
+   "games": 1587
+  },
+  {
+   "rank": "452\u2011453",
+   "rank_start": 452,
+   "name": "Tao 5.6",
+   "rating": 2456,
+   "error": 12,
+   "score": "50.0%",
+   "games": 2367
+  },
+  {
+   "rank": "452\u2011453",
+   "rank_start": 452,
+   "name": "Yace 0.99.87",
+   "rating": 2456,
+   "error": 13,
+   "score": "49.5%",
+   "games": 2059
+  },
+  {
+   "rank": "454\u2011455",
+   "rank_start": 454,
+   "name": "CyberPagno 3.0 64-bit",
+   "rating": 2455,
+   "error": 12,
+   "score": "50.0%",
+   "games": 2351
+  },
+  {
+   "rank": "454\u2011455",
+   "rank_start": 454,
+   "name": "Kiwi 0.6d 64-bit",
+   "rating": 2455,
+   "error": 13,
+   "score": "50.3%",
+   "games": 2064
+  },
+  {
+   "rank": "456",
+   "rank_start": 456,
+   "name": "Eggnog 6 64-bit",
+   "rating": 2447,
+   "error": 16,
+   "score": "53.6%",
+   "games": 1251
+  },
+  {
+   "rank": "457",
+   "rank_start": 457,
+   "name": "Xpdnt 091007",
+   "rating": 2444,
+   "error": 14,
+   "score": "50.2%",
+   "games": 1633
+  },
+  {
+   "rank": "458\u2011459",
+   "rank_start": 458,
+   "name": "Cerebro 3.03d",
+   "rating": 2443,
+   "error": 14,
+   "score": "48.8%",
+   "games": 1663
+  },
+  {
+   "rank": "458\u2011459",
+   "rank_start": 458,
+   "name": "Giraffe 20150908 64-bit",
+   "rating": 2443,
+   "error": 18,
+   "score": "53.4%",
+   "games": 991
+  },
+  {
+   "rank": "460",
+   "rank_start": 460,
+   "name": "Cosette 5.1 64-bit",
+   "rating": 2441,
+   "error": 12,
+   "score": "49.1%",
+   "games": 2361
+  },
+  {
+   "rank": "461",
+   "rank_start": 461,
+   "name": "BBChess 1.3b 64-bit",
+   "rating": 2440,
+   "error": 13,
+   "score": "49.6%",
+   "games": 2047
+  },
+  {
+   "rank": "462",
+   "rank_start": 462,
+   "name": "MinimalChess 0.6 64-bit",
+   "rating": 2438,
+   "error": 13,
+   "score": "49.8%",
+   "games": 1989
+  },
+  {
+   "rank": "463",
+   "rank_start": 463,
+   "name": "Ghost 3.1 64-bit",
+   "rating": 2436,
+   "error": 14,
+   "score": "42.9%",
+   "games": 1674
+  },
+  {
+   "rank": "464",
+   "rank_start": 464,
+   "name": "LittleThought 1.052 64-bit",
+   "rating": 2435,
+   "error": 14,
+   "score": "47.6%",
+   "games": 1596
+  },
+  {
+   "rank": "465",
+   "rank_start": 465,
+   "name": "Delphil 2.9f 64-bit",
+   "rating": 2431,
+   "error": 18,
+   "score": "49.9%",
+   "games": 896
+  },
+  {
+   "rank": "466\u2011467",
+   "rank_start": 466,
+   "name": "Bruja 1.9.1 64-bit",
+   "rating": 2429,
+   "error": 12,
+   "score": "48.7%",
+   "games": 2236
+  },
+  {
+   "rank": "466\u2011467",
+   "rank_start": 466,
+   "name": "Soomi 1.2.0 64-bit",
+   "rating": 2429,
+   "error": 20,
+   "score": "54.5%",
+   "games": 808
+  },
+  {
+   "rank": "468\u2011469",
+   "rank_start": 468,
+   "name": "Amy 0.9.7 64-bit",
+   "rating": 2428,
+   "error": 15,
+   "score": "52.0%",
+   "games": 1366
+  },
+  {
+   "rank": "468\u2011469",
+   "rank_start": 468,
+   "name": "Mephisto Gideon Professional",
+   "rating": 2428,
+   "error": 16,
+   "score": "49.4%",
+   "games": 1264
+  },
+  {
+   "rank": "470",
+   "rank_start": 470,
+   "name": "Loki 3.0.0 64-bit",
+   "rating": 2426,
+   "error": 13,
+   "score": "50.5%",
+   "games": 1952
+  },
+  {
+   "rank": "471",
+   "rank_start": 471,
+   "name": "Gromit 3.8.2",
+   "rating": 2425,
+   "error": 17,
+   "score": "51.5%",
+   "games": 1125
+  },
+  {
+   "rank": "472",
+   "rank_start": 472,
+   "name": "chess4j 6.3 64-bit",
+   "rating": 2424,
+   "error": 18,
+   "score": "50.2%",
+   "games": 943
+  },
+  {
+   "rank": "473\u2011474",
+   "rank_start": 473,
+   "name": "Anatoli 0.35k",
+   "rating": 2421,
+   "error": 17,
+   "score": "47.1%",
+   "games": 1033
+  },
+  {
+   "rank": "473\u2011474",
+   "rank_start": 473,
+   "name": "Anka 0.6.3 64-bit",
+   "rating": 2421,
+   "error": 14,
+   "score": "47.7%",
+   "games": 1658
+  },
+  {
+   "rank": "475",
+   "rank_start": 475,
+   "name": "Kimbo 1.0.0 64-bit",
+   "rating": 2419,
+   "error": 14,
+   "score": "52.8%",
+   "games": 1686
+  },
+  {
+   "rank": "476",
+   "rank_start": 476,
+   "name": "Hussar 0.4",
+   "rating": 2418,
+   "error": 15,
+   "score": "51.9%",
+   "games": 1347
+  },
+  {
+   "rank": "477",
+   "rank_start": 477,
+   "name": "SpiderChess 070603",
+   "rating": 2416,
+   "error": 17,
+   "score": "50.2%",
+   "games": 1046
+  },
+  {
+   "rank": "478",
+   "rank_start": 478,
+   "name": "Shen Yu 2.0.1 64-bit",
+   "rating": 2415,
+   "error": 15,
+   "score": "47.1%",
+   "games": 1308
+  },
+  {
+   "rank": "479",
+   "rank_start": 479,
+   "name": "Eeyore 1.52 64-bit",
+   "rating": 2413,
+   "error": 17,
+   "score": "49.8%",
+   "games": 1190
+  },
+  {
+   "rank": "480",
+   "rank_start": 480,
+   "name": "King of Kings 2.56",
+   "rating": 2408,
+   "error": 15,
+   "score": "51.2%",
+   "games": 1440
+  },
+  {
+   "rank": "481",
+   "rank_start": 481,
+   "name": "Matacz 1.4",
+   "rating": 2400,
+   "error": 15,
+   "score": "49.0%",
+   "games": 1421
+  },
+  {
+   "rank": "482",
+   "rank_start": 482,
+   "name": "Ifrit m1.8 64-bit",
+   "rating": 2398,
+   "error": 15,
+   "score": "50.3%",
+   "games": 1497
+  },
+  {
+   "rank": "483",
+   "rank_start": 483,
+   "name": "Quark 2.35",
+   "rating": 2392,
+   "error": 16,
+   "score": "51.5%",
+   "games": 1334
+  },
+  {
+   "rank": "484",
+   "rank_start": 484,
+   "name": "Abrok 5.0",
+   "rating": 2391,
+   "error": 14,
+   "score": "49.6%",
+   "games": 1681
+  },
+  {
+   "rank": "485",
+   "rank_start": 485,
+   "name": "Flux 2.2.1 64-bit",
+   "rating": 2389,
+   "error": 15,
+   "score": "48.8%",
+   "games": 1554
+  },
+  {
+   "rank": "486",
+   "rank_start": 486,
+   "name": "Emerald 0.4.0 64-bit",
+   "rating": 2387,
+   "error": 17,
+   "score": "50.3%",
+   "games": 1193
+  },
+  {
+   "rank": "487",
+   "rank_start": 487,
+   "name": "Nemeton 1.81",
+   "rating": 2385,
+   "error": 14,
+   "score": "49.4%",
+   "games": 1859
+  },
+  {
+   "rank": "488\u2011489",
+   "rank_start": 488,
+   "name": "BikJump 3.1 64-bit",
+   "rating": 2383,
+   "error": 17,
+   "score": "48.5%",
+   "games": 1080
+  },
+  {
+   "rank": "488\u2011489",
+   "rank_start": 488,
+   "name": "SoFCheck 0.9 beta 64-bit",
+   "rating": 2383,
+   "error": 17,
+   "score": "48.7%",
+   "games": 1040
+  },
+  {
+   "rank": "490",
+   "rank_start": 490,
+   "name": "Bumblebee 1.0.36898e1 64-bit",
+   "rating": 2382,
+   "error": 16,
+   "score": "48.7%",
+   "games": 1326
+  },
+  {
+   "rank": "491",
+   "rank_start": 491,
+   "name": "Nejmet 3.07",
+   "rating": 2373,
+   "error": 14,
+   "score": "49.4%",
+   "games": 1763
+  },
+  {
+   "rank": "492",
+   "rank_start": 492,
+   "name": "Teki 1 64-bit",
+   "rating": 2371,
+   "error": 20,
+   "score": "48.0%",
+   "games": 794
+  },
+  {
+   "rank": "493",
+   "rank_start": 493,
+   "name": "Snitch 1.6.2 64-bit",
+   "rating": 2366,
+   "error": 15,
+   "score": "47.5%",
+   "games": 1533
+  },
+  {
+   "rank": "494",
+   "rank_start": 494,
+   "name": "LambChop 10.99",
+   "rating": 2364,
+   "error": 14,
+   "score": "47.1%",
+   "games": 1662
+  },
+  {
+   "rank": "495",
+   "rank_start": 495,
+   "name": "Oxidation 0.7.1 64-bit",
+   "rating": 2360,
+   "error": 15,
+   "score": "55.1%",
+   "games": 1520
+  },
+  {
+   "rank": "496\u2011497",
+   "rank_start": 496,
+   "name": "RomiChess P3n 64-bit",
+   "rating": 2359,
+   "error": 15,
+   "score": "49.6%",
+   "games": 1364
+  },
+  {
+   "rank": "496\u2011497",
+   "rank_start": 496,
+   "name": "Torus 1.0 64-bit",
+   "rating": 2359,
+   "error": 18,
+   "score": "48.7%",
+   "games": 965
+  },
+  {
+   "rank": "498\u2011499",
+   "rank_start": 498,
+   "name": "PostModernist 1016",
+   "rating": 2357,
+   "error": 18,
+   "score": "48.0%",
+   "games": 973
+  },
+  {
+   "rank": "498\u2011499",
+   "rank_start": 498,
+   "name": "Terra 3.4",
+   "rating": 2357,
+   "error": 17,
+   "score": "50.2%",
+   "games": 1103
+  },
+  {
+   "rank": "500",
+   "rank_start": 500,
+   "name": "Simplex 0.9.8 64-bit",
+   "rating": 2356,
+   "error": 17,
+   "score": "44.8%",
+   "games": 1046
+  },
+  {
+   "rank": "501\u2011502",
+   "rank_start": 501,
+   "name": "Comet B68",
+   "rating": 2354,
+   "error": 20,
+   "score": "48.3%",
+   "games": 775
+  },
+  {
+   "rank": "501\u2011502",
+   "rank_start": 501,
+   "name": "Googleplex Starthinker 1.6 64-bit",
+   "rating": 2354,
+   "error": 20,
+   "score": "46.9%",
+   "games": 774
+  },
+  {
+   "rank": "503",
+   "rank_start": 503,
+   "name": "Dragon 4.6",
+   "rating": 2353,
+   "error": 14,
+   "score": "47.0%",
+   "games": 1638
+  },
+  {
+   "rank": "504",
+   "rank_start": 504,
+   "name": "CiorapBot 0.4 64-bit",
+   "rating": 2347,
+   "error": 17,
+   "score": "50.2%",
+   "games": 1143
+  },
+  {
+   "rank": "505",
+   "rank_start": 505,
+   "name": "KnightDreamer 3.3",
+   "rating": 2346,
+   "error": 19,
+   "score": "46.6%",
+   "games": 875
+  },
+  {
+   "rank": "506",
+   "rank_start": 506,
+   "name": "Typhoon 1.00-358 64-bit",
+   "rating": 2345,
+   "error": 21,
+   "score": "46.1%",
+   "games": 697
+  },
+  {
+   "rank": "507",
+   "rank_start": 507,
+   "name": "Diablo 0.5.1",
+   "rating": 2342,
+   "error": 17,
+   "score": "46.7%",
+   "games": 1074
+  },
+  {
+   "rank": "508",
+   "rank_start": 508,
+   "name": "Taltos rev118 64-bit",
+   "rating": 2340,
+   "error": 17,
+   "score": "45.3%",
+   "games": 1077
+  },
+  {
+   "rank": "509\u2011510",
+   "rank_start": 509,
+   "name": "Der Bringer 1.9",
+   "rating": 2333,
+   "error": 18,
+   "score": "46.0%",
+   "games": 959
+  },
+  {
+   "rank": "509\u2011510",
+   "rank_start": 509,
+   "name": "Patzer 3.80",
+   "rating": 2333,
+   "error": 21,
+   "score": "46.8%",
+   "games": 717
+  },
+  {
+   "rank": "511",
+   "rank_start": 511,
+   "name": "TJchess 1.3 64-bit",
+   "rating": 2332,
+   "error": 20,
+   "score": "45.2%",
+   "games": 744
+  },
+  {
+   "rank": "512",
+   "rank_start": 512,
+   "name": "Popochin 4.1 64-bit",
+   "rating": 2330,
+   "error": 22,
+   "score": "50.6%",
+   "games": 630
+  },
+  {
+   "rank": "513",
+   "rank_start": 513,
+   "name": "Homer 2.01",
+   "rating": 2327,
+   "error": 19,
+   "score": "50.0%",
+   "games": 823
+  },
+  {
+   "rank": "514",
+   "rank_start": 514,
+   "name": "Horizon 4.4",
+   "rating": 2326,
+   "error": 19,
+   "score": "51.1%",
+   "games": 949
+  },
+  {
+   "rank": "515",
+   "rank_start": 515,
+   "name": "Cinnamon 2.4 64-bit",
+   "rating": 2324,
+   "error": 16,
+   "score": "46.2%",
+   "games": 1210
+  },
+  {
+   "rank": "516\u2011518",
+   "rank_start": 516,
+   "name": "Amundsen 0.80 64-bit",
+   "rating": 2323,
+   "error": 15,
+   "score": "50.7%",
+   "games": 1443
+  },
+  {
+   "rank": "516\u2011518",
+   "rank_start": 516,
+   "name": "Gosu 0.16",
+   "rating": 2323,
+   "error": 19,
+   "score": "47.6%",
+   "games": 885
+  },
+  {
+   "rank": "516\u2011518",
+   "rank_start": 516,
+   "name": "Tigran 2.4n 64-bit",
+   "rating": 2323,
+   "error": 18,
+   "score": "50.7%",
+   "games": 995
+  },
+  {
+   "rank": "519",
+   "rank_start": 519,
+   "name": "Kreveta 2.3.1 64-bit",
+   "rating": 2321,
+   "error": 18,
+   "score": "48.5%",
+   "games": 978
+  },
+  {
+   "rank": "520",
+   "rank_start": 520,
+   "name": "Capture R01",
+   "rating": 2320,
+   "error": 17,
+   "score": "49.2%",
+   "games": 1092
+  },
+  {
+   "rank": "521",
+   "rank_start": 521,
+   "name": "The Crazy Bishop 0052",
+   "rating": 2318,
+   "error": 19,
+   "score": "50.4%",
+   "games": 880
+  },
+  {
+   "rank": "522",
+   "rank_start": 522,
+   "name": "Cmcchess 2.6 64-bit",
+   "rating": 2311,
+   "error": 17,
+   "score": "48.6%",
+   "games": 1077
+  },
+  {
+   "rank": "523\u2011525",
+   "rank_start": 523,
+   "name": "Betsy 6.51",
+   "rating": 2310,
+   "error": 18,
+   "score": "50.6%",
+   "games": 944
+  },
+  {
+   "rank": "523\u2011525",
+   "rank_start": 523,
+   "name": "Sorgenkind 0.4",
+   "rating": 2310,
+   "error": 16,
+   "score": "52.2%",
+   "games": 1242
+  },
+  {
+   "rank": "523\u2011525",
+   "rank_start": 523,
+   "name": "Waxman 2022",
+   "rating": 2310,
+   "error": 15,
+   "score": "47.4%",
+   "games": 1496
+  },
+  {
+   "rank": "526",
+   "rank_start": 526,
+   "name": "Plisk 0.2.7d 64-bit",
+   "rating": 2309,
+   "error": 17,
+   "score": "50.1%",
+   "games": 1059
+  },
+  {
+   "rank": "527\u2011528",
+   "rank_start": 527,
+   "name": "Mediocre 0.5 64-bit",
+   "rating": 2307,
+   "error": 14,
+   "score": "52.1%",
+   "games": 1681
+  },
+  {
+   "rank": "527\u2011528",
+   "rank_start": 527,
+   "name": "Tytan 9.32",
+   "rating": 2307,
+   "error": 16,
+   "score": "51.2%",
+   "games": 1210
+  },
+  {
+   "rank": "529",
+   "rank_start": 529,
+   "name": "RESP 0.19 64-bit",
+   "rating": 2305,
+   "error": 14,
+   "score": "52.2%",
+   "games": 1792
+  },
+  {
+   "rank": "530",
+   "rank_start": 530,
+   "name": "Gibbon 2.60a 64-bit",
+   "rating": 2303,
+   "error": 21,
+   "score": "50.0%",
+   "games": 740
+  },
+  {
+   "rank": "531\u2011532",
+   "rank_start": 531,
+   "name": "AICE 0.99.2",
+   "rating": 2300,
+   "error": 14,
+   "score": "51.7%",
+   "games": 1881
+  },
+  {
+   "rank": "531\u2011532",
+   "rank_start": 531,
+   "name": "Leila 0.53h",
+   "rating": 2300,
+   "error": 17,
+   "score": "46.2%",
+   "games": 1139
+  },
+  {
+   "rank": "533",
+   "rank_start": 533,
+   "name": "Arion 1.7",
+   "rating": 2299,
+   "error": 14,
+   "score": "50.7%",
+   "games": 1832
+  },
+  {
+   "rank": "534",
+   "rank_start": 534,
+   "name": "Alex 2.14a 64-bit",
+   "rating": 2293,
+   "error": 15,
+   "score": "48.3%",
+   "games": 1438
+  },
+  {
+   "rank": "535",
+   "rank_start": 535,
+   "name": "chai 3.4.0 64-bit",
+   "rating": 2291,
+   "error": 13,
+   "score": "53.0%",
+   "games": 2114
+  },
+  {
+   "rank": "536\u2011537",
+   "rank_start": 536,
+   "name": "Hopper 1.8 64-bit",
+   "rating": 2287,
+   "error": 14,
+   "score": "50.6%",
+   "games": 1634
+  },
+  {
+   "rank": "536\u2011537",
+   "rank_start": 536,
+   "name": "Thor's Hammer 2.28 64-bit",
+   "rating": 2287,
+   "error": 17,
+   "score": "49.1%",
+   "games": 1234
+  },
+  {
+   "rank": "538",
+   "rank_start": 538,
+   "name": "Absolute Zero 3.3.2.0 64-bit",
+   "rating": 2285,
+   "error": 12,
+   "score": "48.9%",
+   "games": 2554
+  },
+  {
+   "rank": "539",
+   "rank_start": 539,
+   "name": "Crucible 1.0.0 64-bit",
+   "rating": 2283,
+   "error": 18,
+   "score": "50.8%",
+   "games": 1014
+  },
+  {
+   "rank": "540",
+   "rank_start": 540,
+   "name": "RuthIron 18.9.9 64-bit",
+   "rating": 2282,
+   "error": 17,
+   "score": "48.6%",
+   "games": 1147
+  },
+  {
+   "rank": "541\u2011542",
+   "rank_start": 541,
+   "name": "Amateur 2.86",
+   "rating": 2279,
+   "error": 16,
+   "score": "49.0%",
+   "games": 1441
+  },
+  {
+   "rank": "541\u2011542",
+   "rank_start": 541,
+   "name": "Chezzz 1.0.3",
+   "rating": 2279,
+   "error": 14,
+   "score": "49.8%",
+   "games": 1875
+  },
+  {
+   "rank": "543",
+   "rank_start": 543,
+   "name": "Queen 4.03",
+   "rating": 2275,
+   "error": 14,
+   "score": "47.9%",
+   "games": 1713
+  },
+  {
+   "rank": "544",
+   "rank_start": 544,
+   "name": "Sage 3.53",
+   "rating": 2257,
+   "error": 14,
+   "score": "48.7%",
+   "games": 1873
+  },
+  {
+   "rank": "545",
+   "rank_start": 545,
+   "name": "Abbess 2022B",
+   "rating": 2252,
+   "error": 14,
+   "score": "50.5%",
+   "games": 1844
+  },
+  {
+   "rank": "546",
+   "rank_start": 546,
+   "name": "Goldfish 2.1.1 64-bit",
+   "rating": 2251,
+   "error": 16,
+   "score": "52.7%",
+   "games": 1348
+  },
+  {
+   "rank": "547",
+   "rank_start": 547,
+   "name": "Asterisk 0.6b",
+   "rating": 2250,
+   "error": 18,
+   "score": "48.2%",
+   "games": 1049
+  },
+  {
+   "rank": "548",
+   "rank_start": 548,
+   "name": "Kingfisher 1.0 64-bit",
+   "rating": 2244,
+   "error": 18,
+   "score": "48.6%",
+   "games": 845
+  },
+  {
+   "rank": "549",
+   "rank_start": 549,
+   "name": "Averno 0.81",
+   "rating": 2241,
+   "error": 19,
+   "score": "45.5%",
+   "games": 974
+  },
+  {
+   "rank": "550\u2011551",
+   "rank_start": 550,
+   "name": "Chaturanga 2.4.3",
+   "rating": 2240,
+   "error": 16,
+   "score": "50.8%",
+   "games": 1320
+  },
+  {
+   "rank": "550\u2011551",
+   "rank_start": 550,
+   "name": "Sungorus 1.4 64-bit",
+   "rating": 2240,
+   "error": 16,
+   "score": "46.7%",
+   "games": 1280
+  },
+  {
+   "rank": "552",
+   "rank_start": 552,
+   "name": "Austerlitz 1.4.7 64-bit",
+   "rating": 2239,
+   "error": 16,
+   "score": "50.1%",
+   "games": 1387
+  },
+  {
+   "rank": "553",
+   "rank_start": 553,
+   "name": "Ayito 0.2.994",
+   "rating": 2236,
+   "error": 15,
+   "score": "47.3%",
+   "games": 1602
+  },
+  {
+   "rank": "554",
+   "rank_start": 554,
+   "name": "Esc 1.16",
+   "rating": 2225,
+   "error": 15,
+   "score": "47.4%",
+   "games": 1528
+  },
+  {
+   "rank": "555",
+   "rank_start": 555,
+   "name": "Joker 1.1.14",
+   "rating": 2219,
+   "error": 15,
+   "score": "46.7%",
+   "games": 1624
+  },
+  {
+   "rank": "556",
+   "rank_start": 556,
+   "name": "Rusty Rival 1.0.23 64-bit",
+   "rating": 2217,
+   "error": 17,
+   "score": "44.4%",
+   "games": 1142
+  },
+  {
+   "rank": "557",
+   "rank_start": 557,
+   "name": "Stellar 1.3.0 64-bit",
+   "rating": 2214,
+   "error": 15,
+   "score": "50.4%",
+   "games": 1559
+  },
+  {
+   "rank": "558",
+   "rank_start": 558,
+   "name": "FireFly 2.7.2 64-bit",
+   "rating": 2212,
+   "error": 15,
+   "score": "48.0%",
+   "games": 1510
+  },
+  {
+   "rank": "559",
+   "rank_start": 559,
+   "name": "Lacrima 1.1 64-bit",
+   "rating": 2211,
+   "error": 18,
+   "score": "45.8%",
+   "games": 1057
+  },
+  {
+   "rank": "560\u2011561",
+   "rank_start": 560,
+   "name": "Camel 1.6.0 64-bit",
+   "rating": 2208,
+   "error": 16,
+   "score": "47.4%",
+   "games": 1339
+  },
+  {
+   "rank": "560\u2011561",
+   "rank_start": 560,
+   "name": "FKTB 0.0.76 64-bit",
+   "rating": 2208,
+   "error": 16,
+   "score": "46.4%",
+   "games": 1186
+  },
+  {
+   "rank": "562",
+   "rank_start": 562,
+   "name": "Fischerle 0.9.80 SE 64-bit",
+   "rating": 2206,
+   "error": 15,
+   "score": "46.3%",
+   "games": 1619
+  },
+  {
+   "rank": "563",
+   "rank_start": 563,
+   "name": "Freda 1.1 64-bit",
+   "rating": 2203,
+   "error": 16,
+   "score": "47.5%",
+   "games": 1251
+  },
+  {
+   "rank": "564",
+   "rank_start": 564,
+   "name": "Napoleon 1.8 64-bit",
+   "rating": 2201,
+   "error": 15,
+   "score": "47.6%",
+   "games": 1488
+  },
+  {
+   "rank": "565\u2011566",
+   "rank_start": 565,
+   "name": "Butcher 1.64 64-bit",
+   "rating": 2200,
+   "error": 15,
+   "score": "47.5%",
+   "games": 1550
+  },
+  {
+   "rank": "565\u2011566",
+   "rank_start": 565,
+   "name": "Matilde 2008 64-bit",
+   "rating": 2200,
+   "error": 16,
+   "score": "47.8%",
+   "games": 1379
+  },
+  {
+   "rank": "567",
+   "rank_start": 567,
+   "name": "Dorpsgek Eve's Temptation 64-bit",
+   "rating": 2196,
+   "error": 16,
+   "score": "49.2%",
+   "games": 1367
+  },
+  {
+   "rank": "568\u2011569",
+   "rank_start": 568,
+   "name": "Chest-XB 0.0.1 64-bit",
+   "rating": 2193,
+   "error": 16,
+   "score": "44.8%",
+   "games": 1143
+  },
+  {
+   "rank": "568\u2011569",
+   "rank_start": 568,
+   "name": "Mango Paola Ajedrez 1.0",
+   "rating": 2193,
+   "error": 16,
+   "score": "52.3%",
+   "games": 1405
+  },
+  {
+   "rank": "570",
+   "rank_start": 570,
+   "name": "RattateChess 1.0 Nosferatu",
+   "rating": 2188,
+   "error": 16,
+   "score": "52.2%",
+   "games": 1301
+  },
+  {
+   "rank": "571",
+   "rank_start": 571,
+   "name": "MORA 1.1.0 64-bit",
+   "rating": 2187,
+   "error": 17,
+   "score": "50.1%",
+   "games": 1131
+  },
+  {
+   "rank": "572",
+   "rank_start": 572,
+   "name": "Zugblitz 1.3.2 64-bit",
+   "rating": 2182,
+   "error": 18,
+   "score": "47.2%",
+   "games": 957
+  },
+  {
+   "rank": "573\u2011574",
+   "rank_start": 573,
+   "name": "Robocide 0.4 64-bit",
+   "rating": 2179,
+   "error": 16,
+   "score": "47.1%",
+   "games": 1275
+  },
+  {
+   "rank": "573\u2011574",
+   "rank_start": 573,
+   "name": "SpaceDog 0.97.7 64-bit",
+   "rating": 2179,
+   "error": 16,
+   "score": "46.2%",
+   "games": 1412
+  },
+  {
+   "rank": "575\u2011576",
+   "rank_start": 575,
+   "name": "Baislicka 1.0 64-bit",
+   "rating": 2178,
+   "error": 17,
+   "score": "53.7%",
+   "games": 1243
+  },
+  {
+   "rank": "575\u2011576",
+   "rank_start": 575,
+   "name": "Beowulf 2.4a",
+   "rating": 2178,
+   "error": 17,
+   "score": "49.6%",
+   "games": 1207
+  },
+  {
+   "rank": "577\u2011578",
+   "rank_start": 577,
+   "name": "Anechka 0.08",
+   "rating": 2172,
+   "error": 16,
+   "score": "48.5%",
+   "games": 1322
+  },
+  {
+   "rank": "577\u2011578",
+   "rank_start": 577,
+   "name": "Natwarlal 0.14",
+   "rating": 2172,
+   "error": 16,
+   "score": "45.3%",
+   "games": 1351
+  },
+  {
+   "rank": "579",
+   "rank_start": 579,
+   "name": "Zagreus 5.0 64-bit",
+   "rating": 2168,
+   "error": 16,
+   "score": "50.7%",
+   "games": 1382
+  },
+  {
+   "rank": "580\u2011581",
+   "rank_start": 580,
+   "name": "Chispa 4.0.3",
+   "rating": 2167,
+   "error": 16,
+   "score": "48.5%",
+   "games": 1247
+  },
+  {
+   "rank": "580\u2011581",
+   "rank_start": 580,
+   "name": "chessplusplus 1.2.0 64-bit",
+   "rating": 2167,
+   "error": 15,
+   "score": "51.2%",
+   "games": 1451
+  },
+  {
+   "rank": "582",
+   "rank_start": 582,
+   "name": "Shuffle 5.2.0 64-bit",
+   "rating": 2164,
+   "error": 16,
+   "score": "49.7%",
+   "games": 1420
+  },
+  {
+   "rank": "583",
+   "rank_start": 583,
+   "name": "AliChess 4.25",
+   "rating": 2152,
+   "error": 16,
+   "score": "46.1%",
+   "games": 1403
+  },
+  {
+   "rank": "584",
+   "rank_start": 584,
+   "name": "Hagrid 0.7.56",
+   "rating": 2151,
+   "error": 16,
+   "score": "49.8%",
+   "games": 1367
+  },
+  {
+   "rank": "585",
+   "rank_start": 585,
+   "name": "Weini 0.0.24 64-bit",
+   "rating": 2148,
+   "error": 17,
+   "score": "49.8%",
+   "games": 1183
+  },
+  {
+   "rank": "586",
+   "rank_start": 586,
+   "name": "GopherCheck 0.2.3 64-bit",
+   "rating": 2146,
+   "error": 16,
+   "score": "45.8%",
+   "games": 1241
+  },
+  {
+   "rank": "587",
+   "rank_start": 587,
+   "name": "KhepriChess 4.0.1 64-bit",
+   "rating": 2143,
+   "error": 15,
+   "score": "52.4%",
+   "games": 1545
+  },
+  {
+   "rank": "588\u2011590",
+   "rank_start": 588,
+   "name": "Achillees 1.0 64-bit",
+   "rating": 2142,
+   "error": 17,
+   "score": "50.4%",
+   "games": 1192
+  },
+  {
+   "rank": "588\u2011590",
+   "rank_start": 588,
+   "name": "Adam 3.3",
+   "rating": 2142,
+   "error": 17,
+   "score": "45.6%",
+   "games": 1185
+  },
+  {
+   "rank": "588\u2011590",
+   "rank_start": 588,
+   "name": "Madeleine 0.2",
+   "rating": 2142,
+   "error": 17,
+   "score": "51.7%",
+   "games": 1276
+  },
+  {
+   "rank": "591",
+   "rank_start": 591,
+   "name": "RamJet 0.13",
+   "rating": 2141,
+   "error": 19,
+   "score": "44.6%",
+   "games": 948
+  },
+  {
+   "rank": "592",
+   "rank_start": 592,
+   "name": "Atak 6.8",
+   "rating": 2140,
+   "error": 18,
+   "score": "51.1%",
+   "games": 1111
+  },
+  {
+   "rank": "593",
+   "rank_start": 593,
+   "name": "Merlin 2.3.1",
+   "rating": 2135,
+   "error": 15,
+   "score": "53.2%",
+   "games": 1635
+  },
+  {
+   "rank": "594",
+   "rank_start": 594,
+   "name": "Feuerstein 0.4.6.1",
+   "rating": 2124,
+   "error": 17,
+   "score": "47.4%",
+   "games": 1250
+  },
+  {
+   "rank": "595",
+   "rank_start": 595,
+   "name": "ChessKISS 1.8d 64-bit",
+   "rating": 2122,
+   "error": 16,
+   "score": "50.7%",
+   "games": 1312
+  },
+  {
+   "rank": "596",
+   "rank_start": 596,
+   "name": "Blitzkrieg rev337 64-bit",
+   "rating": 2121,
+   "error": 17,
+   "score": "48.7%",
+   "games": 1259
+  },
+  {
+   "rank": "597",
+   "rank_start": 597,
+   "name": "OBender 3.2.x",
+   "rating": 2120,
+   "error": 18,
+   "score": "45.1%",
+   "games": 1036
+  },
+  {
+   "rank": "598",
+   "rank_start": 598,
+   "name": "Chesley r323 64-bit",
+   "rating": 2116,
+   "error": 17,
+   "score": "49.2%",
+   "games": 1180
+  },
+  {
+   "rank": "599",
+   "rank_start": 599,
+   "name": "NagaSkaki 5.12",
+   "rating": 2113,
+   "error": 17,
+   "score": "48.9%",
+   "games": 1171
+  },
+  {
+   "rank": "600\u2011601",
+   "rank_start": 600,
+   "name": "Alarm 0.93.1",
+   "rating": 2112,
+   "error": 16,
+   "score": "48.8%",
+   "games": 1387
+  },
+  {
+   "rank": "600\u2011601",
+   "rank_start": 600,
+   "name": "Buzz 0.08 64-bit",
+   "rating": 2112,
+   "error": 18,
+   "score": "43.9%",
+   "games": 1040
+  },
+  {
+   "rank": "602",
+   "rank_start": 602,
+   "name": "Horowitz 2.2.0 64-bit",
+   "rating": 2109,
+   "error": 16,
+   "score": "48.4%",
+   "games": 1463
+  },
+  {
+   "rank": "603",
+   "rank_start": 603,
+   "name": "Halcyon 1 64-bit",
+   "rating": 2107,
+   "error": 16,
+   "score": "49.9%",
+   "games": 1363
+  },
+  {
+   "rank": "604",
+   "rank_start": 604,
+   "name": "Kurt 0.9.2.2 64-bit",
+   "rating": 2106,
+   "error": 18,
+   "score": "44.4%",
+   "games": 1041
+  },
+  {
+   "rank": "605",
+   "rank_start": 605,
+   "name": "Sunsetter 10.3 64-bit",
+   "rating": 2104,
+   "error": 16,
+   "score": "49.2%",
+   "games": 1312
+  },
+  {
+   "rank": "606",
+   "rank_start": 606,
+   "name": "SjaakII 1.3.0 64-bit",
+   "rating": 2099,
+   "error": 21,
+   "score": "47.7%",
+   "games": 695
+  },
+  {
+   "rank": "607",
+   "rank_start": 607,
+   "name": "LazySMP 5.0 64-bit",
+   "rating": 2098,
+   "error": 17,
+   "score": "50.4%",
+   "games": 1153
+  },
+  {
+   "rank": "608",
+   "rank_start": 608,
+   "name": "NG-Play 9.87b 64-bit",
+   "rating": 2093,
+   "error": 22,
+   "score": "45.4%",
+   "games": 684
+  },
+  {
+   "rank": "609\u2011611",
+   "rank_start": 609,
+   "name": "BlackBishop 1.0",
+   "rating": 2090,
+   "error": 17,
+   "score": "45.3%",
+   "games": 1170
+  },
+  {
+   "rank": "609\u2011611",
+   "rank_start": 609,
+   "name": "Fortress 1.62",
+   "rating": 2090,
+   "error": 16,
+   "score": "48.4%",
+   "games": 1291
+  },
+  {
+   "rank": "609\u2011611",
+   "rank_start": 609,
+   "name": "Micah 1.0 64-bit",
+   "rating": 2090,
+   "error": 19,
+   "score": "48.4%",
+   "games": 954
+  },
+  {
+   "rank": "612",
+   "rank_start": 612,
+   "name": "Brainless 20081212 64-bit",
+   "rating": 2080,
+   "error": 14,
+   "score": "51.5%",
+   "games": 1972
+  },
+  {
+   "rank": "613",
+   "rank_start": 613,
+   "name": "Infrared 2.0.1 64-bit",
+   "rating": 2077,
+   "error": 15,
+   "score": "44.8%",
+   "games": 1509
+  },
+  {
+   "rank": "614\u2011615",
+   "rank_start": 614,
+   "name": "Genesis 2.0",
+   "rating": 2075,
+   "error": 19,
+   "score": "48.6%",
+   "games": 939
+  },
+  {
+   "rank": "614\u2011615",
+   "rank_start": 614,
+   "name": "Matant 5.04",
+   "rating": 2075,
+   "error": 17,
+   "score": "57.9%",
+   "games": 1279
+  },
+  {
+   "rank": "616",
+   "rank_start": 616,
+   "name": "Lime 66",
+   "rating": 2072,
+   "error": 16,
+   "score": "48.7%",
+   "games": 1394
+  },
+  {
+   "rank": "617",
+   "rank_start": 617,
+   "name": "ANT 2006-F",
+   "rating": 2057,
+   "error": 18,
+   "score": "40.9%",
+   "games": 1025
+  },
+  {
+   "rank": "618\u2011619",
+   "rank_start": 618,
+   "name": "Nesik 0.7.0 alpha",
+   "rating": 2053,
+   "error": 20,
+   "score": "47.4%",
+   "games": 860
+  },
+  {
+   "rank": "618\u2011619",
+   "rank_start": 618,
+   "name": "Wing 2.0a",
+   "rating": 2053,
+   "error": 18,
+   "score": "48.9%",
+   "games": 1088
+  },
+  {
+   "rank": "620",
+   "rank_start": 620,
+   "name": "Crabby 2.0.0 64-bit",
+   "rating": 2050,
+   "error": 18,
+   "score": "51.7%",
+   "games": 1186
+  },
+  {
+   "rank": "621",
+   "rank_start": 621,
+   "name": "Squared-chess 1.3.0 64-bit",
+   "rating": 2049,
+   "error": 17,
+   "score": "49.9%",
+   "games": 1221
+  },
+  {
+   "rank": "622",
+   "rank_start": 622,
+   "name": "Alf 1.09 64-bit",
+   "rating": 2043,
+   "error": 19,
+   "score": "46.8%",
+   "games": 964
+  },
+  {
+   "rank": "623",
+   "rank_start": 623,
+   "name": "WJChess 1.64",
+   "rating": 2041,
+   "error": 17,
+   "score": "47.7%",
+   "games": 1249
+  },
+  {
+   "rank": "624",
+   "rank_start": 624,
+   "name": "Parrot 07.07.22",
+   "rating": 2037,
+   "error": 18,
+   "score": "48.9%",
+   "games": 1143
+  },
+  {
+   "rank": "625",
+   "rank_start": 625,
+   "name": "Peripheral 1.1.3 64-bit",
+   "rating": 2036,
+   "error": 17,
+   "score": "50.0%",
+   "games": 1224
+  },
+  {
+   "rank": "626",
+   "rank_start": 626,
+   "name": "Clarabit 1.00 64-bit",
+   "rating": 2034,
+   "error": 16,
+   "score": "47.9%",
+   "games": 1361
+  },
+  {
+   "rank": "627",
+   "rank_start": 627,
+   "name": "Kojiro 0.1.3 64-bit",
+   "rating": 2032,
+   "error": 16,
+   "score": "51.5%",
+   "games": 1272
+  },
+  {
+   "rank": "628",
+   "rank_start": 628,
+   "name": "ZCT 0.3.2500 64-bit",
+   "rating": 2028,
+   "error": 20,
+   "score": "48.8%",
+   "games": 809
+  },
+  {
+   "rank": "629",
+   "rank_start": 629,
+   "name": "Gunborg 1.35 64-bit",
+   "rating": 2026,
+   "error": 19,
+   "score": "48.3%",
+   "games": 922
+  },
+  {
+   "rank": "630",
+   "rank_start": 630,
+   "name": "BBC 1.1 64-bit",
+   "rating": 2018,
+   "error": 17,
+   "score": "46.1%",
+   "games": 1243
+  },
+  {
+   "rank": "631\u2011632",
+   "rank_start": 631,
+   "name": "ChessMatrix 1.1.1 64-bit",
+   "rating": 2015,
+   "error": 19,
+   "score": "46.7%",
+   "games": 990
+  },
+  {
+   "rank": "631\u2011632",
+   "rank_start": 631,
+   "name": "Purple Panda 21",
+   "rating": 2015,
+   "error": 19,
+   "score": "48.0%",
+   "games": 1021
+  },
+  {
+   "rank": "633\u2011634",
+   "rank_start": 633,
+   "name": "FrankyGo 1.0.2 64-bit",
+   "rating": 2013,
+   "error": 17,
+   "score": "51.0%",
+   "games": 1301
+  },
+  {
+   "rank": "633\u2011634",
+   "rank_start": 633,
+   "name": "M24GC 1.1 64-bit",
+   "rating": 2013,
+   "error": 16,
+   "score": "49.3%",
+   "games": 1442
+  },
+  {
+   "rank": "635",
+   "rank_start": 635,
+   "name": "Bodo 0.2b",
+   "rating": 2012,
+   "error": 18,
+   "score": "50.1%",
+   "games": 1116
+  },
+  {
+   "rank": "636",
+   "rank_start": 636,
+   "name": "Honzovy Sachy 2 64-bit",
+   "rating": 2009,
+   "error": 16,
+   "score": "54.2%",
+   "games": 1601
+  },
+  {
+   "rank": "637",
+   "rank_start": 637,
+   "name": "Alcibiades 0.3.0 64-bit",
+   "rating": 2007,
+   "error": 20,
+   "score": "47.1%",
+   "games": 852
+  },
+  {
+   "rank": "638",
+   "rank_start": 638,
+   "name": "Monarch 1.7",
+   "rating": 2006,
+   "error": 18,
+   "score": "48.7%",
+   "games": 1141
+  },
+  {
+   "rank": "639",
+   "rank_start": 639,
+   "name": "ChessMind 0.82",
+   "rating": 2004,
+   "error": 18,
+   "score": "48.1%",
+   "games": 1127
+  },
+  {
+   "rank": "640\u2011641",
+   "rank_start": 640,
+   "name": "AdroitChess 0.4",
+   "rating": 2003,
+   "error": 20,
+   "score": "46.4%",
+   "games": 926
+  },
+  {
+   "rank": "640\u2011641",
+   "rank_start": 640,
+   "name": "Cupcake 1.1c 64-bit",
+   "rating": 2003,
+   "error": 21,
+   "score": "51.1%",
+   "games": 803
+  },
+  {
+   "rank": "642",
+   "rank_start": 642,
+   "name": "Uragano 3D 0.92",
+   "rating": 2000,
+   "error": 20,
+   "score": "44.7%",
+   "games": 807
+  },
+  {
+   "rank": "643",
+   "rank_start": 643,
+   "name": "Matheus 2.3",
+   "rating": 1987,
+   "error": 18,
+   "score": "46.5%",
+   "games": 1148
+  },
+  {
+   "rank": "644",
+   "rank_start": 644,
+   "name": "Smash 1.0.3a 64-bit",
+   "rating": 1986,
+   "error": 19,
+   "score": "47.0%",
+   "games": 1015
+  },
+  {
+   "rank": "645",
+   "rank_start": 645,
+   "name": "Maxwell 3.1-3 64-bit",
+   "rating": 1983,
+   "error": 18,
+   "score": "49.9%",
+   "games": 1043
+  },
+  {
+   "rank": "646",
+   "rank_start": 646,
+   "name": "Gerbil 0.2 64-bit",
+   "rating": 1979,
+   "error": 18,
+   "score": "47.5%",
+   "games": 1125
+  },
+  {
+   "rank": "647",
+   "rank_start": 647,
+   "name": "Vice 1.0 64-bit",
+   "rating": 1976,
+   "error": 18,
+   "score": "48.7%",
+   "games": 1113
+  },
+  {
+   "rank": "648",
+   "rank_start": 648,
+   "name": "Ax 0.8",
+   "rating": 1966,
+   "error": 21,
+   "score": "46.0%",
+   "games": 838
+  },
+  {
+   "rank": "649\u2011650",
+   "rank_start": 649,
+   "name": "Cadabra 2.0.0 64-bit",
+   "rating": 1963,
+   "error": 17,
+   "score": "50.7%",
+   "games": 1326
+  },
+  {
+   "rank": "649\u2011650",
+   "rank_start": 649,
+   "name": "Requiem 0.53",
+   "rating": 1963,
+   "error": 19,
+   "score": "48.3%",
+   "games": 912
+  },
+  {
+   "rank": "651",
+   "rank_start": 651,
+   "name": "Captain 4.0 64-bit",
+   "rating": 1962,
+   "error": 17,
+   "score": "49.8%",
+   "games": 1297
+  },
+  {
+   "rank": "652",
+   "rank_start": 652,
+   "name": "Ecce 1.0 (rev. 508) 64-bit",
+   "rating": 1960,
+   "error": 18,
+   "score": "48.4%",
+   "games": 1257
+  },
+  {
+   "rank": "653",
+   "rank_start": 653,
+   "name": "Small Potato 0.7.0 64-bit",
+   "rating": 1956,
+   "error": 19,
+   "score": "43.5%",
+   "games": 1014
+  },
+  {
+   "rank": "654\u2011655",
+   "rank_start": 654,
+   "name": "CDrill 2000 64-bit",
+   "rating": 1955,
+   "error": 16,
+   "score": "49.9%",
+   "games": 1565
+  },
+  {
+   "rank": "654\u2011655",
+   "rank_start": 654,
+   "name": "Jabba 1.0 64-bit",
+   "rating": 1955,
+   "error": 17,
+   "score": "48.6%",
+   "games": 1207
+  },
+  {
+   "rank": "656",
+   "rank_start": 656,
+   "name": "PLP 1661571",
+   "rating": 1949,
+   "error": 24,
+   "score": "52.4%",
+   "games": 602
+  },
+  {
+   "rank": "657",
+   "rank_start": 657,
+   "name": "Freyr 1.068 64-bit",
+   "rating": 1942,
+   "error": 19,
+   "score": "49.9%",
+   "games": 937
+  },
+  {
+   "rank": "658",
+   "rank_start": 658,
+   "name": "Leonidas 8.3 64-bit",
+   "rating": 1938,
+   "error": 18,
+   "score": "48.9%",
+   "games": 1169
+  },
+  {
+   "rank": "659",
+   "rank_start": 659,
+   "name": "Jangine 2023-03-31 64-bit",
+   "rating": 1937,
+   "error": 17,
+   "score": "48.1%",
+   "games": 1329
+  },
+  {
+   "rank": "660",
+   "rank_start": 660,
+   "name": "AdaChess 4.0 64-bit",
+   "rating": 1933,
+   "error": 18,
+   "score": "48.8%",
+   "games": 1123
+  },
+  {
+   "rank": "661",
+   "rank_start": 661,
+   "name": "Bubble 1.5",
+   "rating": 1932,
+   "error": 19,
+   "score": "50.9%",
+   "games": 933
+  },
+  {
+   "rank": "662",
+   "rank_start": 662,
+   "name": "Wuttang r2 64-bit",
+   "rating": 1931,
+   "error": 18,
+   "score": "50.7%",
+   "games": 1145
+  },
+  {
+   "rank": "663",
+   "rank_start": 663,
+   "name": "BadChessEngine 0.4.4 64-bit",
+   "rating": 1926,
+   "error": 13,
+   "score": "52.6%",
+   "games": 2512
+  },
+  {
+   "rank": "664\u2011665",
+   "rank_start": 664,
+   "name": "Faile 1.4.4",
+   "rating": 1918,
+   "error": 19,
+   "score": "49.5%",
+   "games": 916
+  },
+  {
+   "rank": "664\u2011665",
+   "rank_start": 664,
+   "name": "Skiull 0.6 64-bit",
+   "rating": 1918,
+   "error": 21,
+   "score": "55.0%",
+   "games": 781
+  },
+  {
+   "rank": "666",
+   "rank_start": 666,
+   "name": "Gullydeckel 2.16pl1",
+   "rating": 1916,
+   "error": 17,
+   "score": "49.0%",
+   "games": 1288
+  },
+  {
+   "rank": "667",
+   "rank_start": 667,
+   "name": "ChessV 2.2 64-bit",
+   "rating": 1914,
+   "error": 17,
+   "score": "59.2%",
+   "games": 1456
+  },
+  {
+   "rank": "668",
+   "rank_start": 668,
+   "name": "Sapeli 1.92 64-bit",
+   "rating": 1907,
+   "error": 18,
+   "score": "49.5%",
+   "games": 1101
+  },
+  {
+   "rank": "669",
+   "rank_start": 669,
+   "name": "SSEChessII 2.05 DC",
+   "rating": 1905,
+   "error": 21,
+   "score": "49.1%",
+   "games": 802
+  },
+  {
+   "rank": "670",
+   "rank_start": 670,
+   "name": "BibiChess 0.5",
+   "rating": 1901,
+   "error": 21,
+   "score": "54.1%",
+   "games": 777
+  },
+  {
+   "rank": "671",
+   "rank_start": 671,
+   "name": "Celes 0.78 RWBC",
+   "rating": 1900,
+   "error": 17,
+   "score": "50.2%",
+   "games": 1302
+  },
+  {
+   "rank": "672",
+   "rank_start": 672,
+   "name": "Zeta Dva 0303 64-bit",
+   "rating": 1899,
+   "error": 21,
+   "score": "47.6%",
+   "games": 764
+  },
+  {
+   "rank": "673",
+   "rank_start": 673,
+   "name": "Slibo 0.5.1",
+   "rating": 1894,
+   "error": 19,
+   "score": "49.1%",
+   "games": 954
+  },
+  {
+   "rank": "674",
+   "rank_start": 674,
+   "name": "MatMoi 7.15.0-cct 64-bit",
+   "rating": 1886,
+   "error": 18,
+   "score": "53.0%",
+   "games": 1148
+  },
+  {
+   "rank": "675\u2011676",
+   "rank_start": 675,
+   "name": "Bestia 0.90",
+   "rating": 1883,
+   "error": 18,
+   "score": "44.4%",
+   "games": 1125
+  },
+  {
+   "rank": "675\u2011676",
+   "rank_start": 675,
+   "name": "Lunarr 2.0.1 64-bit",
+   "rating": 1883,
+   "error": 17,
+   "score": "50.0%",
+   "games": 1248
+  },
+  {
+   "rank": "677\u2011678",
+   "rank_start": 677,
+   "name": "SamChess",
+   "rating": 1881,
+   "error": 20,
+   "score": "50.1%",
+   "games": 841
+  },
+  {
+   "rank": "677\u2011678",
+   "rank_start": 677,
+   "name": "Weasel 1.0.2 beta 64-bit",
+   "rating": 1881,
+   "error": 17,
+   "score": "44.4%",
+   "games": 1195
+  },
+  {
+   "rank": "679\u2011680",
+   "rank_start": 679,
+   "name": "Bismark 1.4",
+   "rating": 1878,
+   "error": 18,
+   "score": "42.1%",
+   "games": 1215
+  },
+  {
+   "rank": "679\u2011680",
+   "rank_start": 679,
+   "name": "Sissa 2.0 64-bit",
+   "rating": 1878,
+   "error": 24,
+   "score": "46.6%",
+   "games": 551
+  },
+  {
+   "rank": "681",
+   "rank_start": 681,
+   "name": "BigLion 2.23x",
+   "rating": 1877,
+   "error": 20,
+   "score": "46.9%",
+   "games": 843
+  },
+  {
+   "rank": "682",
+   "rank_start": 682,
+   "name": "Etude 0.1.2",
+   "rating": 1876,
+   "error": 21,
+   "score": "51.6%",
+   "games": 794
+  },
+  {
+   "rank": "683\u2011685",
+   "rank_start": 683,
+   "name": "JanWillem 1.13",
+   "rating": 1874,
+   "error": 20,
+   "score": "48.9%",
+   "games": 887
+  },
+  {
+   "rank": "683\u2011685",
+   "rank_start": 683,
+   "name": "Laurifer 1.0",
+   "rating": 1874,
+   "error": 19,
+   "score": "62.3%",
+   "games": 1075
+  },
+  {
+   "rank": "683\u2011685",
+   "rank_start": 683,
+   "name": "Tinman 0.4.0 64-bit",
+   "rating": 1874,
+   "error": 16,
+   "score": "49.6%",
+   "games": 1478
+  },
+  {
+   "rank": "686",
+   "rank_start": 686,
+   "name": "Arabian Knight 1.55 64-bit",
+   "rating": 1873,
+   "error": 17,
+   "score": "47.8%",
+   "games": 1287
+  },
+  {
+   "rank": "687",
+   "rank_start": 687,
+   "name": "Schola 1.1.0 64-bit",
+   "rating": 1871,
+   "error": 25,
+   "score": "43.8%",
+   "games": 541
+  },
+  {
+   "rank": "688",
+   "rank_start": 688,
+   "name": "Snowy 0.2 64-bit",
+   "rating": 1870,
+   "error": 20,
+   "score": "45.0%",
+   "games": 906
+  },
+  {
+   "rank": "689",
+   "rank_start": 689,
+   "name": "Heracles 0.6.16",
+   "rating": 1868,
+   "error": 20,
+   "score": "51.6%",
+   "games": 893
+  },
+  {
+   "rank": "690",
+   "rank_start": 690,
+   "name": "Leandor 2.0 64-bit",
+   "rating": 1867,
+   "error": 19,
+   "score": "48.2%",
+   "games": 1022
+  },
+  {
+   "rank": "691",
+   "rank_start": 691,
+   "name": "ALChess 1.84",
+   "rating": 1863,
+   "error": 19,
+   "score": "47.4%",
+   "games": 941
+  },
+  {
+   "rank": "692",
+   "rank_start": 692,
+   "name": "Tyrell 1.02",
+   "rating": 1862,
+   "error": 18,
+   "score": "54.0%",
+   "games": 1134
+  },
+  {
+   "rank": "693",
+   "rank_start": 693,
+   "name": "Amelia 0.15 64-bit",
+   "rating": 1861,
+   "error": 18,
+   "score": "49.4%",
+   "games": 1118
+  },
+  {
+   "rank": "694",
+   "rank_start": 694,
+   "name": "Nectar 0.1.8 64-bit",
+   "rating": 1858,
+   "error": 19,
+   "score": "52.9%",
+   "games": 987
+  },
+  {
+   "rank": "695\u2011696",
+   "rank_start": 695,
+   "name": "ChessterfieldCL i5a",
+   "rating": 1857,
+   "error": 19,
+   "score": "58.3%",
+   "games": 1138
+  },
+  {
+   "rank": "695\u2011696",
+   "rank_start": 695,
+   "name": "Presbyter 1.3.0 64-bit",
+   "rating": 1857,
+   "error": 18,
+   "score": "55.3%",
+   "games": 1227
+  },
+  {
+   "rank": "697\u2011698",
+   "rank_start": 697,
+   "name": "Micro-Max 4.8",
+   "rating": 1853,
+   "error": 19,
+   "score": "50.1%",
+   "games": 952
+  },
+  {
+   "rank": "697\u2011698",
+   "rank_start": 697,
+   "name": "Reger 0.09",
+   "rating": 1853,
+   "error": 20,
+   "score": "50.7%",
+   "games": 868
+  },
+  {
+   "rank": "699",
+   "rank_start": 699,
+   "name": "Jacksprat 1.0 64-bit",
+   "rating": 1849,
+   "error": 18,
+   "score": "50.2%",
+   "games": 1110
+  },
+  {
+   "rank": "700",
+   "rank_start": 700,
+   "name": "Lxna 0.3.0 64-bit",
+   "rating": 1848,
+   "error": 17,
+   "score": "48.0%",
+   "games": 1305
+  },
+  {
+   "rank": "701",
+   "rank_start": 701,
+   "name": "Warrior 1.0.3",
+   "rating": 1843,
+   "error": 18,
+   "score": "51.7%",
+   "games": 1102
+  },
+  {
+   "rank": "702",
+   "rank_start": 702,
+   "name": "Plywood 1.7.3",
+   "rating": 1842,
+   "error": 19,
+   "score": "48.8%",
+   "games": 1048
+  },
+  {
+   "rank": "703",
+   "rank_start": 703,
+   "name": "Claudia 0.5.1 64-bit",
+   "rating": 1841,
+   "error": 21,
+   "score": "51.3%",
+   "games": 864
+  },
+  {
+   "rank": "704",
+   "rank_start": 704,
+   "name": "MrChess 2.1",
+   "rating": 1840,
+   "error": 19,
+   "score": "53.3%",
+   "games": 1083
+  },
+  {
+   "rank": "705",
+   "rank_start": 705,
+   "name": "Kelp 0.12.0 64-bit",
+   "rating": 1838,
+   "error": 17,
+   "score": "50.8%",
+   "games": 1323
+  },
+  {
+   "rank": "706",
+   "rank_start": 706,
+   "name": "Neuromancer 1.4 64-bit",
+   "rating": 1834,
+   "error": 17,
+   "score": "53.0%",
+   "games": 1424
+  },
+  {
+   "rank": "707",
+   "rank_start": 707,
+   "name": "Morphy 3.22",
+   "rating": 1831,
+   "error": 19,
+   "score": "52.1%",
+   "games": 1073
+  },
+  {
+   "rank": "708\u2011709",
+   "rank_start": 708,
+   "name": "Elephant 1.06",
+   "rating": 1812,
+   "error": 21,
+   "score": "49.1%",
+   "games": 810
+  },
+  {
+   "rank": "708\u2011709",
+   "rank_start": 708,
+   "name": "Simontacchi 1.81",
+   "rating": 1812,
+   "error": 19,
+   "score": "54.1%",
+   "games": 959
+  },
+  {
+   "rank": "710\u2011711",
+   "rank_start": 710,
+   "name": "HoiChess 0.22.0 64-bit",
+   "rating": 1804,
+   "error": 20,
+   "score": "64.5%",
+   "games": 936
+  },
+  {
+   "rank": "710\u2011711",
+   "rank_start": 710,
+   "name": "IACH 0.56z",
+   "rating": 1804,
+   "error": 20,
+   "score": "48.6%",
+   "games": 898
+  },
+  {
+   "rank": "712",
+   "rank_start": 712,
+   "name": "Tony's Chess 0.03",
+   "rating": 1801,
+   "error": 20,
+   "score": "50.4%",
+   "games": 962
+  },
+  {
+   "rank": "713",
+   "rank_start": 713,
+   "name": "Monik 2.2.6 64-bit",
+   "rating": 1800,
+   "error": 23,
+   "score": "45.2%",
+   "games": 684
+  },
+  {
+   "rank": "714",
+   "rank_start": 714,
+   "name": "Eagle 0.7.5",
+   "rating": 1797,
+   "error": 20,
+   "score": "48.6%",
+   "games": 996
+  },
+  {
+   "rank": "715",
+   "rank_start": 715,
+   "name": "WukongJS 1.5 64-bit",
+   "rating": 1793,
+   "error": 19,
+   "score": "48.3%",
+   "games": 1150
+  },
+  {
+   "rank": "716",
+   "rank_start": 716,
+   "name": "Rustic Alpha 3.0.0 64-bit",
+   "rating": 1792,
+   "error": 16,
+   "score": "51.2%",
+   "games": 1713
+  },
+  {
+   "rank": "717",
+   "rank_start": 717,
+   "name": "BSC 3.9++ 64-bit",
+   "rating": 1791,
+   "error": 19,
+   "score": "44.0%",
+   "games": 1095
+  },
+  {
+   "rank": "718",
+   "rank_start": 718,
+   "name": "Deepov 0.4.1 64-bit",
+   "rating": 1790,
+   "error": 18,
+   "score": "54.2%",
+   "games": 1269
+  },
+  {
+   "rank": "719",
+   "rank_start": 719,
+   "name": "Purple Haze 2.1.0",
+   "rating": 1784,
+   "error": 21,
+   "score": "52.0%",
+   "games": 903
+  },
+  {
+   "rank": "720\u2011721",
+   "rank_start": 720,
+   "name": "MorphyChess 1.0.5 64-bit",
+   "rating": 1781,
+   "error": 16,
+   "score": "54.1%",
+   "games": 1603
+  },
+  {
+   "rank": "720\u2011721",
+   "rank_start": 720,
+   "name": "SnailChess 4.013",
+   "rating": 1781,
+   "error": 18,
+   "score": "50.9%",
+   "games": 1182
+  },
+  {
+   "rank": "722",
+   "rank_start": 722,
+   "name": "Toad 1.0.0 64-bit",
+   "rating": 1776,
+   "error": 18,
+   "score": "46.1%",
+   "games": 1283
+  },
+  {
+   "rank": "723",
+   "rank_start": 723,
+   "name": "Wowl 1.3.8 64-bit",
+   "rating": 1771,
+   "error": 20,
+   "score": "47.4%",
+   "games": 945
+  },
+  {
+   "rank": "724",
+   "rank_start": 724,
+   "name": "Butter 1.0 64-bit",
+   "rating": 1770,
+   "error": 18,
+   "score": "52.7%",
+   "games": 1285
+  },
+  {
+   "rank": "725",
+   "rank_start": 725,
+   "name": "Roce 0.0390",
+   "rating": 1769,
+   "error": 17,
+   "score": "53.1%",
+   "games": 1323
+  },
+  {
+   "rank": "726",
+   "rank_start": 726,
+   "name": "Clueless 1.4",
+   "rating": 1757,
+   "error": 17,
+   "score": "47.7%",
+   "games": 1403
+  },
+  {
+   "rank": "727",
+   "rank_start": 727,
+   "name": "Monochrome 64-bit",
+   "rating": 1749,
+   "error": 20,
+   "score": "58.5%",
+   "games": 949
+  },
+  {
+   "rank": "728",
+   "rank_start": 728,
+   "name": "Predateur 2.2.1",
+   "rating": 1729,
+   "error": 19,
+   "score": "50.7%",
+   "games": 1113
+  },
+  {
+   "rank": "729\u2011731",
+   "rank_start": 729,
+   "name": "Koedem 1.1.2 64-bit",
+   "rating": 1726,
+   "error": 15,
+   "score": "50.8%",
+   "games": 2213
+  },
+  {
+   "rank": "729\u2011731",
+   "rank_start": 729,
+   "name": "Pigeon 1.5.1 64-bit",
+   "rating": 1726,
+   "error": 19,
+   "score": "49.2%",
+   "games": 1034
+  },
+  {
+   "rank": "729\u2011731",
+   "rank_start": 729,
+   "name": "Sayuri 2018.05.23 64-bit",
+   "rating": 1726,
+   "error": 17,
+   "score": "50.8%",
+   "games": 1391
+  },
+  {
+   "rank": "732",
+   "rank_start": 732,
+   "name": "Chareth 2020-06-28 64-bit",
+   "rating": 1715,
+   "error": 16,
+   "score": "50.4%",
+   "games": 1675
+  },
+  {
+   "rank": "733",
+   "rank_start": 733,
+   "name": "BeRoChess 1.00 64-bit",
+   "rating": 1714,
+   "error": 19,
+   "score": "54.3%",
+   "games": 1107
+  },
+  {
+   "rank": "734",
+   "rank_start": 734,
+   "name": "Topas 1.3.3 64-bit",
+   "rating": 1712,
+   "error": 18,
+   "score": "45.9%",
+   "games": 1196
+  },
+  {
+   "rank": "735",
+   "rank_start": 735,
+   "name": "NoonianChess 3.2.06P2",
+   "rating": 1706,
+   "error": 19,
+   "score": "46.7%",
+   "games": 1118
+  },
+  {
+   "rank": "736",
+   "rank_start": 736,
+   "name": "Walleye 1.6.0 64-bit",
+   "rating": 1705,
+   "error": 16,
+   "score": "50.3%",
+   "games": 1697
+  },
+  {
+   "rank": "737",
+   "rank_start": 737,
+   "name": "GearHeart 0.16 64-bit",
+   "rating": 1703,
+   "error": 18,
+   "score": "51.3%",
+   "games": 1355
+  },
+  {
+   "rank": "738",
+   "rank_start": 738,
+   "name": "RataAeroespacial 0.2.1",
+   "rating": 1699,
+   "error": 19,
+   "score": "48.3%",
+   "games": 1119
+  },
+  {
+   "rank": "739\u2011740",
+   "rank_start": 739,
+   "name": "FAUCE 0.41c",
+   "rating": 1698,
+   "error": 20,
+   "score": "52.8%",
+   "games": 843
+  },
+  {
+   "rank": "739\u2011740",
+   "rank_start": 739,
+   "name": "Izumi-chan 0.5.4 64-bit",
+   "rating": 1698,
+   "error": 18,
+   "score": "49.3%",
+   "games": 1194
+  },
+  {
+   "rank": "741",
+   "rank_start": 741,
+   "name": "Ranita 2.4",
+   "rating": 1696,
+   "error": 18,
+   "score": "46.8%",
+   "games": 1314
+  },
+  {
+   "rank": "742",
+   "rank_start": 742,
+   "name": "Enigma 1.1.4",
+   "rating": 1695,
+   "error": 19,
+   "score": "49.5%",
+   "games": 1189
+  },
+  {
+   "rank": "743",
+   "rank_start": 743,
+   "name": "Eques 1.0.0 64-bit",
+   "rating": 1693,
+   "error": 19,
+   "score": "48.2%",
+   "games": 1172
+  },
+  {
+   "rank": "744",
+   "rank_start": 744,
+   "name": "NuclearChess 1.0 64-bit",
+   "rating": 1691,
+   "error": 18,
+   "score": "50.2%",
+   "games": 1168
+  },
+  {
+   "rank": "745",
+   "rank_start": 745,
+   "name": "Cilian 4.14",
+   "rating": 1688,
+   "error": 19,
+   "score": "34.7%",
+   "games": 1047
+  },
+  {
+   "rank": "746\u2011747",
+   "rank_start": 746,
+   "name": "MissingPawn 3 64-bit",
+   "rating": 1682,
+   "error": 21,
+   "score": "48.2%",
+   "games": 883
+  },
+  {
+   "rank": "746\u2011747",
+   "rank_start": 746,
+   "name": "SEE 0.6.9",
+   "rating": 1682,
+   "error": 20,
+   "score": "52.4%",
+   "games": 961
+  },
+  {
+   "rank": "748",
+   "rank_start": 748,
+   "name": "MOBMAT 0.903d 64-bit",
+   "rating": 1680,
+   "error": 20,
+   "score": "52.7%",
+   "games": 1046
+  },
+  {
+   "rank": "749",
+   "rank_start": 749,
+   "name": "Mint 2.3",
+   "rating": 1670,
+   "error": 19,
+   "score": "52.0%",
+   "games": 1122
+  },
+  {
+   "rank": "750",
+   "rank_start": 750,
+   "name": "Apollo 1.2.1 64-bit",
+   "rating": 1668,
+   "error": 18,
+   "score": "49.6%",
+   "games": 1311
+  },
+  {
+   "rank": "751",
+   "rank_start": 751,
+   "name": "Chers 0.8.0 64-bit",
+   "rating": 1665,
+   "error": 19,
+   "score": "51.1%",
+   "games": 1213
+  },
+  {
+   "rank": "752",
+   "rank_start": 752,
+   "name": "Macromix 2.01",
+   "rating": 1663,
+   "error": 20,
+   "score": "44.2%",
+   "games": 899
+  },
+  {
+   "rank": "753\u2011754",
+   "rank_start": 753,
+   "name": "Cecir 3.5",
+   "rating": 1654,
+   "error": 20,
+   "score": "49.1%",
+   "games": 906
+  },
+  {
+   "rank": "753\u2011754",
+   "rank_start": 753,
+   "name": "Pulsar 2009-9b",
+   "rating": 1654,
+   "error": 19,
+   "score": "49.9%",
+   "games": 1060
+  },
+  {
+   "rank": "755",
+   "rank_start": 755,
+   "name": "Grizzly 1.40.1b",
+   "rating": 1651,
+   "error": 20,
+   "score": "47.6%",
+   "games": 963
+  },
+  {
+   "rank": "756",
+   "rank_start": 756,
+   "name": "Tristram 4.1.6",
+   "rating": 1648,
+   "error": 19,
+   "score": "51.5%",
+   "games": 1074
+  },
+  {
+   "rank": "757",
+   "rank_start": 757,
+   "name": "BLANK 1.3.0 64-bit",
+   "rating": 1644,
+   "error": 16,
+   "score": "51.2%",
+   "games": 1644
+  },
+  {
+   "rank": "758",
+   "rank_start": 758,
+   "name": "Ziggurat 0.18 64-bit",
+   "rating": 1642,
+   "error": 20,
+   "score": "44.0%",
+   "games": 1036
+  },
+  {
+   "rank": "759\u2011760",
+   "rank_start": 759,
+   "name": "Ajedrez Tactico 2.73b",
+   "rating": 1639,
+   "error": 19,
+   "score": "42.5%",
+   "games": 1104
+  },
+  {
+   "rank": "759\u2011760",
+   "rank_start": 759,
+   "name": "Beaches 2.32",
+   "rating": 1639,
+   "error": 20,
+   "score": "43.5%",
+   "games": 1056
+  },
+  {
+   "rank": "761",
+   "rank_start": 761,
+   "name": "Lodocase 240208",
+   "rating": 1630,
+   "error": 22,
+   "score": "48.7%",
+   "games": 796
+  },
+  {
+   "rank": "762",
+   "rank_start": 762,
+   "name": "Robin 0.983",
+   "rating": 1624,
+   "error": 20,
+   "score": "47.6%",
+   "games": 991
+  },
+  {
+   "rank": "763",
+   "rank_start": 763,
+   "name": "TSCP 1.81",
+   "rating": 1608,
+   "error": 19,
+   "score": "46.3%",
+   "games": 1100
+  },
+  {
+   "rank": "764",
+   "rank_start": 764,
+   "name": "Chenard 2015.08.14 64-bit",
+   "rating": 1605,
+   "error": 22,
+   "score": "40.7%",
+   "games": 778
+  },
+  {
+   "rank": "765",
+   "rank_start": 765,
+   "name": "Roque 2.1",
+   "rating": 1603,
+   "error": 21,
+   "score": "51.3%",
+   "games": 905
+  },
+  {
+   "rank": "766",
+   "rank_start": 766,
+   "name": "Jester 0.84",
+   "rating": 1602,
+   "error": 25,
+   "score": "51.4%",
+   "games": 594
+  },
+  {
+   "rank": "767",
+   "rank_start": 767,
+   "name": "Adamant 1.7",
+   "rating": 1598,
+   "error": 20,
+   "score": "44.8%",
+   "games": 952
+  },
+  {
+   "rank": "768\u2011769",
+   "rank_start": 768,
+   "name": "Coach 1.0.1 64-bit",
+   "rating": 1597,
+   "error": 21,
+   "score": "49.8%",
+   "games": 896
+  },
+  {
+   "rank": "768\u2011769",
+   "rank_start": 768,
+   "name": "Kanguruh 1.93",
+   "rating": 1597,
+   "error": 20,
+   "score": "44.2%",
+   "games": 957
+  },
+  {
+   "rank": "770",
+   "rank_start": 770,
+   "name": "Tom Thumb 0.3 64-bit",
+   "rating": 1596,
+   "error": 20,
+   "score": "49.1%",
+   "games": 1017
+  },
+  {
+   "rank": "771",
+   "rank_start": 771,
+   "name": "Vicki 0.041a",
+   "rating": 1595,
+   "error": 20,
+   "score": "44.3%",
+   "games": 957
+  },
+  {
+   "rank": "772",
+   "rank_start": 772,
+   "name": "Lumac0 14.0 64-bit",
+   "rating": 1591,
+   "error": 17,
+   "score": "50.1%",
+   "games": 1352
+  },
+  {
+   "rank": "773",
+   "rank_start": 773,
+   "name": "Celestial 1.0 64-bit",
+   "rating": 1589,
+   "error": 20,
+   "score": "48.8%",
+   "games": 1048
+  },
+  {
+   "rank": "774\u2011776",
+   "rank_start": 774,
+   "name": "Aldebaran 0.7.0",
+   "rating": 1582,
+   "error": 18,
+   "score": "48.3%",
+   "games": 1120
+  },
+  {
+   "rank": "774\u2011776",
+   "rank_start": 774,
+   "name": "Gargamella 0.5.0",
+   "rating": 1582,
+   "error": 20,
+   "score": "48.1%",
+   "games": 996
+  },
+  {
+   "rank": "774\u2011776",
+   "rank_start": 774,
+   "name": "Zoidberg 0.1",
+   "rating": 1582,
+   "error": 20,
+   "score": "47.9%",
+   "games": 978
+  },
+  {
+   "rank": "777",
+   "rank_start": 777,
+   "name": "Shallow Blue 2.0.0 64-bit",
+   "rating": 1578,
+   "error": 19,
+   "score": "48.9%",
+   "games": 1151
+  },
+  {
+   "rank": "778",
+   "rank_start": 778,
+   "name": "Elf 1.3.0",
+   "rating": 1576,
+   "error": 19,
+   "score": "46.9%",
+   "games": 1074
+  },
+  {
+   "rank": "779",
+   "rank_start": 779,
+   "name": "EnkoChess 190817",
+   "rating": 1570,
+   "error": 19,
+   "score": "50.4%",
+   "games": 1113
+  },
+  {
+   "rank": "780",
+   "rank_start": 780,
+   "name": "CookieCat 2012.10.10 64-bit",
+   "rating": 1566,
+   "error": 19,
+   "score": "53.7%",
+   "games": 1168
+  },
+  {
+   "rank": "781",
+   "rank_start": 781,
+   "name": "Alpaca 0.2.5 64-bit",
+   "rating": 1564,
+   "error": 20,
+   "score": "46.5%",
+   "games": 903
+  },
+  {
+   "rank": "782\u2011783",
+   "rank_start": 782,
+   "name": "Belzebub 0.67",
+   "rating": 1563,
+   "error": 19,
+   "score": "50.0%",
+   "games": 1097
+  },
+  {
+   "rank": "782\u2011783",
+   "rank_start": 782,
+   "name": "Mizar 3.0",
+   "rating": 1563,
+   "error": 20,
+   "score": "48.6%",
+   "games": 1025
+  },
+  {
+   "rank": "784",
+   "rank_start": 784,
+   "name": "Tamerlane 0.2",
+   "rating": 1560,
+   "error": 17,
+   "score": "49.8%",
+   "games": 1574
+  },
+  {
+   "rank": "785",
+   "rank_start": 785,
+   "name": "Pwned 1.3 64-bit",
+   "rating": 1558,
+   "error": 19,
+   "score": "64.2%",
+   "games": 1233
+  },
+  {
+   "rank": "786",
+   "rank_start": 786,
+   "name": "JaksaH 1.15 64-bit",
+   "rating": 1552,
+   "error": 21,
+   "score": "43.9%",
+   "games": 911
+  },
+  {
+   "rank": "787\u2011788",
+   "rank_start": 787,
+   "name": "PolarChess 1.3",
+   "rating": 1551,
+   "error": 20,
+   "score": "49.5%",
+   "games": 1013
+  },
+  {
+   "rank": "787\u2011788",
+   "rank_start": 787,
+   "name": "Spartan 1.0 64-bit",
+   "rating": 1551,
+   "error": 19,
+   "score": "48.9%",
+   "games": 1141
+  },
+  {
+   "rank": "789",
+   "rank_start": 789,
+   "name": "Testina 3c 64-bit",
+   "rating": 1548,
+   "error": 20,
+   "score": "50.8%",
+   "games": 962
+  },
+  {
+   "rank": "790",
+   "rank_start": 790,
+   "name": "Athena 1.0.1 64-bit",
+   "rating": 1532,
+   "error": 18,
+   "score": "52.5%",
+   "games": 1283
+  },
+  {
+   "rank": "791",
+   "rank_start": 791,
+   "name": "DChess 1.0.2",
+   "rating": 1529,
+   "error": 20,
+   "score": "47.9%",
+   "games": 1070
+  },
+  {
+   "rank": "792",
+   "rank_start": 792,
+   "name": "Chess 4.1a 64-bit",
+   "rating": 1528,
+   "error": 20,
+   "score": "46.2%",
+   "games": 992
+  },
+  {
+   "rank": "793",
+   "rank_start": 793,
+   "name": "Alibaba 1.38 64-bit",
+   "rating": 1522,
+   "error": 19,
+   "score": "49.3%",
+   "games": 1268
+  },
+  {
+   "rank": "794",
+   "rank_start": 794,
+   "name": "Storm 0.6",
+   "rating": 1514,
+   "error": 20,
+   "score": "50.3%",
+   "games": 1043
+  },
+  {
+   "rank": "795",
+   "rank_start": 795,
+   "name": "Plisco 1.0.1 64-bit",
+   "rating": 1512,
+   "error": 20,
+   "score": "48.8%",
+   "games": 996
+  },
+  {
+   "rank": "796",
+   "rank_start": 796,
+   "name": "Pulse 1.7.1 64-bit",
+   "rating": 1509,
+   "error": 22,
+   "score": "50.2%",
+   "games": 765
+  },
+  {
+   "rank": "797",
+   "rank_start": 797,
+   "name": "FracTal 1.0 64-bit",
+   "rating": 1508,
+   "error": 16,
+   "score": "43.8%",
+   "games": 2023
+  },
+  {
+   "rank": "798",
+   "rank_start": 798,
+   "name": "BullitChess 1.1.0 64-bit",
+   "rating": 1505,
+   "error": 21,
+   "score": "53.2%",
+   "games": 937
+  },
+  {
+   "rank": "799",
+   "rank_start": 799,
+   "name": "Vapor 0.01r12",
+   "rating": 1504,
+   "error": 19,
+   "score": "51.8%",
+   "games": 976
+  },
+  {
+   "rank": "800",
+   "rank_start": 800,
+   "name": "Magog 1.0 64-bit",
+   "rating": 1497,
+   "error": 18,
+   "score": "53.7%",
+   "games": 1312
+  },
+  {
+   "rank": "801\u2011802",
+   "rank_start": 801,
+   "name": "IQ23.003",
+   "rating": 1496,
+   "error": 20,
+   "score": "48.5%",
+   "games": 984
+  },
+  {
+   "rank": "801\u2011802",
+   "rank_start": 801,
+   "name": "Paradox 2 64-bit",
+   "rating": 1496,
+   "error": 20,
+   "score": "53.3%",
+   "games": 1014
+  },
+  {
+   "rank": "803\u2011804",
+   "rank_start": 803,
+   "name": "Pooky 2.7",
+   "rating": 1495,
+   "error": 20,
+   "score": "46.6%",
+   "games": 1047
+  },
+  {
+   "rank": "803\u2011804",
+   "rank_start": 803,
+   "name": "Revati 0.4c",
+   "rating": 1495,
+   "error": 20,
+   "score": "50.7%",
+   "games": 945
+  },
+  {
+   "rank": "805",
+   "rank_start": 805,
+   "name": "Darky 0.5d 64-bit",
+   "rating": 1484,
+   "error": 20,
+   "score": "52.4%",
+   "games": 1048
+  },
+  {
+   "rank": "806",
+   "rank_start": 806,
+   "name": "Zotron 4.4.6",
+   "rating": 1483,
+   "error": 18,
+   "score": "52.7%",
+   "games": 1319
+  },
+  {
+   "rank": "807",
+   "rank_start": 807,
+   "name": "Saruman 2015.04.22 64-bit",
+   "rating": 1472,
+   "error": 18,
+   "score": "48.7%",
+   "games": 1245
+  },
+  {
+   "rank": "808",
+   "rank_start": 808,
+   "name": "Damas 9",
+   "rating": 1467,
+   "error": 19,
+   "score": "49.4%",
+   "games": 1180
+  },
+  {
+   "rank": "809\u2011810",
+   "rank_start": 809,
+   "name": "Philemon C",
+   "rating": 1452,
+   "error": 19,
+   "score": "48.8%",
+   "games": 1095
+  },
+  {
+   "rank": "809\u2011810",
+   "rank_start": 809,
+   "name": "SdBC 0.5.15.1",
+   "rating": 1452,
+   "error": 20,
+   "score": "46.8%",
+   "games": 985
+  },
+  {
+   "rank": "811",
+   "rank_start": 811,
+   "name": "ChessRikus 1.466",
+   "rating": 1451,
+   "error": 19,
+   "score": "45.3%",
+   "games": 1119
+  },
+  {
+   "rank": "812\u2011813",
+   "rank_start": 812,
+   "name": "Arche 0.3.8 64-bit",
+   "rating": 1449,
+   "error": 20,
+   "score": "47.2%",
+   "games": 998
+  },
+  {
+   "rank": "812\u2011813",
+   "rank_start": 812,
+   "name": "Minnow 64-bit",
+   "rating": 1449,
+   "error": 18,
+   "score": "49.2%",
+   "games": 1444
+  },
+  {
+   "rank": "814",
+   "rank_start": 814,
+   "name": "Chancellor 1.0",
+   "rating": 1444,
+   "error": 26,
+   "score": "48.0%",
+   "games": 691
+  },
+  {
+   "rank": "815",
+   "rank_start": 815,
+   "name": "VanillaChess 2.6g 64-bit",
+   "rating": 1441,
+   "error": 17,
+   "score": "51.8%",
+   "games": 1668
+  },
+  {
+   "rank": "816",
+   "rank_start": 816,
+   "name": "Vividmind 2.0.0 64-bit",
+   "rating": 1438,
+   "error": 19,
+   "score": "48.2%",
+   "games": 1190
+  },
+  {
+   "rank": "817\u2011819",
+   "rank_start": 817,
+   "name": "Cicada 0.1 64-bit",
+   "rating": 1433,
+   "error": 18,
+   "score": "51.3%",
+   "games": 1404
+  },
+  {
+   "rank": "817\u2011819",
+   "rank_start": 817,
+   "name": "Dreamer 0.3.0 64-bit",
+   "rating": 1433,
+   "error": 18,
+   "score": "50.4%",
+   "games": 1372
+  },
+  {
+   "rank": "817\u2011819",
+   "rank_start": 817,
+   "name": "Needle 0.531",
+   "rating": 1433,
+   "error": 18,
+   "score": "51.7%",
+   "games": 1482
+  },
+  {
+   "rank": "820",
+   "rank_start": 820,
+   "name": "Rainman 0.7.5",
+   "rating": 1427,
+   "error": 19,
+   "score": "48.0%",
+   "games": 1295
+  },
+  {
+   "rank": "821",
+   "rank_start": 821,
+   "name": "Hokus-Pokus 0.6.3",
+   "rating": 1421,
+   "error": 21,
+   "score": "48.9%",
+   "games": 961
+  },
+  {
+   "rank": "822",
+   "rank_start": 822,
+   "name": "Violet 4.0 64-bit",
+   "rating": 1412,
+   "error": 20,
+   "score": "48.7%",
+   "games": 1135
+  },
+  {
+   "rank": "823",
+   "rank_start": 823,
+   "name": "Fat Panda 0.1.0 64-bit",
+   "rating": 1404,
+   "error": 31,
+   "score": "54.2%",
+   "games": 321
+  },
+  {
+   "rank": "824\u2011825",
+   "rank_start": 824,
+   "name": "AbhinEngine 1.0.1 64-bit",
+   "rating": 1399,
+   "error": 21,
+   "score": "53.3%",
+   "games": 1023
+  },
+  {
+   "rank": "824\u2011825",
+   "rank_start": 824,
+   "name": "Clownfish 0.1",
+   "rating": 1399,
+   "error": 19,
+   "score": "47.2%",
+   "games": 1266
+  },
+  {
+   "rank": "826",
+   "rank_start": 826,
+   "name": "RustyRook 1.1.2 64-bit",
+   "rating": 1388,
+   "error": 19,
+   "score": "48.5%",
+   "games": 1197
+  },
+  {
+   "rank": "827",
+   "rank_start": 827,
+   "name": "Trappist r36 64-bit",
+   "rating": 1387,
+   "error": 21,
+   "score": "48.3%",
+   "games": 961
+  },
+  {
+   "rank": "828",
+   "rank_start": 828,
+   "name": "Piglet 1.3.5 64-bit",
+   "rating": 1374,
+   "error": 19,
+   "score": "45.9%",
+   "games": 1297
+  },
+  {
+   "rank": "829",
+   "rank_start": 829,
+   "name": "Piranha 0.5",
+   "rating": 1372,
+   "error": 19,
+   "score": "49.6%",
+   "games": 1397
+  },
+  {
+   "rank": "830",
+   "rank_start": 830,
+   "name": "SebLague Chess-AI 0.1",
+   "rating": 1371,
+   "error": 18,
+   "score": "50.8%",
+   "games": 1606
+  },
+  {
+   "rank": "831",
+   "rank_start": 831,
+   "name": "APILChess 1.05r1c",
+   "rating": 1370,
+   "error": 19,
+   "score": "50.4%",
+   "games": 1229
+  },
+  {
+   "rank": "832",
+   "rank_start": 832,
+   "name": "Marginal 0.1",
+   "rating": 1364,
+   "error": 22,
+   "score": "53.2%",
+   "games": 923
+  },
+  {
+   "rank": "833",
+   "rank_start": 833,
+   "name": "Supra 28.0 64-bit",
+   "rating": 1353,
+   "error": 19,
+   "score": "46.3%",
+   "games": 1186
+  },
+  {
+   "rank": "834",
+   "rank_start": 834,
+   "name": "Pentagon 1.2",
+   "rating": 1341,
+   "error": 19,
+   "score": "46.8%",
+   "games": 1143
+  },
+  {
+   "rank": "835\u2011836",
+   "rank_start": 835,
+   "name": "Goyaz 0.007",
+   "rating": 1340,
+   "error": 19,
+   "score": "55.3%",
+   "games": 1341
+  },
+  {
+   "rank": "835\u2011836",
+   "rank_start": 835,
+   "name": "MiniMardi 1.3",
+   "rating": 1340,
+   "error": 19,
+   "score": "56.8%",
+   "games": 1300
+  },
+  {
+   "rank": "837",
+   "rank_start": 837,
+   "name": "DoctorB 1.2.1 64-bit",
+   "rating": 1329,
+   "error": 18,
+   "score": "50.8%",
+   "games": 1624
+  },
+  {
+   "rank": "838",
+   "rank_start": 838,
+   "name": "Tarrasch Toy Engine 0.906",
+   "rating": 1325,
+   "error": 19,
+   "score": "49.4%",
+   "games": 1314
+  },
+  {
+   "rank": "839",
+   "rank_start": 839,
+   "name": "Cefap 0.72",
+   "rating": 1317,
+   "error": 19,
+   "score": "54.9%",
+   "games": 1448
+  },
+  {
+   "rank": "840",
+   "rank_start": 840,
+   "name": "Irina 0.15 64-bit",
+   "rating": 1314,
+   "error": 19,
+   "score": "51.9%",
+   "games": 1379
+  },
+  {
+   "rank": "841",
+   "rank_start": 841,
+   "name": "Apep 0.1.0",
+   "rating": 1313,
+   "error": 24,
+   "score": "49.9%",
+   "games": 689
+  },
+  {
+   "rank": "842",
+   "rank_start": 842,
+   "name": "StAndersen 1.31 64-bit",
+   "rating": 1312,
+   "error": 20,
+   "score": "49.6%",
+   "games": 1203
+  },
+  {
+   "rank": "843",
+   "rank_start": 843,
+   "name": "Blikskottel 0.8",
+   "rating": 1308,
+   "error": 20,
+   "score": "51.3%",
+   "games": 1250
+  },
+  {
+   "rank": "844",
+   "rank_start": 844,
+   "name": "Chessier 0.1.0 64-bit",
+   "rating": 1306,
+   "error": 18,
+   "score": "46.5%",
+   "games": 1675
+  },
+  {
+   "rank": "845",
+   "rank_start": 845,
+   "name": "Ozwald 0.43",
+   "rating": 1305,
+   "error": 19,
+   "score": "58.5%",
+   "games": 1370
+  },
+  {
+   "rank": "846",
+   "rank_start": 846,
+   "name": "YAWCE 0.16",
+   "rating": 1304,
+   "error": 19,
+   "score": "43.9%",
+   "games": 1273
+  },
+  {
+   "rank": "847",
+   "rank_start": 847,
+   "name": "Rasch r142 64-bit",
+   "rating": 1303,
+   "error": 20,
+   "score": "49.0%",
+   "games": 1175
+  },
+  {
+   "rank": "848",
+   "rank_start": 848,
+   "name": "Numpty Recharged 64-bit",
+   "rating": 1296,
+   "error": 19,
+   "score": "51.1%",
+   "games": 1244
+  },
+  {
+   "rank": "849",
+   "rank_start": 849,
+   "name": "Chessika 2.21 64-bit",
+   "rating": 1294,
+   "error": 19,
+   "score": "47.2%",
+   "games": 1362
+  },
+  {
+   "rank": "850",
+   "rank_start": 850,
+   "name": "Phalp 22032400 64-bit",
+   "rating": 1281,
+   "error": 18,
+   "score": "54.3%",
+   "games": 1531
+  },
+  {
+   "rank": "851\u2011852",
+   "rank_start": 851,
+   "name": "Quokka 2.1 64-bit",
+   "rating": 1277,
+   "error": 21,
+   "score": "52.5%",
+   "games": 850
+  },
+  {
+   "rank": "851\u2011852",
+   "rank_start": 851,
+   "name": "TheLightning 2.0.4",
+   "rating": 1277,
+   "error": 20,
+   "score": "48.6%",
+   "games": 1024
+  },
+  {
+   "rank": "853",
+   "rank_start": 853,
+   "name": "Blunders 0.1.0 64-bit",
+   "rating": 1265,
+   "error": 18,
+   "score": "47.5%",
+   "games": 1786
+  },
+  {
+   "rank": "854",
+   "rank_start": 854,
+   "name": "Nanook 0.17",
+   "rating": 1261,
+   "error": 19,
+   "score": "50.4%",
+   "games": 1240
+  },
+  {
+   "rank": "855",
+   "rank_start": 855,
+   "name": "Joanna 2002 1.06",
+   "rating": 1253,
+   "error": 19,
+   "score": "49.4%",
+   "games": 1218
+  },
+  {
+   "rank": "856",
+   "rank_start": 856,
+   "name": "Suff 0.3.a",
+   "rating": 1252,
+   "error": 20,
+   "score": "48.3%",
+   "games": 1145
+  },
+  {
+   "rank": "857",
+   "rank_start": 857,
+   "name": "CeruleanJS 0.2.0 Cobalt 64-bit",
+   "rating": 1242,
+   "error": 18,
+   "score": "52.0%",
+   "games": 1538
+  },
+  {
+   "rank": "858",
+   "rank_start": 858,
+   "name": "Gladiator 0.0.7 64-bit",
+   "rating": 1226,
+   "error": 20,
+   "score": "52.3%",
+   "games": 1172
+  },
+  {
+   "rank": "859",
+   "rank_start": 859,
+   "name": "MiniChessAI 1.19",
+   "rating": 1223,
+   "error": 19,
+   "score": "50.4%",
+   "games": 1321
+  },
+  {
+   "rank": "860",
+   "rank_start": 860,
+   "name": "Endamat 20210217 64-bit",
+   "rating": 1221,
+   "error": 20,
+   "score": "53.9%",
+   "games": 1380
+  },
+  {
+   "rank": "861",
+   "rank_start": 861,
+   "name": "Skaki 1.23",
+   "rating": 1216,
+   "error": 21,
+   "score": "44.5%",
+   "games": 1022
+  },
+  {
+   "rank": "862",
+   "rank_start": 862,
+   "name": "Sabrina 3.1.27 64-bit",
+   "rating": 1212,
+   "error": 18,
+   "score": "47.7%",
+   "games": 1572
+  },
+  {
+   "rank": "863",
+   "rank_start": 863,
+   "name": "CederChess 2 64-bit",
+   "rating": 1208,
+   "error": 19,
+   "score": "49.5%",
+   "games": 1484
+  },
+  {
+   "rank": "864",
+   "rank_start": 864,
+   "name": "Virutor Chess 1.1",
+   "rating": 1197,
+   "error": 26,
+   "score": "49.5%",
+   "games": 622
+  },
+  {
+   "rank": "865",
+   "rank_start": 865,
+   "name": "Neocortex 1.0 64-bit",
+   "rating": 1168,
+   "error": 18,
+   "score": "50.4%",
+   "games": 2120
+  },
+  {
+   "rank": "866\u2011867",
+   "rank_start": 866,
+   "name": "Hactar 0.9.0 64-bit",
+   "rating": 1166,
+   "error": 18,
+   "score": "42.9%",
+   "games": 1713
+  },
+  {
+   "rank": "866\u2011867",
+   "rank_start": 866,
+   "name": "Sargon 1978 1.01b",
+   "rating": 1166,
+   "error": 19,
+   "score": "48.8%",
+   "games": 1643
+  },
+  {
+   "rank": "868",
+   "rank_start": 868,
+   "name": "Fimbulwinter 5.00 64-bit",
+   "rating": 1156,
+   "error": 19,
+   "score": "47.8%",
+   "games": 1590
+  },
+  {
+   "rank": "869",
+   "rank_start": 869,
+   "name": "Belofte 2.1.9 64-bit",
+   "rating": 1152,
+   "error": 20,
+   "score": "53.4%",
+   "games": 1386
+  },
+  {
+   "rank": "870",
+   "rank_start": 870,
+   "name": "Haddock 0.2.1 dev 64-bit",
+   "rating": 1146,
+   "error": 18,
+   "score": "49.5%",
+   "games": 1928
+  },
+  {
+   "rank": "871",
+   "rank_start": 871,
+   "name": "Victoire 1.3.0 64-bit",
+   "rating": 1145,
+   "error": 21,
+   "score": "47.7%",
+   "games": 1122
+  },
+  {
+   "rank": "872",
+   "rank_start": 872,
+   "name": "Pierre 1.7",
+   "rating": 1143,
+   "error": 22,
+   "score": "53.3%",
+   "games": 1107
+  },
+  {
+   "rank": "873",
+   "rank_start": 873,
+   "name": "Project Invincible 2.10",
+   "rating": 1134,
+   "error": 18,
+   "score": "50.9%",
+   "games": 1895
+  },
+  {
+   "rank": "874",
+   "rank_start": 874,
+   "name": "Ronja 0.10.0 64-bit",
+   "rating": 1125,
+   "error": 21,
+   "score": "54.6%",
+   "games": 1044
+  },
+  {
+   "rank": "875",
+   "rank_start": 875,
+   "name": "Scam 0.4 64-bit",
+   "rating": 1114,
+   "error": 20,
+   "score": "49.0%",
+   "games": 1470
+  },
+  {
+   "rank": "876",
+   "rank_start": 876,
+   "name": "Mufasa 0.2.1 64-bit",
+   "rating": 1089,
+   "error": 21,
+   "score": "46.0%",
+   "games": 1153
+  },
+  {
+   "rank": "877",
+   "rank_start": 877,
+   "name": "KillerQueen 2.0b3",
+   "rating": 1087,
+   "error": 19,
+   "score": "47.0%",
+   "games": 1471
+  },
+  {
+   "rank": "878",
+   "rank_start": 878,
+   "name": "Chess 1.3.1 by David Cimbalista",
+   "rating": 1077,
+   "error": 20,
+   "score": "50.1%",
+   "games": 1366
+  },
+  {
+   "rank": "879",
+   "rank_start": 879,
+   "name": "T.rex 1.9",
+   "rating": 1053,
+   "error": 21,
+   "score": "50.2%",
+   "games": 1200
+  },
+  {
+   "rank": "880",
+   "rank_start": 880,
+   "name": "Dragontooth 0.2 Bahamut 64-bit",
+   "rating": 1050,
+   "error": 24,
+   "score": "49.4%",
+   "games": 888
+  },
+  {
+   "rank": "881",
+   "rank_start": 881,
+   "name": "DarkFusch 0.9",
+   "rating": 1040,
+   "error": 21,
+   "score": "59.1%",
+   "games": 1264
+  },
+  {
+   "rank": "882",
+   "rank_start": 882,
+   "name": "Catto 0.12.6 64-bit",
+   "rating": 1026,
+   "error": 20,
+   "score": "54.8%",
+   "games": 1533
+  },
+  {
+   "rank": "883",
+   "rank_start": 883,
+   "name": "Toledo Nanochess Jan/11/2010",
+   "rating": 1018,
+   "error": 20,
+   "score": "52.6%",
+   "games": 1245
+  },
+  {
+   "rank": "884",
+   "rank_start": 884,
+   "name": "Gringo 1.4.9b",
+   "rating": 1017,
+   "error": 21,
+   "score": "49.8%",
+   "games": 1164
+  },
+  {
+   "rank": "885",
+   "rank_start": 885,
+   "name": "QuTeChess 1.0.1t r3",
+   "rating": 1003,
+   "error": 26,
+   "score": "43.8%",
+   "games": 628
+  },
+  {
+   "rank": "886",
+   "rank_start": 886,
+   "name": "Tikov 0.6.3",
+   "rating": 977,
+   "error": 22,
+   "score": "45.7%",
+   "games": 1139
+  },
+  {
+   "rank": "887",
+   "rank_start": 887,
+   "name": "GC-Engine 1.2 64-bit",
+   "rating": 968,
+   "error": 21,
+   "score": "47.5%",
+   "games": 1305
+  },
+  {
+   "rank": "888",
+   "rank_start": 888,
+   "name": "Enxadrista 1.01",
+   "rating": 957,
+   "error": 21,
+   "score": "51.4%",
+   "games": 1402
+  },
+  {
+   "rank": "889",
+   "rank_start": 889,
+   "name": "Megalodon 1.1.0 64-bit",
+   "rating": 935,
+   "error": 34,
+   "score": "59.6%",
+   "games": 359
+  },
+  {
+   "rank": "890",
+   "rank_start": 890,
+   "name": "Neurone XXVII",
+   "rating": 929,
+   "error": 20,
+   "score": "44.7%",
+   "games": 1392
+  },
+  {
+   "rank": "891",
+   "rank_start": 891,
+   "name": "Cassandre 0.24",
+   "rating": 920,
+   "error": 21,
+   "score": "55.5%",
+   "games": 1325
+  },
+  {
+   "rank": "892",
+   "rank_start": 892,
+   "name": "Iota 1.0",
+   "rating": 878,
+   "error": 21,
+   "score": "53.9%",
+   "games": 1308
+  },
+  {
+   "rank": "893",
+   "rank_start": 893,
+   "name": "Valiant Mk8 64-bit",
+   "rating": 857,
+   "error": 22,
+   "score": "49.6%",
+   "games": 1186
+  },
+  {
+   "rank": "894",
+   "rank_start": 894,
+   "name": "ROBOKewlper 0.047a",
+   "rating": 807,
+   "error": 23,
+   "score": "43.1%",
+   "games": 1200
+  },
+  {
+   "rank": "895",
+   "rank_start": 895,
+   "name": "Safrad 2.2.40.360",
+   "rating": 785,
+   "error": 27,
+   "score": "49.7%",
+   "games": 640
+  },
+  {
+   "rank": "896",
+   "rank_start": 896,
+   "name": "Alouette 0.2.1 64-bit",
+   "rating": 777,
+   "error": 25,
+   "score": "42.5%",
+   "games": 737
+  },
+  {
+   "rank": "897",
+   "rank_start": 897,
+   "name": "Algae 1.0 64-bit",
+   "rating": 743,
+   "error": 26,
+   "score": "36.9%",
+   "games": 839
+  },
+  {
+   "rank": "898",
+   "rank_start": 898,
+   "name": "KACE 0.8.2",
+   "rating": 739,
+   "error": 25,
+   "score": "43.6%",
+   "games": 834
+  },
+  {
+   "rank": "899",
+   "rank_start": 899,
+   "name": "Zoe 0.1",
+   "rating": 713,
+   "error": 26,
+   "score": "49.2%",
+   "games": 783
+  },
+  {
+   "rank": "900",
+   "rank_start": 900,
+   "name": "Delimiter 0.1.1 64-bit",
+   "rating": 703,
+   "error": 23,
+   "score": "37.9%",
+   "games": 1131
+  },
+  {
+   "rank": "901",
+   "rank_start": 901,
+   "name": "Hippocampe 0.4.2.0.3 64-bit",
+   "rating": 685,
+   "error": 23,
+   "score": "40.8%",
+   "games": 978
+  },
+  {
+   "rank": "902",
+   "rank_start": 902,
+   "name": "Pyotr Amateur Edition 0.6",
+   "rating": 566,
+   "error": 31,
+   "score": "63.1%",
+   "games": 611
+  },
+  {
+   "rank": "903",
+   "rank_start": 903,
+   "name": "Monchester 1.0 64-bit",
+   "rating": 565,
+   "error": 26,
+   "score": "41.3%",
+   "games": 1038
+  },
+  {
+   "rank": "904",
+   "rank_start": 904,
+   "name": "Dika 0.4209",
+   "rating": 512,
+   "error": 33,
+   "score": "63.5%",
+   "games": 504
+  },
+  {
+   "rank": "905",
+   "rank_start": 905,
+   "name": "Chessputer revision 7 64-bit",
+   "rating": 474,
+   "error": 34,
+   "score": "59.8%",
+   "games": 462
+  },
+  {
+   "rank": "906",
+   "rank_start": 906,
+   "name": "AcquaD 3.9.1 LDC",
+   "rating": 463,
+   "error": 28,
+   "score": "44.4%",
+   "games": 907
+  },
+  {
+   "rank": "907",
+   "rank_start": 907,
+   "name": "Pasteque 0.0.0 64-bit",
+   "rating": 350,
+   "error": 30,
+   "score": "14.7%",
+   "games": 806
+  },
+  {
+   "rank": "908",
+   "rank_start": 908,
+   "name": "EasyPeasy 1.0",
+   "rating": 189,
+   "error": 39,
+   "score": "23.2%",
+   "games": 381
+  }
+ ]
+}

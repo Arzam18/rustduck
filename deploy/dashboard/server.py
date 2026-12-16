@@ -35,6 +35,32 @@ CCRL_TARGETS_FALLBACK = {
                 {"name": "Top 10 (long term)", "rating": 3751, "rank": 10}],
     "reference": [{"rank": 1, "name": "Stockfish 19", "rating": 3792}]}
 
+# Latest CCRL single-CPU list snapshot, written at image build time by
+# fetch_ccrl.py (or refreshed from main if a local copy is absent).
+CCRL_LIST_LOCAL = os.path.join(HERE, "ccrl-blitz-1cpu.json")
+CCRL_LIST_RAW = f"{RAW}/main/deploy/dashboard/ccrl-blitz-1cpu.json"
+
+
+def ccrl_position(ccrl_list, rating):
+    """Approximate rank on the ranked best-version list (ties share a rank)."""
+    engines = (ccrl_list or {}).get("best_versions") or []
+    if not engines or rating is None:
+        return None
+    try:
+        rating = float(rating)
+    except (TypeError, ValueError):
+        return None
+    # Count engines strictly above; this is the standard rank at a rating
+    # interpolated between entries.  Ties count together.
+    above = sum(1 for e in engines if float(e.get("rating", -1e9)) > rating)
+    rank = above + 1
+    nearest = sorted(engines, key=lambda e: abs(float(e.get("rating", -1e9)) - rating))[:3]
+    return {"rating": rating, "rank": rank, "of": len(engines),
+            "computed": (ccrl_list or {}).get("computed"),
+            "nearest": [{"rank": e.get("rank"), "name": e.get("name"),
+                         "rating": e.get("rating"), "error": e.get("error")}
+                        for e in nearest]}
+
 # Seconds each source stays fresh. Worst-case API calls per hour: 20 for the
 # in-progress runs list + 10 for the recent runs list + 3 for commits + at most
 # JOBS_PER_HOUR job-list fetches shared by the live runs (each live run's jobs
@@ -427,6 +453,7 @@ def build_status():
 
     ladder = fetch("ladder", f"{RAW}/main/tests/ladder-log.jsonl", TTL_RAW, jsonl) or []
     sprt = fetch("sprt", f"{RAW}/main/tests/sprt-log.jsonl", TTL_RAW, jsonl) or []
+    sprt_state = fetch("sprt_state", f"{RAW}/sprt-state/latest.json", TTL_RAW, json.loads)
     queue = fetch("queue", f"{RAW}/queue-state/queue.json", TTL_RAW, json.loads) or {}
     qlog = fetch("queue_log", f"{RAW}/queue-state/log.jsonl", TTL_RAW, jsonl) or []
     plan = fetch("plan", f"{RAW}/main/plan.md", TTL_RAW, lambda b: b)
@@ -465,6 +492,20 @@ def build_status():
                 if isinstance(r, dict) and r.get("version") and r.get("date")]
     if not (isinstance(ccrl, dict) and ccrl.get("targets")):
         ccrl = dict(CCRL_TARGETS_FALLBACK, fallback=True)
+    ccrl_list = None
+    try:
+        with open(CCRL_LIST_LOCAL, encoding="utf-8") as fh:
+            ccrl_list = json.load(fh)
+        sources["ccrl_list"] = {"fetched_at": ccrl_list.get("fetched"), "error": None, "local": True}
+    except (OSError, ValueError):
+        ccrl_list = fetch("ccrl_list", CCRL_LIST_RAW, TTL_RAW, json.loads)
+        if isinstance(ccrl_list, dict):
+            sources.setdefault("ccrl_list", {})["local"] = False
+    ccrl_meta = ({"source": ccrl_list.get("source"), "url": ccrl_list.get("url"),
+                  "computed": ccrl_list.get("computed"), "fetched": ccrl_list.get("fetched"),
+                  "engines_listed": ccrl_list.get("engines_listed"),
+                  "all_engines_listed": ccrl_list.get("all_engines_listed")}
+                 if isinstance(ccrl_list, dict) else None)
     short = min(ccrl["targets"], key=lambda t: t["rating"])
     def as_target(t, reached=()):
         return {"rating": t["rating"], "name": t.get("name"), "reached": list(reached),
@@ -637,6 +678,16 @@ def build_status():
                 prior = sum(len(shards) * r * 2 for r in rpw[:-1])
                 inflight.update(games_prior=prior, games_wave_total=len(shards) * rpw[-1] * 2,
                                 games_est=prior + done * rpw[-1] * 2)
+        if (isinstance(sprt_state, dict)
+                and sprt_state.get("test_id") == current.get("test_id")):
+            inflight["partial"] = {
+                "llr": sprt_state.get("llr"), "llr_bounds": sprt_state.get("llr_bounds"),
+                "elo": sprt_state.get("elo"), "ci": sprt_state.get("elo_ci95"),
+                "games": sprt_state.get("games"), "ptnml": sprt_state.get("ptnml"),
+                "wave": sprt_state.get("wave"), "final": sprt_state.get("final"),
+                "status": sprt_state.get("status"), "tc": sprt_state.get("tc"),
+                "updated_at": sprt_state.get("updated_at"),
+            }
 
     runner_usage = build_runner_usage(live, jobs_by_run)
     runner_usage["as_of"] = sources.get("runs", {}).get("fetched_at")
@@ -682,10 +733,14 @@ def build_status():
     delta = round(sum(c["elo"] for c in components), 1)
     strength = None
     if measured:
+        est_rating = round(measured["rating"] + delta, 1)
         strength = {
             "measured": measured,
-            "estimated": {"rating": round(measured["rating"] + delta, 1), "delta": delta,
+            "estimated": {"rating": est_rating, "delta": delta,
                           "components": components},
+            "positions": {"measured": ccrl_position(ccrl_list, measured["rating"]),
+                          "estimated": ccrl_position(ccrl_list, est_rating)},
+            "ccrl_list": ccrl_meta,
             "label": "Estimated = last measured ladder rating + queue SPRT Elo merged since; "
                      "not an official CCRL rating.",
         }

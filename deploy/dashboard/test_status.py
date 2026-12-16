@@ -247,6 +247,22 @@ class BuildStatusTest(unittest.TestCase):
         self.assertIn("g7h1024kb8m", gens)
 
 
+class CcrlPositionTest(unittest.TestCase):
+    def test_rank_from_actual_list(self):
+        data = {"computed": "2026-12-12", "best_versions": [
+            {"rank": "1", "name": "A", "rating": 3700, "error": 5},
+            {"rank": "2-3", "name": "B", "rating": 3690, "error": 5},
+            {"rank": "2-3", "name": "C", "rating": 3690, "error": 5},
+            {"rank": "4", "name": "D", "rating": 3680, "error": 5},
+        ]}
+        p = server.ccrl_position(data, 3685)
+        self.assertIsNotNone(p)
+        assert p is not None
+        self.assertEqual((p["rank"], p["of"], p["computed"]), (4, 4, "2026-12-12"))
+        self.assertEqual(p["nearest"][0]["name"], "B")
+        self.assertIsNone(server.ccrl_position(None, 3685))
+
+
 if __name__ == "__main__":
     unittest.main()
 

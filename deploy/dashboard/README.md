@@ -60,6 +60,25 @@ Worst case ~53 requests/hour, under the 60/hour limit even with the page open
 all day; ETag 304s do not count. If GitHub is unreachable the last good data
 is served with a warning banner. The page polls `/api/status` every minute.
 
+### CCRL position cache
+`fetch_ccrl.py` fetches the CCRL Blitz single-CPU list at Docker build time
+(falling back to the committed `ccrl-blitz-1cpu.json` if the site refuses) and
+stores the 908 ranked best versions with their rating/error and the list's
+computed date. `/api/status` returns `strength.positions.measured` and
+`.estimated`: the approximate rank at that rating (engines strictly above +1),
+plus the three nearest engines. The headline "Comparable place" tile uses the
+estimated position and the list date; `scripts/ccrl-targets.json` still
+supplies the goal thresholds.
+
+### Test details and partial SPRT results
+Click a test name in **Now testing** or a row in **Recent outcomes** to open
+the test dialog: candidate/base, mode, time control, state, wave/shards, LLR
+with bounds, Elo/CI, games, ptnml and the Actions link. The in-flight SPRT
+shows the cumulative result of its last completed wave (`sprt-state/latest.json`),
+so the page has an LLR and Elo while the next wave is still running. The
+`sprt.yml` report job publishes that file to the `sprt-state` branch after
+each wave; the server reads it from raw.githubusercontent.com.
+
 ### CI runners
 The panel counts what is actually running, not the queue's lane settings: the
 in-progress jobs (and jobs waiting for a runner) of every live run, from each

@@ -149,6 +149,20 @@ details summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
 .lperf .label { font-size: 12.5px; color: var(--text-2); text-transform: capitalize; }
 .lperf .big { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .lperf svg { display: block; margin-top: 4px; }
+.clickable { cursor: pointer; }
+.clickable:hover td, .inflight-name.clickable:hover, a.test-link:hover { background: var(--accent-soft); }
+dialog.testdialog { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
+  width: min(760px, calc(100vw - 28px)); max-height: calc(100vh - 40px); padding: 0; box-shadow: 0 12px 48px rgba(0,0,0,.28); }
+dialog.testdialog::backdrop { background: rgba(0,0,0,.45); }
+.testdialog .td-head { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 18px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+.testdialog .td-head h2 { margin: 0; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.testdialog .td-body { padding: 14px 18px 18px; overflow: auto; max-height: calc(100vh - 120px); }
+.testdialog .td-close { font: inherit; font-size: 13px; background: none; border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px; cursor: pointer; color: var(--text-2); }
+.testdialog .kv { grid-template-columns: 120px 1fr; }
+.testdialog .kv dd { overflow-wrap: anywhere; }
+.testdialog .note { margin-top: 14px; }
+a.test-link, .test-link { color: var(--accent); cursor: pointer; }
 </style>
 </head>
 <body>
@@ -222,6 +236,10 @@ details summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
   </section>
   <p class="note" id="footer"></p>
 </main>
+<dialog id="testdialog" class="testdialog" aria-labelledby="testdialog-title">
+  <div class="td-head"><h2 id="testdialog-title">Test details</h2><button type="button" class="td-close" id="testdialog-close">Close</button></div>
+  <div class="td-body" id="testdialog-body"></div>
+</dialog>
 <div class="tip" id="tip"></div>
 <script>
 const REFRESH_MS = 60000;
@@ -240,6 +258,9 @@ function ago(iso) {
 const shortDate = (iso) => iso ? new Date(iso).toLocaleString(undefined, {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"}) : "";
 const eloCi = (elo, ci) => elo == null ? "–" : signed(elo) + (ci ? ` <span style="color:var(--muted)">±${fmt((ci[1] - ci[0]) / 2, 1)}</span>` : "");
 const ghRepo = () => "https://github.com/" + (window.STATUS?.repo || "dukky/rustduck");
+const ccrlPos = (s, key) => (s.strength && s.strength.positions && s.strength.positions[key]) || null;
+const rankLabel = (p) => p ? `#${fmt(p.rank)} of ${fmt(p.of)}` : null;
+const rankTip = (p) => p ? `CCRL Blitz single-CPU list${p.computed ? `, ${esc(p.computed)}` : ""}; best versions only; approximate rank at ${fmt(p.rating)}` : "";
 
 const OUTCOME = {
   merged: ["merged", "b-good"], H1: ["passed", "b-good"], "check-passed": ["check passed", "b-good"],
@@ -248,7 +269,7 @@ const OUTCOME = {
   inconclusive: ["inconclusive", "b-neutral"], "check-inconclusive": ["check inconclusive", "b-neutral"],
   skipped: ["skipped", "b-neutral"], superseded: ["superseded", "b-neutral"], abandoned: ["abandoned", "b-neutral"],
   preempted: ["preempted", "b-warn"], "ladder-logged": ["ladder logged", "b-accent"],
-  dispatched: ["started", "b-accent"], "datagen-dispatched": ["datagen started", "b-accent"],
+  running: ["running", "b-accent"], dispatched: ["started", "b-accent"], "datagen-dispatched": ["datagen started", "b-accent"],
   ladder: ["ladder", "b-accent"], invalid: ["invalid", "b-neutral"], "burst-done": ["burst done", "b-accent"],
 };
 const badge = (k) => { const [t, c] = OUTCOME[k] || [k || "unknown", "b-neutral"]; return `<span class="badge ${c}">${esc(t)}</span>`; };
@@ -287,14 +308,18 @@ function renderTiles(s) {
     return;
   }
   const rank = ct ? approxRank(ct, c.rating) : null;
+  const measPos = ccrlPos(s, "measured"), estPos = ccrlPos(s, "estimated");
+  const estRating = st && st.estimated ? st.estimated.rating : null;
+  const shownPos = estPos || measPos;
   const gap = target.rating - c.rating;
+  const listMeta = (st && st.ccrl_list) || {};
   $("tiles").innerHTML = `
     <div class="tile"><div class="label">Strength (${esc(SELF_TESTED)})</div>
       <div class="big">${fmt(c.rating)}</div>
       <div class="sub">95% interval ${fmt(c.ci?.[0])}–${fmt(c.ci?.[1])} · last ladder <a href="${esc(c.url)}">${ago(c.when)}</a> on <a class="mono" href="${ghRepo()}/commit/${esc(c.sha)}">${esc(c.sha)}</a></div></div>
     <div class="tile"><div class="label">Comparable place on the CCRL Blitz list</div>
-      <div class="big">${rank ? esc(rank.text) : "–"}</div>
-      <div class="sub">where ${fmt(c.rating)} would fall among single-CPU engines (best versions), interpolated from a few list points; Rustduck is not listed</div></div>
+      <div class="big">${shownPos ? esc(rankLabel(shownPos)) : rank ? esc(rank.text) : "–"}</div>
+      <div class="sub">${shownPos ? `estimated <b>${fmt(estRating ?? c.rating)}</b> · measured ${fmt(c.rating)}${measPos ? ` → ${esc(rankLabel(measPos))}` : ""} · from the ${listMeta.computed ? esc(listMeta.computed) : "latest"} single-CPU list (best versions, ${fmt(listMeta.engines_listed || shownPos.of)} engines); not an official place` : "where the rating would fall among single-CPU engines (best versions), interpolated from a few list points; Rustduck is not listed"}</div></div>
     <div class="tile"><div class="label">Next goal${target.name ? ": " + esc(target.name) : ""}</div>
       <div class="big">${fmt(target.rating)}</div>
       <div class="sub">${gap > 0 ? `${fmt(gap)} to go` : "reached"}${target.reached && target.reached.length ? ` · reached: ${target.reached.map(esc).join(", ")}` : ""}</div></div>`;
@@ -581,7 +606,8 @@ function renderInflight(s) {
     const isQueue = (cur.test_id || "").startsWith("q-");
     const pct = cur.shards_total ? Math.round(100 * cur.shards_done / cur.shards_total) : 0;
     const ladder = cur.mode === "ladder";
-    h += `<div class="inflight-name">${esc(ladder ? "Strength ladder on main" : cur.branch)}</div>
+    const p = cur.partial;
+    h += `<div class="inflight-name clickable" data-test="${esc(cur.test_id)}" title="Open test details">${esc(ladder ? "Strength ladder on main" : cur.branch)}</div>
       <div style="margin-bottom:10px"><span class="badge b-accent">${esc(modeName(cur.mode))}</span>
       ${cur.wave ? `<span class="badge b-neutral">wave ${cur.wave}</span>` : ""}
       ${cur.run_status ? `<span class="badge b-neutral">${esc(cur.run_status.replace("_", " "))}</span>` : ""}</div>`;
@@ -590,11 +616,12 @@ function renderInflight(s) {
         <div class="meta">${cur.shards_done}/${cur.shards_total} ${ladder ? "anchor shards" : "shards of this wave"} done, ${cur.shards_running} running</div>`;
     }
     h += `<dl class="kv" style="margin-top:12px">
+      ${p ? `<dt>Partial</dt><dd><b>LLR ${signed(p.llr, 2)}</b> <span class="meta">bounds [${(p.llr_bounds || []).map((x) => signed(x, 2)).join(", ")}]</span><br>Elo ${eloCi(p.elo, p.ci)} · ${fmt(p.games)} games after wave ${p.wave ?? "?"}${p.final ? " · final" : cur.wave ? ` · wave ${cur.wave} running` : ""}</dd>` : `<dt>Partial</dt><dd class="meta">No wave result yet — LLR appears after the current SPRT wave reports.</dd>`}
       ${cur.games_est != null ? `<dt>Games</dt><dd>≈ ${fmt(cur.games_est)} finished (${ladder ? `of ${fmt(cur.games_wave_total)}` : `this wave adds ${fmt(cur.games_wave_total)}`})</dd>` : ""}
       <dt>Started</dt><dd>${shortDate(cur.started)} (${ago(cur.started)})</dd>
       ${ladder ? `<dt>Main</dt><dd><a class="mono" href="${ghRepo()}/commit/${esc(cur.sha)}">${esc((cur.sha || "").slice(0, 7))}</a></dd>`
         : `<dt>Candidate</dt><dd><a class="mono" href="${ghRepo()}/commit/${esc(cur.sha)}">${esc((cur.sha || "").slice(0, 7))}</a> vs main <a class="mono" href="${ghRepo()}/commit/${esc(cur.base_sha)}">${esc((cur.base_sha || "").slice(0, 7))}</a></dd>`}
-      <dt>Test</dt><dd class="mono">${cur.run_url ? `<a href="${esc(cur.run_url)}">${esc(cur.test_id)}</a>` : esc(cur.test_id)}</dd>
+      <dt>Test</dt><dd class="mono">${cur.run_url ? `<a href="${esc(cur.run_url)}">${esc(cur.test_id)}</a>` : esc(cur.test_id)} · <span class="test-link" data-test="${esc(cur.test_id)}" role="button" tabindex="0">details</span></dd>
     </dl>`;
   }
   $("inflight").innerHTML = h;
@@ -621,20 +648,21 @@ function renderOutcomes(s) {
     if (e.outcome === "dispatched") continue;
     if (e.outcome === "ladder-logged") {
       rows.push({when: e.when, name: "CCRL ladder on main", kind: e.outcome, games: e.games,
-        rating: e.rating, rating_ci: e.rating_ci, detail: `${e.sha || ""} · ${e.test_id || ""}`});
+        rating: e.rating, rating_ci: e.rating_ci, test_id: e.test_id,
+        detail: `${e.sha || ""} · ${e.test_id || ""}`});
       continue;
     }
     rows.push({when: e.when, name: e.mode === "ltc-check" ? "main (LTC check)" : e.branch, kind: e.outcome, elo: e.elo, ci: e.ci, games: e.games,
-      detail: [modeName(e.mode), e.reason && !/^speedup, bench identical$/.test(e.reason) ? e.reason : ""].filter(Boolean).join(" · ")});
+      test_id: e.test_id, detail: [modeName(e.mode), e.reason && !/^speedup, bench identical$/.test(e.reason) ? e.reason : ""].filter(Boolean).join(" · ")});
   }
   for (const t of s.sprt) {
     rows.push({when: t.when, name: t.candidate || t.test_id, kind: t.status, elo: t.elo, ci: t.ci, games: t.games,
-      detail: t.tc ? `${t.tc} [${t.bounds.join(", ")}]` : (t.note || ""), url: t.url});
+      test_id: t.test_id, detail: t.tc ? `${t.tc} [${t.bounds.join(", ")}]` : (t.note || ""), url: t.url});
   }
   rows.sort((a, b) => (b.when || "").localeCompare(a.when || ""));
   const all = rows.slice(0, 40), N = 8;
   $("outcomes").innerHTML = rows.length ? `<div class="${wrapClass("outcomes")}"><table><thead><tr><th>Change</th><th>Result</th><th class="num">Elo ± CI</th><th class="num hide-sm">Games</th><th class="hide-sm">When</th></tr></thead><tbody>` +
-    all.map((r, i) => `<tr${extra(i, N)}><td><span class="mono">${r.url ? `<a href="${esc(r.url)}">${esc(r.name)}</a>` : esc(r.name)}</span><div class="meta">${esc(r.detail).slice(0, 140)}<span class="show-sm"> · ${shortDate(r.when)}</span></div></td>
+    all.map((r, i) => `<tr class="${i >= N ? "extra " : ""}${r.test_id ? "clickable" : ""}"${r.test_id ? ` data-test="${esc(r.test_id)}"` : ""}><td><span class="mono">${r.url ? `<a href="${esc(r.url)}">${esc(r.name)}</a>` : esc(r.name)}</span><div class="meta">${esc(r.detail).slice(0, 140)}<span class="show-sm"> · ${shortDate(r.when)}</span></div></td>
       <td>${badge(r.kind)}</td><td class="num">${r.rating != null ? `<b>${fmt(r.rating)}</b> <span class="meta">CCRL scale</span>${r.rating_ci ? `<div class="meta">${fmt(r.rating_ci[0])}–${fmt(r.rating_ci[1])}</div>` : ""}` : eloCi(r.elo, r.ci)}</td><td class="num hide-sm">${fmt(r.games)}</td><td class="meta hide-sm" style="white-space:nowrap">${shortDate(r.when)}</td></tr>`).join("") +
     `</tbody></table></div>${moreButton("outcomes", all.length, N, "results")}<div class="note">Merge-queue log (<span class="mono">log.jsonl</span> on <span class="mono">queue-state</span>) plus manual SPRTs from <span class="mono">tests/sprt-log.jsonl</span> (tests later marked invalid are hidden). Elo is the result of a game test (SPRT) against the engine on main, at that test's time control; ladder rows are self-tested CCRL-scale ratings (not official CCRL ratings).</div>`
     : `<div class="empty">No results yet.</div>`;
@@ -802,6 +830,75 @@ function renderCommits(s) {
     : `<div class="empty">Commit list unavailable.</div>`;
 }
 function renderLists(s) { renderGenerations(s); renderOutcomes(s); renderGains(s); renderCommits(s); }
+
+function findTest(s, id) {
+  const cur = s.queue && s.queue.current;
+  if (cur && cur.test_id === id) return Object.assign({}, cur, {_kind: "current"});
+  const ev = (s.queue_events || []).find((e) => e.test_id === id);
+  if (ev) return Object.assign({}, ev, {_kind: "event"});
+  const t = (s.sprt || []).find((x) => x.test_id === id);
+  if (t) return Object.assign({}, t, {_kind: "sprt"});
+  return null;
+}
+
+function openTestDetail(id) {
+  const s = window.STATUS, r = s && findTest(s, id);
+  const dlg = $("testdialog"), body = $("testdialog-body");
+  if (!r) {
+    $("testdialog-title").textContent = "Test " + id;
+    body.innerHTML = `<div class="empty">No details cached for this test yet.</div>`;
+    dlg.showModal(); return;
+  }
+  const p = r.partial || null;
+  const llr = p ? p.llr : r.llr;
+  const bounds = p ? p.llr_bounds : (r.bounds || null);
+  const elo = p ? p.elo : r.elo;
+  const ci = p ? p.ci : r.ci;
+  const games = p ? p.games : r.games;
+  const tc = p ? p.tc : r.tc;
+  const status = r._kind === "current" ? "running" : (p ? p.status : (r.status || r.outcome || "running"));
+  const when = r.started || r.when || r.updated_at;
+  const run = r.run_url || r.url || null;
+  const label = r.name || r.branch || r.candidate || r.test_id;
+  const title = (r._kind === "current" ? "Now testing: " : "Test: ") + (label || r.test_id);
+  $("testdialog-title").textContent = title;
+  const rows = [];
+  const add = (k, v) => { if (v != null && v !== "") rows.push(`<dt>${k}</dt><dd>${v}</dd>`); };
+  add("Test", `<span class="mono">${esc(r.test_id || "–")}</span>`);
+  add("State", badge(status) + (r._kind === "current" ? " " + (r.run_status ? `<span class="badge b-neutral">${esc(r.run_status.replace("_", " "))}</span>` : "") : ""));
+  add("Mode", r.mode ? esc(modeName(r.mode)) : (tc ? esc(tc) : null));
+  add("Time control", tc ? `<span class="mono">${esc(tc)}</span>` : null);
+  if (r._kind === "current") {
+    add("Wave", r.wave ? `${fmt(r.wave)}${r.shards_total ? ` · ${fmt(r.shards_done)}/${fmt(r.shards_total)} shards done` : ""}` : null);
+    add("Games", r.games_est != null ? `≈ ${fmt(r.games_est)} finished total${r.games_wave_total ? `; this wave adds ${fmt(r.games_wave_total)}` : ""}` : null);
+  }
+  add(p ? "Last wave LLR" : "LLR", llr != null ? `<b>${signed(llr, 2)}</b>${bounds && bounds.length ? ` <span class="meta">bounds [${bounds.map((x) => signed(x, 2)).join(", ")}]</span>` : ""}` : "–");
+  add(p ? "Last wave Elo" : "Elo", elo != null ? eloCi(elo, ci) : (r.rating != null ? `<b>${fmt(r.rating)}</b> <span class="meta">CCRL scale</span>${r.rating_ci ? ` [${fmt(r.rating_ci[0])}, ${fmt(r.rating_ci[1])}]` : ""}` : "–"));
+  add(p ? "Last wave games" : "Games", games != null ? fmt(games) : null);
+  if (r.ptnml || (p && p.ptnml)) add("Ptnml", `<span class="mono">${esc(JSON.stringify(p ? p.ptnml : r.ptnml))}</span>`);
+  if (r.sha) add("Candidate", `<a class="mono" href="${ghRepo()}/commit/${esc(r.sha)}">${esc(String(r.sha).slice(0, 7))}</a>${r.base_sha ? ` vs main <a class="mono" href="${ghRepo()}/commit/${esc(r.base_sha)}">${esc(String(r.base_sha).slice(0, 7))}</a>` : ""}`);
+  else if (r.candidate_sha) add("Candidate", `<span class="mono">${esc(String(r.candidate_sha).slice(0, 7))}</span>`);
+  if (r.base) add("Base", `<span class="mono">${esc(r.base)}</span>`);
+  add("Started", when ? `${shortDate(when)} (${ago(when)})` : null);
+  if (r.reason) add("Reason", esc(r.reason));
+  if (r.verdict) add("Verdict", esc(r.verdict));
+  add("Actions", run ? `<a href="${esc(run)}">Open run</a>` : "–");
+  body.innerHTML = `<dl class="kv">${rows.join("")}</dl>` +
+    (r._kind === "current" ? `<div class="note">LLR is the last completed wave's cumulative result; the current wave's shards are still running and the next report will update it.</div>` : "") +
+    `<div class="note">Test details come from the merge-queue state/log, tests/sprt-log.jsonl and the sprt-state result cache.</div>`;
+  dlg.showModal();
+  try { history.replaceState(null, "", "#test=" + encodeURIComponent(r.test_id || "")); } catch (e) {}
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("a[href]")) return;
+  const el = e.target.closest("[data-test]");
+  if (!el) return;
+  e.preventDefault();
+  openTestDetail(el.dataset.test);
+});
+$("testdialog-close").addEventListener("click", () => $("testdialog").close());
+$("testdialog").addEventListener("click", (e) => { if (e.target === $("testdialog")) $("testdialog").close(); });
 
 // Small markdown renderer for plan.md: headings, paragraphs, lists, tables, code, emphasis, links.
 function inline(t) {
