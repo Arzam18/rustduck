@@ -2470,7 +2470,10 @@ fn quiescence(
     // The move that led here (continuation correction history).
     prev_move: Option<Move>,
 ) -> i32 {
-    search.nodes += 1;
+    // A handoff is the position negamax already counted: count it once.
+    if handoff.is_none() {
+        search.nodes += 1;
+    }
     if search.should_stop() {
         return 0;
     }
