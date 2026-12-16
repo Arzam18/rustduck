@@ -67,8 +67,10 @@ stores the 908 ranked best versions with their rating/error and the list's
 computed date. `/api/status` returns `strength.positions.measured` and
 `.estimated`: the approximate rank at that rating (engines strictly above +1),
 plus the three nearest engines. The headline "Comparable place" tile uses the
-estimated position and the list date; `scripts/ccrl-targets.json` still
-supplies the goal thresholds.
+estimated position and the list date. Rank-based goals (top 100 / top 10) are
+derived from that same list, so the top-10 number moves with the position; the
+fixed short-term 3400 goal stays as written. `scripts/ccrl-targets.json` still
+supplies the goal names and the fixed rating.
 
 ### Test details and partial SPRT results
 Click a test name in **Now testing** or a row in **Recent outcomes** to open
@@ -77,7 +79,12 @@ with bounds, Elo/CI, games, ptnml and the Actions link. The in-flight SPRT
 shows the cumulative result of its last completed wave (`sprt-state/latest.json`),
 so the page has an LLR and Elo while the next wave is still running. The
 `sprt.yml` report job publishes that file to the `sprt-state` branch after
-each wave; the server reads it from raw.githubusercontent.com.
+each wave; the server reads it from raw.githubusercontent.com. Each published
+state keeps the per-wave `history` for the current test. The test dialog plots
+two inline SVG charts from those points: **LLR over games** with the pass/fail
+bounds and continue band, and **Elo vs LLR** for the same waves; each dot's
+tooltip has wave, Elo, LLR and games. Pass is LLR ≥ the upper bound (usually
++2.944), fail is LLR ≤ the lower bound; H0/H1 are the Elo endpoints.
 
 ### CI runners
 The panel counts what is actually running, not the queue's lane settings: the

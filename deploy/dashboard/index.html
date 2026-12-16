@@ -163,6 +163,11 @@ dialog.testdialog::backdrop { background: rgba(0,0,0,.45); }
 .testdialog .kv dd { overflow-wrap: anywhere; }
 .testdialog .note { margin-top: 14px; }
 a.test-link, .test-link { color: var(--accent); cursor: pointer; }
+.sprt-charts { margin-bottom: 14px; }
+.sprt-chart { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px 8px; margin-bottom: 10px; background: var(--bg); }
+.sprt-chart h3 { margin: 0 0 2px; font-size: 13px; color: var(--text); }
+.sprt-chart .sub { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.sprt-chart svg { display: block; width: 100%; height: auto; }
 </style>
 </head>
 <body>
@@ -831,6 +836,77 @@ function renderCommits(s) {
 }
 function renderLists(s) { renderGenerations(s); renderOutcomes(s); renderGains(s); renderCommits(s); }
 
+function sprtCharts(p) {
+  const raw = (Array.isArray(p.history) && p.history.length ? p.history : [p])
+    .filter((h) => h && h.llr != null && h.games != null)
+    .sort((a, b) => (a.wave ?? 0) - (b.wave ?? 0));
+  if (!raw.length) return "";
+  const hist = raw.slice();
+  if (!hist.some((h) => h.wave === p.wave)) hist.push(p);
+  const bounds = p.llr_bounds || hist[hist.length - 1].llr_bounds || [-2.944, 2.944];
+  const loB = Math.min(bounds[0], bounds[1]), hiB = Math.max(bounds[0], bounds[1]);
+  const elo0 = p.elo0 != null ? p.elo0 : 0, elo1 = p.elo1 != null ? p.elo1 : 5;
+  const W = 680, H = 210, m = {l: 46, r: 14, t: 16, b: 32};
+  const b = Math.max(Math.abs(loB), Math.abs(hiB), ...hist.map((h) => Math.abs(h.llr))) * 1.12;
+  const yL = (v) => m.t + (b - v) / (2 * b) * (H - m.t - m.b);
+  const grid = (min, max, x, y, xTicks) => {
+    let g = "";
+    for (const v of [-b, 0, b]) {
+      g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>`;
+      g += `<text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt(v)}</text>`;
+    }
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(hiB)}" y2="${y(hiB)}" stroke="var(--good)" stroke-dasharray="5 4"/>`;
+    g += `<text x="${m.l + 6}" y="${y(hiB) - 5}" font-size="11" fill="var(--good)">pass ${signed(hiB, 2)}</text>`;
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(loB)}" y2="${y(loB)}" stroke="var(--bad)" stroke-dasharray="5 4"/>`;
+    g += `<text x="${m.l + 6}" y="${y(loB) + 14}" font-size="11" fill="var(--bad)">fail ${signed(loB, 2)}</text>`;
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--border)"/>`;
+    return g;
+  };
+
+  // 1) LLR against games: what the SPRT looks like as waves accumulate.
+  const maxG = Math.max(1, ...hist.map((h) => h.games));
+  const xG = (g) => m.l + (g / maxG) * (W - m.l - m.r);
+  let g1 = `<rect x="${m.l}" y="${yL(hiB)}" width="${W - m.l - m.r}" height="${yL(loB) - yL(hiB)}" fill="var(--accent-soft)" opacity="0.35"/>`;
+  g1 += grid(0, maxG, xG, yL);
+  g1 += `<text transform="translate(12 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle" font-size="11" fill="var(--text-2)">LLR</text>`;
+  const linePts = [{games: 0, llr: 0, wave: 0}, ...hist];
+  g1 += `<path d="M${linePts.map((h) => `${xG(h.games)},${yL(h.llr)}`).join("L")}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  hist.forEach((h, i) => {
+    g1 += `<circle cx="${xG(h.games)}" cy="${yL(h.llr)}" r="${i === hist.length - 1 ? 5 : 3.5}" fill="${i === hist.length - 1 ? "var(--accent)" : "var(--surface)"}" stroke="var(--accent)" stroke-width="1.6"><title>wave ${h.wave ?? "?"}: LLR ${signed(h.llr, 2)}, Elo ${signed(h.elo, 2)}, ${fmt(h.games)} games</title></circle>`;
+  });
+  for (const t of [0, maxG / 2, maxG]) {
+    g1 += `<text x="${xG(t)}" y="${H - m.b + 17}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmt(t)}</text>`;
+  }
+  const last = hist[hist.length - 1];
+  g1 += `<text x="${W - m.r - 4}" y="${yL(last.llr) - 10}" text-anchor="end" font-size="12" font-weight="600" fill="var(--text)">${signed(last.llr, 2)}</text>`;
+
+  // 2) Elo versus LLR: the same wave points in the (Elo, LLR) plane.
+  const epts = hist.filter((h) => h.elo != null);
+  let g2 = "";
+  if (epts.length) {
+    const eLo = Math.min(elo0, ...epts.map((h) => h.elo)) - 2;
+    const eHi = Math.max(elo1, ...epts.map((h) => h.elo)) + 2;
+    const xE = (v) => m.l + ((v - eLo) / Math.max(1e-9, eHi - eLo)) * (W - m.l - m.r);
+    g2 += `<rect x="${m.l}" y="${yL(hiB)}" width="${W - m.l - m.r}" height="${yL(loB) - yL(hiB)}" fill="var(--accent-soft)" opacity="0.35"/>`;
+    g2 += grid(eLo, eHi, xE, yL);
+    g2 += `<line x1="${xE(elo0)}" x2="${xE(elo0)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--muted)" stroke-dasharray="2 4"/>`;
+    g2 += `<text x="${xE(elo0) + 4}" y="${H - m.b - 6}" font-size="11" fill="var(--muted)">H0 ${fmt(elo0)}</text>`;
+    g2 += `<line x1="${xE(elo1)}" x2="${xE(elo1)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--muted)" stroke-dasharray="2 4"/>`;
+    g2 += `<text x="${xE(elo1) + 4}" y="${H - m.b - 6}" font-size="11" fill="var(--muted)">H1 ${fmt(elo1)}</text>`;
+    g2 += `<text transform="translate(12 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle" font-size="11" fill="var(--text-2)">LLR</text>`;
+    g2 += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--text-2)">Elo estimate</text>`;
+    g2 += `<path d="M${epts.map((h) => `${xE(h.elo)},${yL(h.llr)}`).join("L")}" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity=".75"/>`;
+    epts.forEach((h, i) => {
+      g2 += `<circle cx="${xE(h.elo)}" cy="${yL(h.llr)}" r="${i === epts.length - 1 ? 5 : 3.5}" fill="${i === epts.length - 1 ? "var(--accent)" : "var(--surface)"}" stroke="var(--accent)" stroke-width="1.6"><title>wave ${h.wave ?? "?"}: Elo ${signed(h.elo, 2)}, LLR ${signed(h.llr, 2)}, ${fmt(h.games)} games</title></circle>`;
+    });
+  }
+  return `<div class="sprt-charts">
+    <div class="sprt-chart"><h3>SPRT evidence: LLR over games</h3><div class="sub">Each dot is a completed wave. Pass at LLR ≥ ${signed(hiB, 2)}, fail at LLR ≤ ${signed(loB, 2)}; shaded band is the continue region.</div>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="LLR over games with pass and fail bounds">${g1}</svg></div>
+    ${epts.length ? `<div class="sprt-chart"><h3>Elo vs LLR</h3><div class="sub">The same wave points: Elo estimate on the x-axis, LLR on the y-axis. H0 = ${fmt(elo0)} Elo, H1 = ${fmt(elo1)} Elo.</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Elo estimate versus LLR with pass and fail bounds">${g2}</svg></div>` : ""}
+  </div>`;
+}
+
 function findTest(s, id) {
   const cur = s.queue && s.queue.current;
   if (cur && cur.test_id === id) return Object.assign({}, cur, {_kind: "current"});
@@ -883,7 +959,7 @@ function openTestDetail(id) {
   if (r.reason) add("Reason", esc(r.reason));
   if (r.verdict) add("Verdict", esc(r.verdict));
   add("Actions", run ? `<a href="${esc(run)}">Open run</a>` : "–");
-  body.innerHTML = `<dl class="kv">${rows.join("")}</dl>` +
+  body.innerHTML = (p ? sprtCharts(p) : "") + `<dl class="kv">${rows.join("")}</dl>` +
     (r._kind === "current" ? `<div class="note">LLR is the last completed wave's cumulative result; the current wave's shards are still running and the next report will update it.</div>` : "") +
     `<div class="note">Test details come from the merge-queue state/log, tests/sprt-log.jsonl and the sprt-state result cache.</div>`;
   dlg.showModal();

@@ -41,6 +41,46 @@ CCRL_LIST_LOCAL = os.path.join(HERE, "ccrl-blitz-1cpu.json")
 CCRL_LIST_RAW = f"{RAW}/main/deploy/dashboard/ccrl-blitz-1cpu.json"
 
 
+def ccrl_rank_threshold(ccrl_list, rank):
+    """Return the rating at a 1-based rank on the cached best-version list."""
+    engines = (ccrl_list or {}).get("best_versions") or []
+    if not isinstance(rank, int) or rank < 1 or len(engines) < rank:
+        return None
+    e = engines[rank - 1]
+    try:
+        return {"rating": float(e["rating"]), "rank": e.get("rank", rank),
+                "name": e.get("name"), "error": e.get("error"),
+                "computed": (ccrl_list or {}).get("computed")}
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def ccrl_targets_with_list(ccrl, ccrl_list):
+    """Power rank-based goals from the same cached list as the position tile.
+
+    The short-term fixed rating (3400) stays as written; top-100/top-10 goals
+    are refreshed to the rating at that rank on the current list.
+    """
+    if not isinstance(ccrl, dict) or not isinstance(ccrl_list, dict):
+        return ccrl
+    out = dict(ccrl)
+    out["list_computed"] = ccrl_list.get("computed")
+    targets = []
+    for src in ccrl.get("targets") or []:
+        t = dict(src)
+        if t.get("rank") in (100, 10):
+            th = ccrl_rank_threshold(ccrl_list, t["rank"])
+            if th:
+                t.update(rating=th["rating"], rating_source="ccrl_list",
+                         list_rank=th["rank"], list_computed=th["computed"],
+                         note=f"#{t['rank']} on the {th['computed']} list: "
+                              f"#{th['rank']} {th['name']} {th['rating']:g}"
+                              + (f" ±{th['error']}" if th.get("error") is not None else ""))
+        targets.append(t)
+    out["targets"] = targets
+    return out
+
+
 def ccrl_position(ccrl_list, rating):
     """Approximate rank on the ranked best-version list (ties share a rank)."""
     engines = (ccrl_list or {}).get("best_versions") or []
@@ -506,10 +546,12 @@ def build_status():
                   "engines_listed": ccrl_list.get("engines_listed"),
                   "all_engines_listed": ccrl_list.get("all_engines_listed")}
                  if isinstance(ccrl_list, dict) else None)
+    ccrl = ccrl_targets_with_list(ccrl, ccrl_list)
     short = min(ccrl["targets"], key=lambda t: t["rating"])
     def as_target(t, reached=()):
         return {"rating": t["rating"], "name": t.get("name"), "reached": list(reached),
-                "label": "CCRL Blitz" + (f", #{t['rank']} on the single-CPU list" if t.get("rank") else "")}
+                "label": "CCRL Blitz" + (f", #{t['rank']} on the single-CPU list" if t.get("rank") else "")
+                         + (f" ({t['list_computed']})" if t.get("list_computed") else "")}
     target = as_target(short)
     rounds = {m: (s["rounds_per_shard"], s.get("max_rounds_per_shard", s["rounds_per_shard"]))
               for m, s in qcfg.get("modes", {}).items()} or ROUNDS
@@ -686,6 +728,8 @@ def build_status():
                 "games": sprt_state.get("games"), "ptnml": sprt_state.get("ptnml"),
                 "wave": sprt_state.get("wave"), "final": sprt_state.get("final"),
                 "status": sprt_state.get("status"), "tc": sprt_state.get("tc"),
+                "elo0": sprt_state.get("elo0"), "elo1": sprt_state.get("elo1"),
+                "history": sprt_state.get("history") or [],
                 "updated_at": sprt_state.get("updated_at"),
             }
 

@@ -263,6 +263,22 @@ class CcrlPositionTest(unittest.TestCase):
         self.assertIsNone(server.ccrl_position(None, 3685))
 
 
+class CcrlTargetsTest(unittest.TestCase):
+    def test_top_ten_uses_cached_list(self):
+        ccrl = {"computed": "2026-11-07", "targets": [
+            {"name": "3400", "rating": 3400, "rank": 131},
+            {"name": "Top 100", "rating": 3506, "rank": 100},
+            {"name": "Top 10", "rating": 3751, "rank": 10},
+        ]}
+        lst = {"computed": "2026-12-12", "best_versions": [
+            {"rank": str(i + 1), "name": f"E{i+1}", "rating": 3800 - i, "error": 5}
+            for i in range(100)]}
+        out = server.ccrl_targets_with_list(ccrl, lst)
+        self.assertEqual(out["targets"][1]["rating"], 3701)   # rank 100
+        self.assertEqual(out["targets"][2]["rating"], 3791)   # rank 10
+        self.assertEqual(out["targets"][2]["list_computed"], "2026-12-12")
+
+
 if __name__ == "__main__":
     unittest.main()
 
