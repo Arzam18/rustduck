@@ -53,6 +53,8 @@ _Last updated: 2026-12-16 20:30 (UK)._
 - **Queued next:** `node-count-once-v2:nonreg` (bench 186266 -> 148168): quiescence no longer counts a position negamax handed over; fixed-depth PV, scores and best moves match main. Fixed-node budgets after it search ~20% more real positions.
 - **Fresh validation set, done 21:34:** `val-g19` (1,051,838 positions, main 6c9db3d, seeds 2102 + 2103); `val-current.bin` now points at it (it had still pointed at the 13 Nov `valL1008`). Report it alongside `val-t80-mar.bin`, separately (rule and provenance in `docs/nnue-experiments.md`). `netloop.py` takes one val file; add the second when the next net job needs it.
 - **Next SPSA, drafted, not dispatched:** `tune/spsa-latequiet.json`: 12 late-quiet and LMR parameters (FutilityMarginD1, LmpLimitD1-3, the three history multipliers, SeeQuietMargin, LmrTableDiv/Base, LmrHistMul1024, LmrChildEvalMargin), combine=sum, 4,800 iterations over 20 rounds, 20+0.2, Hash 16 (as post10). `spsa.py check` passes. Dispatch when the LTC lane can spare runners or on the owner's go. FutilityMarginD2 is dead (only `uci.rs` sets it): remove it in a later cleanup.
+- **Material experts (`kb16m-e4`), started 22:37:** owner go 16 Dec. Trainer layout on `nnue-experts-ft` (2b1ba78 = the production trainer `trainer-ft-step` + the layout); engine layout on `nnue-experts` (77fdfc7, not active on main; bench and both eval hashes identical). With main's net tiled into all four bands the E4 engine searches the identical tree (bench 186266); laptop NPS about -2% (rough). GPU: two 1/30 arms (seeds 1, 2) from the same one-bucket init as the width arms. Then on the desktop CPU, after the Multi-ProbCut screen: an 8-round pinned NPS A/B, and e4 s1/s2 vs H1536 s1/s2, 2,000 games each at 200k nodes, both sides on the same engine commit. Pass = clearly above the seed noise (±8) and a time-equal estimate (node Elo minus NPS cost) that stays positive; then a full-scale experts net (~22 h GPU) needs its own go. `/mnt/e/rd-experts-1216/summary.log`.
+- **Trainer on main:** the production trainer (`trainer-ft-step`: `--wdl-skip`, `--ft-clip`, `--ft-step`) was never merged; every net since 6 Dec was trained from that branch. Reviewed and queued as `speedup` on 16 Dec.
 - **Desktop disk:** WSL root was at 17 GB; moved `~/agent-runs/cpu-head` and `labels` to `/mnt/e/agent-runs-archive` (symlinks left), now 24 GB free.
 
 ## Priorities through the next release
@@ -167,8 +169,8 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 | Resource | Doing | Next |
 |---|---|---|
 | CI | `correctness-stack:ltc` queued; a main-vs-1.0 self SPRT running (dispatched 18:30). | Multi-ProbCut at LTC if its desktop screen passes; a properly configured SPSA (sum) on a small group after that. |
-| Desktop GPU | Idle (no net question with a stated gain is ready; MoE experts wait for the width calibration). | MoE-NNUE trainer work if the 1/30 proxy sees width above seed noise. |
-| Desktop CPU | Width calibration games (12 threads, ~2 h from 20:11), then the Multi-ProbCut screen (~4–5 h). | Read both summaries; plan.md update. |
+| Desktop GPU | Material-experts 1/30 arms (two seeds, from 22:37). | Experts games decide whether a full-scale experts net is worth ~22 h. |
+| Desktop CPU | Multi-ProbCut screen (from 22:14, ~4-5 h), then experts NPS A/B and 2 x 2,000 experts games (~2 h). | Read `rd-mpc-1216` and `rd-experts-1216` summaries. |
 | Laptop | Short bursts for builds, correctness checks and games (owner, 14 Dec). | Use x86 for speed work. |
 
 ## Results of 11-12 December (compact; details in the archive log)
