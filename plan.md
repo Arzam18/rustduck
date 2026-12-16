@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-16 19:00 (UK)._
+_Last updated: 2026-12-16 20:30 (UK)._
 
 ## Status
 
@@ -42,6 +42,15 @@ _Last updated: 2026-12-16 19:00 (UK)._
 - **Finished:** `spsa-post10` completed all 40 rounds on 16 Dec (run `49801242912`; 20+0.2, 12 shards x 20 iterations x 8 pairs, 40 rounds; 153,600 games). **Do not queue the full 32-parameter final point.** Final values are essentially the starting defaults: the biggest move was `LmrTableDiv` 1925 -> 1970 (+2.6% of its range), with `ThreatEscapeBonus` 8085 -> 8047 and most parameters below 1% of range; none near a bound. The zero-start history terms also stayed tiny (`FutilityHistMul` 0 -> -0.073, `LmpHistMul16` 0 -> -0.008, `SeeQuietHistMul` 0 -> +0.106).
 - **Why it moved nothing:** the config used `combine=mean` with `total_iterations=800`. In `scripts/spsa.py`, mean advances only one chain's worth of iterations per round, so 40 rounds x 20 iterations = 800 effective updates, not the 12 x 20 x 40 = 9,600 implied by the commit message. The older `tune/spsa-params.json` note already warned that mean moved one chain's worth; the useful 9,600-iteration run used `combine=sum`. With 32 parameters and 8 pairs/iteration this was too little signal. This was a configuration error, not evidence that the defaults are optimal; only runner time was lost.
 - **Next SPSA:** use `combine=sum` and set `total_iterations = shards x iterations x rounds` (e.g. 12 x 20 x 40 = 9,600), or explicitly multiply rounds by shards if keeping mean. Cut to ~10-16 high-impact parameters or one of the `tune/spsa-coupling-*.json` groups; keep 20+0.2 for transfer and validate any candidate at LTC. Add a pre-dispatch guard in `scripts/spsa.py`/`spsa.yml` checking `total_iterations` against `combine`, shards, iterations and rounds.
+
+## 16 December 2026 — evening (queue results and next work)
+
+- **Queue results:** `fix-preroot-repetition-v2` reached the cap at **+3.27 [−0.17, 6.70]** (9,576 LTC games, inconclusive); `fix-endgame-correctness` H0 at −0.77 [−5.00, 3.46] (4,968); `fix-qs-stalemate-fast-r2` H0 at −4.30 [−10.03, 1.42] (2,664). The queue was then empty.
+- **Queued:** `correctness-stack:ltc` = the repetition fix + `aspiration-mate-window` (15e9a4e) + quiescence contact checks with the pin filter (da8bfa8), the correctness batch both held items were waiting for. Bench 186272; 88 tests, perft and selftest 200 pass.
+- **SPSA guard (9e42e85):** the SPSA workflow's first round now runs `spsa.py check`, which refuses a dispatch whose rounds do not finish the schedule, and refuses `combine=mean` with several shards unless the params file sets `"allow_mean": true`.
+- **Width calibration games (desktop, started 20:11):** the three 1/30 nets from 15 Dec were trained but never played. Now playing H1536 s1 vs H1024 s1 (width) and H1536 s1 vs s2 (seed noise), 2,000 games each at 200k nodes, in parallel; results in `/mnt/e/rd-width-1215.TuBvl3/summary.log`. Width is measured at fixed nodes, so it shows eval quality without the H1536 speed cost.
+- **Multi-ProbCut screen (desktop, after the width games):** `mpc-trials` (a0276bd, bench identical) runs enabled trials cheapest first. Four arms vs the same binary with trials off, 2,000 games each at 200k nodes: dummy control, wide-shallow (margin 300, reduction 5, depth ≥ 8), accurate-deep (170, 2, ≥ 10), both. Pass ≥ +8 and above the control → set defaults and queue `ltc`; otherwise close. `/mnt/e/rd-mpc-1216/summary.log`.
+- **Desktop disk:** WSL root was at 17 GB; moved `~/agent-runs/cpu-head` and `labels` to `/mnt/e/agent-runs-archive` (symlinks left), now 24 GB free.
 
 ## Priorities through the next release
 
@@ -154,9 +163,9 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 
 | Resource | Doing | Next |
 |---|---|---|
-| CI | Pre-root repetition LTC wave 3 and SPSA `spsa-post10` round 32 queued | Endgame correctness, then horizon stalemate. When SPSA finishes, review the final settings and queue the candidate. |
-| Desktop GPU | H1024 seed 1 finished at 21:44 UK. H1536 seed 2 followed immediately. GPU limit observed at 275 W. | Verify the seed-repeat export. Use the first open test slot for the paired comparisons. |
-| Desktop CPU | Late-quiet, singular-verification, refutation-order, and quiet-history speed checks are complete. The checks used one core alongside GPU training. Builds and training outputs use a data drive. WSL root has 17 GiB free. | The GPU trainer uses two host threads. The fixed-node width comparisons are deferred until the exports are ready and a test slot is available. |
+| CI | `correctness-stack:ltc` queued; a main-vs-1.0 self SPRT running (dispatched 18:30). | Multi-ProbCut at LTC if its desktop screen passes; a properly configured SPSA (sum) on a small group after that. |
+| Desktop GPU | Idle (no net question with a stated gain is ready; MoE experts wait for the width calibration). | MoE-NNUE trainer work if the 1/30 proxy sees width above seed noise. |
+| Desktop CPU | Width calibration games (12 threads, ~2 h from 20:11), then the Multi-ProbCut screen (~4–5 h). | Read both summaries; plan.md update. |
 | Laptop | Short bursts for builds, correctness checks and games (owner, 14 Dec). | Use x86 for speed work. |
 
 ## Results of 11-12 December (compact; details in the archive log)
