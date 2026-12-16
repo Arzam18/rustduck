@@ -1,0 +1,94 @@
+{
+  "comment": "DRAFT 16 Dec, not dispatched. Late-quiet pruning + LMR group (12 params), the area the Clover-loss ablations point at (futility, LMP, LMR for late quiets). Starts from main's defaults (checked against `uci` on 16 Dec); bounds and c_end as spsa-post10. Schedule: combine=sum, 12 shards x 20 iterations x 8 pairs x 20 rounds = 4800 iterations (~400 per parameter, as the 9600-iteration 19-parameter run of 19-25 Nov), 20+0.2, ~1.5 days at ~1.7 h per round. FutilityMarginD2 left out: search never reads it. Dispatch settings: {\"tc\": \"20+0.2\", \"hash\": 16, \"shards\": 12, \"iterations\": 20, \"pairs\": 8, \"rounds\": 20, \"combine\": \"sum\"}",
+  "iteration": 0,
+  "total_iterations": 4800,
+  "alpha": 0.602,
+  "gamma": 0.101,
+  "A_ratio": 0.1,
+  "params": {
+    "FutilityMarginD1": {
+      "value": 78,
+      "min": 28.0,
+      "max": 128.0,
+      "c_end": 10.0,
+      "r_end": 0.002
+    },
+    "LmpLimitD1": {
+      "value": 6,
+      "min": 3.0,
+      "max": 9.0,
+      "c_end": 0.6,
+      "r_end": 0.002
+    },
+    "LmpLimitD2": {
+      "value": 9,
+      "min": 4.5,
+      "max": 13.5,
+      "c_end": 0.9,
+      "r_end": 0.002
+    },
+    "LmpLimitD3": {
+      "value": 13,
+      "min": 6.5,
+      "max": 19.5,
+      "c_end": 1.3,
+      "r_end": 0.002
+    },
+    "FutilityHistMul": {
+      "value": 0,
+      "min": -32.0,
+      "max": 32.0,
+      "c_end": 6.4,
+      "r_end": 0.002
+    },
+    "LmpHistMul16": {
+      "value": 0,
+      "min": -19.2,
+      "max": 19.2,
+      "c_end": 3.8,
+      "r_end": 0.002
+    },
+    "SeeQuietMargin": {
+      "value": 19,
+      "min": 9.5,
+      "max": 28.5,
+      "c_end": 1.9,
+      "r_end": 0.002
+    },
+    "SeeQuietHistMul": {
+      "value": 0,
+      "min": -32.0,
+      "max": 32.0,
+      "c_end": 6.4,
+      "r_end": 0.002
+    },
+    "LmrTableDiv": {
+      "value": 1925,
+      "min": 1200,
+      "max": 2887.5,
+      "c_end": 168.8,
+      "r_end": 0.002
+    },
+    "LmrTableBase": {
+      "value": 448,
+      "min": 224.0,
+      "max": 672.0,
+      "c_end": 44.8,
+      "r_end": 0.002
+    },
+    "LmrHistMul1024": {
+      "value": 1080,
+      "min": 540.0,
+      "max": 1620.0,
+      "c_end": 108.0,
+      "r_end": 0.002
+    },
+    "LmrChildEvalMargin": {
+      "value": 13,
+      "min": 3.0,
+      "max": 23.0,
+      "c_end": 2.0,
+      "r_end": 0.002
+    }
+  }
+}
