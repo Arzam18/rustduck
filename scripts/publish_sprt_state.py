@@ -51,6 +51,10 @@ def main():
         return 0
     with open(RESULT, encoding="utf-8") as fh:
         data = json.load(fh)
+    test_id = str(data.get("test_id") or "")
+    if not test_id.startswith("q-"):
+        print(f"not a merge-queue test ({test_id}); not publishing to {BRANCH}", file=sys.stderr)
+        return 0
     data["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     repo = os.environ["GITHUB_REPOSITORY"]
     # Create the state branch on first use, pointing at this run's commit.
