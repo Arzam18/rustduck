@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-16 18:20 (UK)._
+_Last updated: 2026-12-16 18:35 (UK)._
 
 ## Status
 
@@ -67,6 +67,8 @@ Full designs: [docs/research-2026-12-16-cpu-options.md](docs/research-2026-12-16
 5. **Tiny policy head + cousin engine** — research lane, not a strength bet yet: hard best-move labels from the engine at low nodes (pool records lack the move played), ~0.25M-param policy MLP; root-only prior in Rustduck (one STC branch, kill if no gain) and a searchless/policy-only baseline plus a batched Gumbel-MCTS cousin (16-lane AVX-512; must beat 2204 by +300-500 at ~5k sims/move or it is an exhibit).
 
 Not trying now: dense 5-20 GB nets (memory bandwidth, training state, ~2300-2600 internal ceiling), full best-first/PNS search, learned gates beyond fixed material bands, retrieval/comparator/SAT/plan search, LUT nets for the main eval, bandit root.
+
+Cross-game background (shogi NNUE and df-pn mate solvers, Go/KataGo low-visit MCTS tricks, Arimaa SHARP, Othello EDAX/MPC, checkers/Connect4/Gomoku solvers, Xiangqi Pikafish) and the extra small ideas it suggests (NNUE state-feature block, threat-space VCF/VCT tool, tablebase probe check): [docs/research-2026-12-16-cross-game-cpu.md](docs/research-2026-12-16-cross-game-cpu.md).
 
 ## Audit follow-up, 13–15 December
 
