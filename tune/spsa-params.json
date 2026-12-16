@@ -13,13 +13,6 @@
       "c_end": 15,
       "r_end": 0.002
     },
-    "FutilityMarginD2": {
-      "value": 228,
-      "min": 80,
-      "max": 500,
-      "c_end": 25,
-      "r_end": 0.002
-    },
     "ReverseFutilityMarginD1": {
       "value": 51,
       "min": 30,
