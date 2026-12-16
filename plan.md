@@ -51,7 +51,7 @@ _Last updated: 2026-12-16 20:30 (UK)._
 - **Width calibration games (desktop, started 20:11):** the three 1/30 nets from 15 Dec were trained but never played. Now playing H1536 s1 vs H1024 s1 (width) and H1536 s1 vs s2 (seed noise), 2,000 games each at 200k nodes, in parallel; results in `/mnt/e/rd-width-1215.TuBvl3/summary.log`. Width is measured at fixed nodes, so it shows eval quality without the H1536 speed cost.
 - **Multi-ProbCut screen (desktop, after the width games):** `mpc-trials` (a0276bd, bench identical) runs enabled trials cheapest first. Four arms vs the same binary with trials off, 2,000 games each at 200k nodes: dummy control, wide-shallow (margin 300, reduction 5, depth ≥ 8), accurate-deep (170, 2, ≥ 10), both. Pass ≥ +8 and above the control → set defaults and queue `ltc`; otherwise close. `/mnt/e/rd-mpc-1216/summary.log`.
 - **Queued next:** `node-count-once-v2:nonreg` (bench 186266 -> 148168): quiescence no longer counts a position negamax handed over; fixed-depth PV, scores and best moves match main. Fixed-node budgets after it search ~20% more real positions.
-- **Fresh validation set (desktop, started 21:00):** `val-g19` from current main, seeds 2102 + 2103, 5,400 games each at 5,000 nodes, in `/mnt/e/rd-val-1216`; then point `val-current.bin` at it and add the provenance row in `docs/nnue-experiments.md`. Note: `val-current.bin` had still pointed at the 13 Nov `valL1008`.
+- **Fresh validation set, done 21:34:** `val-g19` (1,051,838 positions, main 6c9db3d, seeds 2102 + 2103); `val-current.bin` now points at it (it had still pointed at the 13 Nov `valL1008`). Report it alongside `val-t80-mar.bin`, separately (rule and provenance in `docs/nnue-experiments.md`). `netloop.py` takes one val file; add the second when the next net job needs it.
 - **Next SPSA, drafted, not dispatched:** `tune/spsa-latequiet.json`: 12 late-quiet and LMR parameters (FutilityMarginD1, LmpLimitD1-3, the three history multipliers, SeeQuietMargin, LmrTableDiv/Base, LmrHistMul1024, LmrChildEvalMargin), combine=sum, 4,800 iterations over 20 rounds, 20+0.2, Hash 16 (as post10). `spsa.py check` passes. Dispatch when the LTC lane can spare runners or on the owner's go. FutilityMarginD2 is dead (only `uci.rs` sets it): remove it in a later cleanup.
 - **Desktop disk:** WSL root was at 17 GB; moved `~/agent-runs/cpu-head` and `labels` to `/mnt/e/agent-runs-archive` (symlinks left), now 24 GB free.
 
@@ -247,7 +247,6 @@ main net is cheap enough to beat any front-end filter. Reopen only with a new si
 
 - **Self-play vs ladder:** STC self-play gains have shown at roughly 0.3-0.5x on the ladder. Weight LTC results over STC.
 - **Anchors near the top:** the ladder's anchors reach 3773; add stronger anchors before the ladder passes ~3720.
-- **Validation set:** `val-current.bin` still points at the November set; make a fresh held-out set before the next net is judged on validation loss (`docs/nnue-experiments.md`, "Validation sets").
 - **Fixed-node tests count nodes twice** at the negamax-to-qsearch handover (~16% of counted nodes) until `node-count-once` merges; fixed-node budgets and peer comparisons are skewed by that much.
 - **Time management** is tested at 60+0.6 and 10+0.1; CCRL also plays 40/15.
 - **Lazy SMP** is merged (+80 at 4 threads vs 1, STC) but not tuned for strength at 4 threads.
@@ -285,5 +284,5 @@ Planned work that slipped in the past is kept here with a trigger, and re-checke
 | H1536 i8x4 (QAT) net | 12 Dec | STC running | release candidate |
 | 512-bit head L1 and FtStore i10 | 12 Dec | merged | - |
 | Loss-based data selection CI SPRTs | 12 Dec | deferred | after the release |
-| Fresh validation set | 10 Dec | not done | before the next net is judged on val |
+| Fresh validation set | 10 Dec | done 16 Dec (`val-g19`) | - |
 | Bot time-management redesign | 10 Dec | not started | cap only genuine overspends; after the release |
