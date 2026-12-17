@@ -103,6 +103,19 @@ fn ray_mask_inclusive(from: u8, to: u8) -> u64 {
     mask
 }
 
+/// Castling-rights bits kept after a move from or to each square: a1, e1, h1,
+/// a8, e8, h8 clear the rights tied to them (bits: 1 = K, 2 = Q, 4 = k, 8 = q).
+const CASTLE_MASK: [u8; 64] = {
+    let mut t = [0xFFu8; 64];
+    t[0] = !2;
+    t[4] = !(1 | 2);
+    t[7] = !1;
+    t[56] = !8;
+    t[60] = !(4 | 8);
+    t[63] = !4;
+    t
+};
+
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 enum PieceType {
     Pawn,
@@ -827,54 +840,9 @@ impl Board {
             }
         }
 
-        match moving_piece.color {
-            Color::White => {
-                if moving_piece.kind == PieceType::King {
-                    self.castling &= !(1 | 2);
-                }
-                if moving_piece.kind == PieceType::Rook {
-                    if mv.from() == 0 {
-                        self.castling &= !2;
-                    }
-                    if mv.from() == 7 {
-                        self.castling &= !1;
-                    }
-                }
-                if let Some(c) = captured {
-                    if c.kind == PieceType::Rook {
-                        if mv.to() == 56 {
-                            self.castling &= !8;
-                        }
-                        if mv.to() == 63 {
-                            self.castling &= !4;
-                        }
-                    }
-                }
-            }
-            Color::Black => {
-                if moving_piece.kind == PieceType::King {
-                    self.castling &= !(4 | 8);
-                }
-                if moving_piece.kind == PieceType::Rook {
-                    if mv.from() == 56 {
-                        self.castling &= !8;
-                    }
-                    if mv.from() == 63 {
-                        self.castling &= !4;
-                    }
-                }
-                if let Some(c) = captured {
-                    if c.kind == PieceType::Rook {
-                        if mv.to() == 0 {
-                            self.castling &= !2;
-                        }
-                        if mv.to() == 7 {
-                            self.castling &= !1;
-                        }
-                    }
-                }
-            }
-        }
+        // Castling rights: a king or rook leaving its home square, or a capture on a
+        // rook's home square, removes the rights tied to it (one table lookup per square).
+        self.castling &= CASTLE_MASK[mv.from() as usize] & CASTLE_MASK[mv.to() as usize];
 
         if self.side_to_move == Color::Black {
             self.fullmove_number += 1;
