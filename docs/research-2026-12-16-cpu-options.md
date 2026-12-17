@@ -29,7 +29,7 @@ NNUE + alpha-beta (YaneuraOu-search engines win WCSC/Denryu) + df-pn mate solver
 top engine is alpha-beta + pattern eval + Multi-ProbCut; Arimaa's 2015 Challenge was won by
 depth-limited alpha-beta + a designed evaluation (SHARP, Wu); top Go on CPU (pre-DL heavy
 playouts/RAVE, now KataGo-style MCTS) is behind top alpha-beta at our budget. The live peer
-is Triumviratus (CCRL Blitz 1CPU #1, 3796 ± 18 on the 14 Nov list): input-layer "expert"
+is Triumviratus (CCRL Blitz single-CPU #2 behind Stockfish 19 on the 12 Dec list: 8.0 at 3787 ± 12; it was #1 at 3796 ± 18 on the 14 Nov list; 9.0 not yet listed): input-layer "expert"
 buckets by material, one active at a time.
 
 ## A. Material-banded input experts (MoE-NNUE) — main bet

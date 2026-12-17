@@ -430,7 +430,7 @@ For refactors:
 ## Current strategic priorities
 See `plan.md` for the live version (its Status table is the source of truth; the dated log up to 12 Dec 2026 is
 `docs/archive/plan-log-2026-12-12.md`). In short (2026-12-12, 3677 self-tested CCRL-scale, not an official CCRL rating):
-1. Release Rustduck 1.0 (13 Dec), then 3700 and CCRL Blitz top 10 (3751).
+1. Release Rustduck 1.0 (13 Dec), then 3700 and CCRL Blitz top 10 (3758 on the 12 Dec list).
 2. **Search is the gap:** vs Clover 9.1, -46 at 200k nodes and -93 at 10+0.1 (12 Dec); the per-node cost is a fixed ~2x
    in the shallow tree. Post-release search order is in `plan.md`. Other engines are benchmarks only: never port their
    code, formulas or constants.

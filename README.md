@@ -32,7 +32,7 @@ anchors in [`scripts/anchors-elite.json`](scripts/anchors-elite.json); every lad
 2026) are comparable with each other.
 
 Goals are stated against the CCRL Blitz single-CPU list, compared with this self-tested number: 3700 next,
-then the top 10 (3751 on the list of November 2026).
+then the top 10 (3758 on the list of 12 December 2026).
 
 ## Download and run
 

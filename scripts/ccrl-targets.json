@@ -1,9 +1,9 @@
 {
   "source": "CCRL Blitz rating list, single-CPU engines, best versions only",
   "url": "https://computerchess.org.uk/ccrl/404/cgi/compare_engines.cgi?class=Single-CPU+engines&print=Rating+list&cross_tables_for_best_versions_only=1",
-  "computed": "2026-11-07",
-  "fetched": "2026-11-07",
-  "engines_listed": 640,
+  "computed": "2026-12-12",
+  "fetched": "2026-12-17",
+  "engines_listed": 885,
   "targets": [
     {
       "name": "3400 (short term)",
@@ -13,15 +13,15 @@
     },
     {
       "name": "Top 100 (mid term)",
-      "rating": 3506,
+      "rating": 3533,
       "rank": 100,
-      "note": "#99 Lambergar 1.5 3506, #100 Endspiel 2.0.0 3505, #101 Schoenemann 0.5.0 3502: ~3506 is needed to be inside the top 100"
+      "note": "12 Dec list: #100 Sapling 2.0.0 3533, #101 Willow 4.0 3532 (was 3506 on 7 Nov; reached 13 Nov on that list)"
     },
     {
       "name": "Top 10 (long term)",
-      "rating": 3751,
+      "rating": 3758,
       "rank": 10,
-      "note": "#10-11 Alexandria 9.1.0 / Integral 8 at 3751; #9 pawnocchio 2.0 3755"
+      "note": "12 Dec list: #9-10 Hobbes 4.0 / pawnocchio 2.0 3758; #11-12 Alexandria 9.1.0 / Integral 8 3754 (was 3751 on 7 Nov)"
     }
   ],
   "reference": [
@@ -36,5 +36,6 @@
       "rating": 3463,
       "note": "where the last ladder would rank"
     }
-  ]
+  ],
+  "reference_note": "12 Dec list: #1 Stockfish 19 3792, #2 Triumviratus 8.0 3787, #26 Clover 9.1 3727; Rustduck not listed"
 }
