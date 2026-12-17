@@ -32,9 +32,12 @@ DECLARED = {"spsa.yml": 12, "train-sweep.yml": 16, "sprt.yml": 18,
 SETUP_JOBS = ("plan", "build", "report", "merge", "setup")
 # A wave never drops below this many shards, nor stretches a shard's rounds
 # beyond MAX_STRETCH x the nominal (the play job's timeout is 340 minutes and
-# the longest nominal LTC shard takes about an hour).
+# the longest nominal LTC shard takes about an hour). 17 Dec: 4 -> 2. A wave
+# cannot grow once dispatched, so a wave sized while SPSA held 12 runners ran
+# 6 shards at 3x rounds and left ~14 runners idle after the SPSA ended; at 2x
+# such a wave ends sooner and the next one is sized on the free runners.
 MIN_SHARDS = 4
-MAX_STRETCH = 4
+MAX_STRETCH = 2
 
 
 def background_parallel(settings_path=None):
