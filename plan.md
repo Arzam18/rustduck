@@ -116,6 +116,11 @@ Not trying now: dense 5-20 GB nets (memory bandwidth, training state, ~2300-2600
 
 Cross-game background (shogi NNUE and df-pn mate solvers, Go/KataGo low-visit MCTS tricks, Arimaa SHARP, Othello EDAX/MPC, checkers/Connect4/Gomoku solvers, Xiangqi Pikafish) and the extra small ideas it suggests (NNUE state-feature block, threat-space VCF/VCT tool, tablebase probe check): [docs/research-2026-12-16-cross-game-cpu.md](docs/research-2026-12-16-cross-game-cpu.md).
 
+### Move-generation ports from the chess core (17 Dec)
+
+Candidates from `engine-learning` branch `chesscore-simd` (notes: `experiments/chesscore/PERF.md`, branch `note-chesscore-simd`): AVX-512 compress move writer (same moves and order; an AVX2 version via a 256-entry shuffle table is possible), set-wise pawn generation and a slider/between-table pin and check lookup (both change generation order, so ties in move ordering change the tree: bench trailer + nonreg SPRT), PEXT sliders (within noise in the core: skip). The HCE-accumulator skip measured -2.0% (noise) in the speedup lane and was reverted.
+**Measured ceiling (desktop Zen 5, cycle-counting build of main, bench depth 13 and 16, one pinned core):** `generate_legal_moves` (legal state, en-passant test, fused generator) is **6.0% of search time**: 0.35 calls per node, ~620 cycles per call. A 30% faster generator is ~1.8% NPS (~1-2 Elo). Owner (17 Dec): port and test all of them anyway (cheap). Plan: one branch per change; speedups through the speedup lane (interleaved NPS), pawn + pin together on the nonreg lane; AVX2 writer variant measured against scalar on the same runner.
+
 ### Net feature backlog (17 Dec)
 
 **Threat inputs: parked for inference cost, not for weak training.** Evidence (design and results in `docs/threat-inputs.md` on branch `threats-g13`):
