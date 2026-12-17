@@ -40,6 +40,7 @@ Commands:
   perturb STATE [--plus-file F --minus-file F]  pick delta, write fastchess option args
   update  STATE --fastchess-log LOG | --ptnml a,b,c,d,e
   merge   BASE SHARD... --out NEW [--summary MD] [--combine mean|sum]
+  signal  STATE                                 gradient t-values per parameter (which carry signal)
   check   STATE --shards S --iterations N --rounds R --combine C
           fail unless the schedule's remaining iterations match the dispatch
   toy     [--rounds R --chain-iters N --shards S --combine C]  convergence demo on a fake quadratic
@@ -111,10 +112,41 @@ def update(state, ptnml):
         _, a_k = schedule(state, name)
         c_k, d = pending["c_k"][name], pending["delta"][name]
         p["value"] = clamp(p["value"] + a_k / c_k * result * d, p["min"], p["max"])
+    # Gradient evidence per parameter: each iteration's (W - L) * delta_i is an
+    # unbiased, independent estimate of the sign-weighted gradient, so its
+    # running t-value says which parameters carry signal (|t| >= 2) long
+    # before theta settles. Stored as [n, sum, sum of squares].
+    grad = state.setdefault("grad", {})
+    for name in state["params"]:
+        g = result * pending["delta"][name]
+        n0, s0, q0 = grad.get(name, [0, 0.0, 0.0])
+        grad[name] = [n0 + 1, s0 + g, q0 + g * g]
     state["iteration"] += 1
     state["iterations_run"] = state.get("iterations_run", 0) + 1
     state["ptnml"] = [a + b for a, b in zip(state.get("ptnml", [0] * 5), ptnml)]
     return result
+
+
+def grad_t(acc):
+    """t-value of the mean of [n, sum, sumsq] (0 when undefined)."""
+    n, s, q = acc
+    if n < 2:
+        return 0.0
+    mean = s / n
+    var = max(0.0, (q - n * mean * mean) / (n - 1))
+    return mean / math.sqrt(var / n) if var > 0 else 0.0
+
+
+def merge_grad(base, shards):
+    """base's accumulators plus each shard's increments over base."""
+    out = {k: list(v) for k, v in base.get("grad", {}).items()}
+    for sh in shards:
+        for name, acc in sh.get("grad", {}).items():
+            b = base.get("grad", {}).get(name, [0, 0.0, 0.0])
+            o = out.setdefault(name, [0, 0.0, 0.0])
+            for i in range(3):
+                o[i] += acc[i] - b[i]
+    return out
 
 
 def check_schedule(state, shards, iterations, rounds, combine, tol=0.1):
@@ -169,6 +201,7 @@ def merge(base, shards, combine="mean"):
     # sum applies every shard iteration as an update; mean applies one chain's worth.
     new["iteration"] = base["iteration"] + (
         total_w if combine == "sum" else round(total_w / len(shards)))
+    new["grad"] = merge_grad(base, shards)
     ptnml = [0] * 5
     for s in shards:
         ptnml = [a + b for a, b in zip(ptnml, s.get("ptnml", [0] * 5))]
@@ -205,11 +238,21 @@ def save(path, state):
 
 
 def summary_markdown(base, new):
-    lines = ["| param | start | tuned | engine value | change |", "|---|---|---|---|---|"]
+    lines = ["| param | start | tuned | engine value | change | gradient t (all rounds) |",
+             "|---|---|---|---|---|---|"]
+    grads = new.get("grad", {})
     for name, p in new["params"].items():
         old = base["params"][name]["value"]
+        t = grad_t(grads.get(name, [0, 0.0, 0.0]))
+        flag = " **signal**" if abs(t) >= 2 else ""
         lines.append(f"| {name} | {old:g} | {p['value']:.2f} | {round(p['value'])} "
-                     f"| {p['value'] - old:+.2f} |")
+                     f"| {p['value'] - old:+.2f} | {t:+.2f}{flag} |")
+    ts = [grad_t(a) for a in grads.values()]
+    if ts:
+        strong = sum(abs(t) >= 2 for t in ts)
+        lines.append("")
+        lines.append(f"Parameters with |t| >= 2: **{strong} of {len(ts)}** "
+                     f"(noise alone gives about {0.05 * len(ts):.1f}). Positive t: raising the value helps.")
     h = new.get("history", [{}])[-1]
     head = (f"## SPSA: iteration {base['iteration']} -> {new['iteration']} "
             f"of {new['total_iterations']}\n\n"
@@ -313,6 +356,9 @@ def main():
     s = sub.add_parser("show")
     s.add_argument("state")
 
+    s = sub.add_parser("signal")
+    s.add_argument("state")
+
     s = sub.add_parser("toy")
     s.add_argument("--rounds", type=int, default=4)
     s.add_argument("--chain-iters", type=int, default=500)
@@ -371,6 +417,11 @@ def main():
         if err:
             sys.exit("spsa schedule check failed: " + err)
         print("spsa schedule check ok")
+    elif args.cmd == "signal":
+        st = load(args.state)
+        for name, acc in st.get("grad", {}).items():
+            t = grad_t(acc)
+            print(f"{name:24s} n={acc[0]:5d}  t={t:+.2f}" + ("  signal" if abs(t) >= 2 else ""))
     elif args.cmd == "show":
         print(json.dumps(engine_values(load(args.state)), indent=2))
     elif args.cmd == "toy":

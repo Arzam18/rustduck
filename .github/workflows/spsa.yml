@@ -26,7 +26,7 @@ on:
         description: "SPSA params/state JSON, path in the repo"
         default: "tune/spsa-params.json"
       settings:
-        description: "JSON: tc, hash, shards, iterations (per shard job), pairs (game pairs per iteration), rounds, combine (mean|sum)"
+        description: "JSON: tc, hash, shards, iterations (per shard job), pairs (game pairs per iteration), rounds, combine (mean|sum), streams (independent chains per shard, default 1; use nproc)"
         default: '{"tc": "8+0.08", "hash": 16, "shards": 16, "iterations": 50, "pairs": 8, "rounds": 1, "combine": "mean"}'
       round:
         default: "1"
@@ -133,6 +133,7 @@ jobs:
           HASH: ${{ fromJSON(inputs.settings).hash }}
           ITERS: ${{ fromJSON(inputs.settings).iterations }}
           PAIRS: ${{ fromJSON(inputs.settings).pairs }}
+          STREAMS: ${{ fromJSON(inputs.settings).streams || 1 }}
           SHARD: ${{ matrix.shard }}
           SEED: ${{ github.run_id }}-${{ matrix.shard }}
         run: |
@@ -140,28 +141,46 @@ jobs:
           python3 -I scripts/runner_profile.py --label "shard $SHARD" --concurrency "$(nproc)" \
             --engine engines/rustduck --summary "$GITHUB_STEP_SUMMARY" --json "runner-$SHARD.json" \
             || echo "::warning::runner profile failed"
-          STATE="spsa-state-$SHARD.json"
-          python3 scripts/spsa.py start spsa-base.json --seed "$SEED" --out "$STATE"
-          for i in $(seq 1 "$ITERS"); do
-            python3 scripts/spsa.py perturb "$STATE" --plus-file plus.opts --minus-file minus.opts
-            # Unquoted on purpose: each file is a list of option.X=v words.
-            engines/fastchess \
-              -engine cmd=engines/rustduck name=plus $(cat plus.opts) \
-              -engine cmd=engines/rustduck name=minus $(cat minus.opts) \
-              -each proto=uci tc="$TC" option.Hash="$HASH" option.OwnBook=false \
-              -rounds "$PAIRS" -repeat \
-              -concurrency "$(nproc)" \
-              -openings file="$BOOK" format=epd order=random \
-              -srand "$(( ${{ github.run_id }} % 100000 * 1000 + SHARD * 100000000 + i ))" \
-              -draw movenumber=40 movecount=8 score=10 \
-              -resign movecount=3 score=600 \
-              -recover \
-              -ratinginterval 0 \
-              > batch.log 2>&1 || echo "fastchess exited $? on iteration $i"
-            python3 scripts/spsa.py update "$STATE" --fastchess-log batch.log
-            grep -E 'Ptnml\(0-2\)' batch.log | tail -1 >> "fastchess-$SHARD.log" || true
-          done
-          python3 scripts/spsa.py show "$STATE"
+          # streams (settings, default 1): independent SPSA chains per shard,
+          # each playing its games one at a time (fastchess concurrency
+          # nproc / streams). With streams = nproc no core waits at an
+          # iteration barrier for the batch's slowest game (~30% of a
+          # 20+0.2 shard with one stream at concurrency 4). Each stream's
+          # state merges like a shard; the shard still runs ITERS iterations.
+          ncpu="$(nproc)"
+          [ "$STREAMS" -ge 1 ] && [ "$STREAMS" -le "$ncpu" ] || STREAMS=1
+          conc=$(( ncpu / STREAMS ))
+          per=$(( (ITERS + STREAMS - 1) / STREAMS ))
+          run_stream() {
+            local j=$1 st="spsa-state-$SHARD-$1.json"
+            python3 scripts/spsa.py start spsa-base.json --seed "$SEED-$j" --out "$st"
+            for i in $(seq 1 "$per"); do
+              python3 scripts/spsa.py perturb "$st" --plus-file "plus-$j.opts" --minus-file "minus-$j.opts"
+              # Unquoted on purpose: each file is a list of option.X=v words.
+              engines/fastchess \
+                -engine cmd=engines/rustduck name=plus $(cat "plus-$j.opts") \
+                -engine cmd=engines/rustduck name=minus $(cat "minus-$j.opts") \
+                -each proto=uci tc="$TC" option.Hash="$HASH" option.OwnBook=false \
+                -rounds "$PAIRS" -repeat \
+                -concurrency "$conc" \
+                -openings file="$BOOK" format=epd order=random \
+                -srand "$(( ${{ github.run_id }} % 100000 * 1000 + SHARD * 100000000 + j * 10000000 + i ))" \
+                -draw movenumber=40 movecount=8 score=10 \
+                -resign movecount=3 score=600 \
+                -recover \
+                -ratinginterval 0 \
+                > "batch-$j.log" 2>&1 || echo "fastchess exited $? on stream $j iteration $i"
+              python3 scripts/spsa.py update "$st" --fastchess-log "batch-$j.log"
+              grep -E 'Ptnml\(0-2\)' "batch-$j.log" | tail -1 >> "fastchess-$SHARD-$j.log" || true
+            done
+            python3 scripts/spsa.py show "$st"
+          }
+          echo "shard $SHARD: $STREAMS stream(s) x $per iterations, concurrency $conc each"
+          pids=()
+          for j in $(seq 0 $(( STREAMS - 1 ))); do run_stream "$j" > "stream-$j.out" 2>&1 & pids+=($!); done
+          fail=0; for p in "${pids[@]}"; do wait "$p" || fail=1; done
+          cat stream-*.out
+          [ "$fail" = 0 ] || echo "::warning::a stream failed; merging the streams that finished"
 
       - uses: actions/upload-artifact@v4
         if: always()
