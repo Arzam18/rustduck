@@ -1,7 +1,7 @@
 {
-  "comment": "Dispatched 17 Dec on main 1da525e (owner OK); start values rechecked against `uci` that day. Late-quiet pruning + LMR group (12 params), the area the Clover-loss ablations point at (futility, LMP, LMR for late quiets). Starts from main's defaults (checked against `uci` on 16 Dec); bounds and c_end as spsa-post10. Schedule: combine=sum, 12 shards x 20 iterations x 8 pairs x 20 rounds = 4800 iterations (~400 per parameter, as the 9600-iteration 19-parameter run of 19-25 Nov), 20+0.2, ~1.5 days at ~1.7 h per round. FutilityMarginD2 left out: search never reads it. Dispatch settings: {\"tc\": \"20+0.2\", \"hash\": 16, \"shards\": 12, \"iterations\": 20, \"pairs\": 8, \"rounds\": 20, \"combine\": \"sum\"}",
+  "comment": "Dispatched 17 Dec on main 1da525e (owner OK); start values rechecked against `uci` that day. Late-quiet pruning + LMR group (12 params), the area the Clover-loss ablations point at (futility, LMP, LMR for late quiets). Starts from main's defaults (checked against `uci` on 16 Dec); bounds and c_end as spsa-post10. Schedule: combine=sum, 12 shards x 20 iterations x 8 pairs x 20 rounds = 4800 iterations (~400 per parameter, as the 9600-iteration 19-parameter run of 19-25 Nov), 20+0.2, ~1.5 days at ~1.7 h per round. FutilityMarginD2 left out: search never reads it. Dispatch settings: {\"tc\": \"20+0.2\", \"hash\": 16, \"shards\": 12, \"iterations\": 20, \"pairs\": 8, \"rounds\": 20, \"combine\": \"sum\"} | 17 Dec 09:35: the 20+0.2 run (50013068733) was cancelled mid round 1 (owner: fast verdicts); restarted as a probe: 10+0.1, 12 shards x 4 streams, 20 iterations x 8 pairs per shard, 5 rounds = 1200 iterations, with per-parameter gradient t-values.",
   "iteration": 0,
-  "total_iterations": 4800,
+  "total_iterations": 1200,
   "alpha": 0.602,
   "gamma": 0.101,
   "A_ratio": 0.1,
