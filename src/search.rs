@@ -374,6 +374,9 @@ pub(crate) struct Search {
     /// A score from a user-selected root subset is not a full-position bound.
     restricted_root: bool,
     pub(crate) killers: [[Option<Move>; 2]; MAX_PLY],
+    /// Singular extensions taken on the path from the root to each ply (the
+    /// singular path budget below); written for ply + 1 by its parent.
+    pub(crate) se_ext: [u8; MAX_PLY],
     // Static eval per ply (NO_EVAL when in check), for the improving heuristic.
     static_evals: [i32; MAX_PLY],
     /// Move skipped by a singular-extension verification search at this ply.
@@ -423,6 +426,7 @@ impl Search {
             killers: [[None; 2]; MAX_PLY],
             static_evals: [NO_EVAL; MAX_PLY],
             excluded: [None; MAX_PLY],
+            se_ext: [0; MAX_PLY],
             move_buf: Vec::with_capacity(256),
             root_nodes: Vec::new(),
             null_idx: 0,
@@ -1705,6 +1709,11 @@ fn negamax_body(
     known_in_check: Option<bool>,
     cut_node: bool,
 ) -> i32 {
+    // Children searched before the move loop (null move, ProbCut) inherit the
+    // path's singular count; the move loop sets it per move.
+    if ply + 1 < MAX_PLY {
+        search.se_ext[ply + 1] = search.se_ext[ply];
+    }
     let in_check = known_in_check.unwrap_or_else(|| board.is_in_check(board.side_to_move));
     if in_check {
         depth += 1;
@@ -2016,7 +2025,15 @@ fn negamax_body(
         // Singular extension: if every alternative to the TT move fails low
         // against a margin below the TT score, the TT move is singular.
         let mut extension = 0;
-        if stage == Stage::Tt && excluded.is_none() && depth >= crate::tunables::se_min_depth() {
+        // Singular path budget: at most one singular extension per
+        // SePathPliesX4 / 4 plies from the root. Unbounded, a line of singular
+        // TT moves (most often the PV) is extended at every ply and its depth
+        // stops running down; singular verification and its extensions are
+        // ~40% of the depth-16 tree. Over budget the node skips the
+        // verification (so no multi-cut or negative extension either).
+        let se_budget_ok =
+            i32::from(search.se_ext[ply]) * crate::tunables::se_path_plies_x4() < 4 * ply as i32;
+        if stage == Stage::Tt && excluded.is_none() && se_budget_ok && depth >= crate::tunables::se_min_depth() {
             if let Some(entry) = tt_entry {
                 let tt_score = score_from_tt(entry.score, ply);
                 if entry.best == Some(mv)
@@ -2062,6 +2079,9 @@ fn negamax_body(
                     }
                 }
             }
+        }
+        if ply + 1 < MAX_PLY {
+            search.se_ext[ply + 1] = search.se_ext[ply].saturating_add(u8::from(extension > 0));
         }
         let quiet = match stage {
             Stage::Tt => !is_tactical_move(board, mv),

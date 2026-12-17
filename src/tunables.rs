@@ -74,6 +74,9 @@ tunables! {
     se_tt_depth_slack, "SeTtDepthSlack", 3, 0, 8;
     se_verify_depth_offset, "SeVerifyDepthOffset", 2, -2, 6;
     se_multicut_blend_16, "SeMultiCutBlend16", 0, 0, 16;
+    // Singular path budget: plies (x4) per singular extension on a root path
+    // (8 = one per 2 plies, the 4 Dec se-cheap-v1 setting).
+    se_path_plies_x4, "SePathPliesX4", 8, 4, 24;
     // ProbCut margin over beta.
     probcut_margin, "ProbcutMargin", 223, 80, 400;
     // SEE pruning: quiets below -margin * depth^2, captures below -margin * depth.
