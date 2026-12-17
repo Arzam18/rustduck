@@ -5,8 +5,11 @@ A live status page at https://rustduck-dash.dev.duk.im (Dokku app `rustduck-dash
 app). Written for visitors first: each figure appears once, strength comes first, internals last.
 Top to bottom:
 
-1. Intro line, then three tiles: strength (labelled self-tested, CCRL Blitz scale, not an official
-   CCRL rating), the comparable place on the CCRL Blitz list, and the next goal.
+1. Intro line, then four tiles: strength (labelled self-tested, CCRL Blitz scale, not an official
+   CCRL rating), the comparable place on the CCRL Blitz list, the next goal, and the Computer
+   Chess Index (E1) rating. CCI is independent testing on its own scale: the tile leads with
+   VLTC (the closest match to the 120+1 ladder) and lists LTC/STC, the range, games and the
+   published date.
 2. Strength over time: a one-line method note, the ladder chart (95% interval band, goal lines,
    merged changes as diamonds; "All" or "Last 4 weeks", which phones start on), the changes merged
    since the last ladder (collapsed), and the ladder runs as a table.
@@ -34,6 +37,11 @@ The layout is checked at 390 px wide (phone) as well as desktop.
   name to its `netloop record` row; a gated net with no row is still listed
   (`scripts/check_net_records.py` finds them), and rows with branch `local-<id>` (laptop-only
   experiments, `netloop record-local`) show as "local only".
+- `raw.githubusercontent.com/computer-chess-index/cci/main/engines/Rustduck.json`: the
+  independent Computer Chess Index rating (E1/P1 test machines, STC/LTC/VLTC, published per
+  version; the `DetailedEvaluationResults` detail gives range, games and score). Cached 6 h
+  (`TTL_CCI`), refreshed only when a page asks; failure keeps the last good value and shows
+  the standard banner. The tile shows the E1 variant.
 - `api.github.com` (unauthenticated, 60 req/h): every in-progress Actions run
   (`actions/runs?status=in_progress`, so a long SPSA round is never missed),
   the latest 30 runs (queued runs and the last finished SPRT wave), the job
@@ -54,7 +62,7 @@ The layout is checked at 390 px wide (phone) as well as desktop.
 
 Each upstream URL is cached in memory and refreshed only when a page asks,
 with ETags: raw files 2 min, the in-progress runs list 3 min, the recent runs
-list 6 min, commits 20 min, and the live runs' job lists share a budget of 20
+list 6 min, commits 20 min, the CCI rating 6 h, and the live runs' job lists share a budget of 20
 fetches an hour (each run's TTL is `max(3 min, 3600 s x live runs / 20)`).
 Worst case ~53 requests/hour, under the 60/hour limit even with the page open
 all day; ETag 304s do not count. If GitHub is unreachable the last good data
@@ -71,6 +79,19 @@ estimated position and the list date. Rank-based goals (top 100 / top 10) are
 derived from that same list, so the top-10 number moves with the position; the
 fixed short-term 3400 goal stays as written. `scripts/ccrl-targets.json` still
 supplies the goal names and the fixed rating.
+
+### CCI rating
+`build_cci(doc)` reads `engines/Rustduck.json` from the CCI repo and returns
+`cci: {engine, generated, url, variants: [{id, cpu, version, published, stc, ltc, vltc}]}`
+where each time-control object has `elo` plus `range`, `matches`, `score`,
+`avg_opp` from `DetailedEvaluationResults`. Only variants with entries are
+returned (E1, P1; T1 is empty today). The headline tile uses E1 — CCI's own
+scale, not CCRL's — because that is the variant our notes quote; VLTC is the
+headline number (its 2m24s+1.12s is the closest to our 120+1 ladder), LTC/STC
+sit in the sub line with the published date. `sources.cci` carries the fetch
+time so the freshness line and banner work as for every other source; the
+`local: true` sources (the committed CCRL list snapshot) are excluded from
+the page's "GitHub data from" line, which is about GitHub fetches only.
 
 ### Test details and partial SPRT results
 Click a test name in **Now testing** or a row in **Recent outcomes** to open

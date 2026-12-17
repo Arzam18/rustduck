@@ -185,6 +185,20 @@ class FakeResp(io.BytesIO):
         self.close()
 
 
+CCI_DOC = {
+    "Engine": {"Name": "Rustduck", "Generated": "2026-12-17 06:44:57"},
+    "Ratings": {
+        "E1": {"CPU": "Ultra 7 265T (1.50 GHz) - E-Core", "Entries": [
+            {"Version": "1.0", "Published": "2026-12-13", "STC": 3264, "LTC": 3474, "VLTC": 3495}]},
+        "T1": {"CPU": "i5-7500T 2.70GHz", "Entries": []},
+    },
+    "DetailedEvaluationResults": [
+        {"Version": "1.0", "TimeControl": "VLTC <sub>(2m24s+1.12s)</sub>", "Variant": "E1",
+         "Elo": 3495, "Range": 33, "Matches": 256, "Score": "62%", "AverageOpponentElo": 3324.0},
+    ],
+}
+
+
 class BuildStatusTest(unittest.TestCase):
     """build_status end to end on canned upstream data."""
 
@@ -201,6 +215,7 @@ class BuildStatusTest(unittest.TestCase):
                 "base_sha": "a" * 40, "started": "2026-11-12T23:05:31Z"}},
             "/queue-state/log.jsonl": "\n".join(json.dumps(r) for r in QLOG),
             "/net/experiments.jsonl": "\n".join(json.dumps(r) for r in EXPERIMENTS),
+            "computer-chess-index/cci/main/engines/Rustduck.json": CCI_DOC,
             "/scripts/queue-settings.json": {"modes": {"stc": {"tc": "10+0.1", "shards": 10, "rounds_per_shard": 16,
                                                                "max_rounds_per_shard": 116}},
                                              "lanes": {"background_parallel": 9}},
@@ -245,6 +260,19 @@ class BuildStatusTest(unittest.TestCase):
         self.assertEqual(gens["g8h1024kb8m"]["hidden"], 1024)
         self.assertTrue(gens["g8h1024kb8m"]["current"])
         self.assertIn("g7h1024kb8m", gens)
+
+    def test_cci_rating(self):
+        s, _, _ = self.build()
+        v = s["cci"]["variants"][0]
+        self.assertEqual((v["id"], v["version"], v["published"]), ("E1", "1.0", "2026-12-13"))
+        self.assertEqual((v["vltc"]["elo"], v["vltc"]["range"], v["vltc"]["matches"]), (3495, 33, 256))
+        self.assertEqual((v["stc"]["elo"], v["ltc"]["elo"]), (3264, 3474))
+        self.assertIsNone(s["sources"]["cci"]["error"])
+        self.assertIsNone(server.build_cci({"Ratings": {"E1": {"Entries": []}}}))
+        self.assertIsNone(server.build_cci(None))
+        # The committed CCRL list is a local snapshot, not a GitHub fetch: the
+        # page's "GitHub data from" line must ignore it.
+        self.assertTrue(s["sources"]["ccrl_list"].get("local"))
 
 
 class CcrlPositionTest(unittest.TestCase):

@@ -46,7 +46,8 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .grid > .card { margin-top: 0; }
 .row2 { margin-top: 16px; }
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 16px; }
+@media (max-width: 960px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
 .intro { color: var(--text-2); font-size: 14.5px; margin: 6px 0 0; max-width: 760px; }
 .method { color: var(--text-2); font-size: 13px; margin: 0 0 10px; }
 .range-btns { display: inline-flex; gap: 6px; margin-left: auto; }
@@ -327,7 +328,30 @@ function renderTiles(s) {
       <div class="sub">${shownPos ? `estimated <b>${fmt(estRating ?? c.rating)}</b> · measured ${fmt(c.rating)}${measPos ? ` → ${esc(rankLabel(measPos))}` : ""} · from the ${listMeta.computed ? esc(listMeta.computed) : "latest"} single-CPU list (best versions, ${fmt(listMeta.engines_listed || shownPos.of)} engines); not an official place` : "where the rating would fall among single-CPU engines (best versions), interpolated from a few list points; Rustduck is not listed"}</div></div>
     <div class="tile"><div class="label">Next goal${target.name ? ": " + esc(target.name) : ""}</div>
       <div class="big">${fmt(target.rating)}</div>
-      <div class="sub">${gap > 0 ? `${fmt(gap)} to go` : "reached"}${target.reached && target.reached.length ? ` · reached: ${target.reached.map(esc).join(", ")}` : ""}</div></div>`;
+      <div class="sub">${gap > 0 ? `${fmt(gap)} to go` : "reached"}${target.reached && target.reached.length ? ` · reached: ${target.reached.map(esc).join(", ")}` : ""}</div></div>${cciTile(s)}`;
+}
+
+// Computer Chess Index: independent testing on its own scale (E1 = the
+// E-cores of their test machine). VLTC is the closest match to our 120+1
+// ladder; the other time controls go in the sub line. Cached 6 h by the server.
+function cciTile(s) {
+  const cci = s.cci, vars = (cci && cci.variants) || [];
+  const v = vars.find((x) => x.id === "E1") || vars[0];
+  if (!v) {
+    return `<div class="tile"><div class="label">Computer Chess Index (E1, independent)</div>` +
+      `<div class="big">–</div><div class="sub">no CCI rating yet</div></div>`;
+  }
+  const vt = v.vltc || v.ltc || v.stc || {};
+  const bits = [];
+  if (vt.range != null) bits.push(`±${fmt(vt.range)}`);
+  if (vt.matches) bits.push(`${fmt(vt.matches)} games`);
+  if (v.ltc) bits.push(`LTC ${fmt(v.ltc.elo)}`);
+  if (v.stc) bits.push(`STC ${fmt(v.stc.elo)}`);
+  if (v.published) bits.push(`published ${esc(v.published)}`);
+  const url = (cci && cci.url) || "https://computer-chess-index.github.io/cci/CCIRatings2.html";
+  return `<div class="tile"><div class="label">Computer Chess Index (${esc(v.id)}, independent)</div>` +
+    `<div class="big">${fmt(vt.elo)}</div>` +
+    `<div class="sub">VLTC ${bits.join(" · ")} · <a href="${esc(url)}">CCI</a></div></div>`;
 }
 
 // Coarse rank on the CCRL list: interpolate between the (rating, rank) pairs
@@ -1070,9 +1094,12 @@ async function refresh() {
     if (s.plan) $("plan").innerHTML = markdown(s.plan);
     const rm = s.roadmap || {};
     $("plan-meta").innerHTML = `<a class="mono" href="${ghRepo()}/blob/main/plan.md">plan.md</a> on main, the maintained roadmap${rm.last_updated ? ` · last updated <b>${esc(rm.last_updated)}</b>` : ""}${s.sources.plan && s.sources.plan.fetched_at ? ` · fetched ${ago(s.sources.plan.fetched_at)}` : ""}`;
-    const oldest = Object.values(s.sources).map((v) => v.fetched_at).filter(Boolean).sort()[0];
+    // Local snapshots (the committed CCRL list) carry their own date next to
+    // the values; this line is only about GitHub-sourced data.
+    const oldest = Object.entries(s.sources).filter(([, v]) => v.fetched_at && !v.local)
+      .map(([, v]) => v.fetched_at).sort()[0];
     $("updated").textContent = `updated ${new Date(s.generated_at).toLocaleTimeString()} · GitHub data from ${ago(oldest) || "never"}`;
-    $("footer").innerHTML = `Data: <a href="${ghRepo()}">${esc(s.repo)}</a> (main, queue-state branch, GitHub Actions), cached on the server for 2–20 minutes. Page refreshes every minute. Licences and credits: <a href="${ghRepo()}/blob/main/CREDITS.md">CREDITS.md</a>.${s.api_rate?.remaining != null ? ` Unauthenticated GitHub API quota left this hour: ${s.api_rate.remaining}/60.` : ""}`;
+    $("footer").innerHTML = `Data: <a href="${ghRepo()}">${esc(s.repo)}</a> (main, queue-state branch, GitHub Actions), cached on the server for 2–20 minutes (CCI 6 h). Page refreshes every minute. Licences and credits: <a href="${ghRepo()}/blob/main/CREDITS.md">CREDITS.md</a>.${s.api_rate?.remaining != null ? ` Unauthenticated GitHub API quota left this hour: ${s.api_rate.remaining}/60.` : ""}`;
   } catch (e) {
     $("banner").className = "banner on";
     $("banner").textContent = `Dashboard server unreachable (${e.message}); showing the last data loaded.`;

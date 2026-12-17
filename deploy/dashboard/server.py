@@ -39,6 +39,11 @@ CCRL_TARGETS_FALLBACK = {
 # fetch_ccrl.py (or refreshed from main if a local copy is absent).
 CCRL_LIST_LOCAL = os.path.join(HERE, "ccrl-blitz-1cpu.json")
 CCRL_LIST_RAW = f"{RAW}/main/deploy/dashboard/ccrl-blitz-1cpu.json"
+# CCI (Computer Chess Index) independent ratings: per-engine JSON in their repo,
+# E1/P1/T1 variants (test machines), published per engine version. Changes only
+# when CCI retests, so it is cached for hours.
+CCI_JSON_URL = "https://raw.githubusercontent.com/computer-chess-index/cci/main/engines/Rustduck.json"
+CCI_URL = "https://computer-chess-index.github.io/cci/CCIRatings2.html"
 
 
 def ccrl_rank_threshold(ccrl_list, rank):
@@ -101,6 +106,45 @@ def ccrl_position(ccrl_list, rating):
                          "rating": e.get("rating"), "error": e.get("error")}
                         for e in nearest]}
 
+
+def build_cci(doc):
+    """Rustduck's Computer Chess Index ratings from engines/Rustduck.json, or None.
+
+    `variants` is one row per test machine with rated entries (E1, P1, ...):
+    id, cpu, version, published, and stc/ltc/vltc objects carrying the elo
+    plus the detail CCI publishes for that variant and time control
+    (range, matches, score, avg_opp).
+    """
+    if not isinstance(doc, dict) or not isinstance(doc.get("Ratings"), dict):
+        return None
+    detail = {}
+    for d in doc.get("DetailedEvaluationResults") or []:
+        if not isinstance(d, dict):
+            continue
+        tc = str(d.get("TimeControl") or "").split("<")[0].strip().lower()
+        if tc in ("stc", "ltc", "vltc"):
+            detail[(str(d.get("Variant")), tc)] = {
+                "range": d.get("Range"), "matches": d.get("Matches"),
+                "score": d.get("Score"), "avg_opp": d.get("AverageOpponentElo")}
+    variants = []
+    for vid, v in doc["Ratings"].items():
+        entries = [e for e in ((v or {}).get("Entries") or []) if isinstance(e, dict)]
+        if not entries:
+            continue
+        e = entries[-1]
+        row = {"id": vid, "cpu": (v or {}).get("CPU"), "version": e.get("Version"),
+               "published": e.get("Published")}
+        for tc in ("stc", "ltc", "vltc"):
+            elo = e.get(tc.upper())
+            if elo is not None:
+                row[tc] = dict(detail.get((vid, tc), {}), elo=elo)
+        variants.append(row)
+    if not variants:
+        return None
+    eng = doc.get("Engine") if isinstance(doc.get("Engine"), dict) else {}
+    return {"engine": eng.get("Name"), "generated": eng.get("Generated"),
+            "url": CCI_URL, "variants": variants}
+
 # Seconds each source stays fresh. Worst-case API calls per hour: 20 for the
 # in-progress runs list + 10 for the recent runs list + 3 for commits + at most
 # JOBS_PER_HOUR job-list fetches shared by the live runs (each live run's jobs
@@ -111,6 +155,7 @@ TTL_RUNS_ACTIVE = 180
 TTL_RUNS_RECENT = 360
 TTL_JOBS_MIN = 180
 TTL_COMMITS = 1200
+TTL_CCI = 6 * 3600
 JOBS_PER_HOUR = 20
 
 # Fallback rounds per shard per wave, used only if scripts/queue-settings.json
@@ -546,6 +591,7 @@ def build_status():
                   "engines_listed": ccrl_list.get("engines_listed"),
                   "all_engines_listed": ccrl_list.get("all_engines_listed")}
                  if isinstance(ccrl_list, dict) else None)
+    cci = build_cci(fetch("cci", CCI_JSON_URL, TTL_CCI, json.loads))
     ccrl = ccrl_targets_with_list(ccrl, ccrl_list)
     short = min(ccrl["targets"], key=lambda t: t["rating"])
     def as_target(t, reached=()):
@@ -795,6 +841,7 @@ def build_status():
         "target": target,
         "ccrl_targets": ccrl,
         "releases": releases,
+        "cci": cci,
         "strength": strength,
         "net_chain": {"nets": nets, "ref": chain_ref, "audit_doc": NET_V1_AUDIT},
         "net_gates": net_gates,
