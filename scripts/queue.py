@@ -832,11 +832,27 @@ def dispatch_datagen(seed, shards, games, nodes, max_parallel):
 
 # Runners other workflows take while they run, charged against the
 # background lane (the foreground and the queue's own job are already
-# reserved). Their max-parallel: spsa.yml and train-sweep.yml 16, a
-# hand-started ladder or ci.py SPRT the foreground width. Conservative: a run
-# in its last (report) job still counts in full until it completes.
-OTHER_WORKFLOWS = {"spsa.yml": 16, "train-sweep.yml": 16,
+# reserved). A live run is charged its real width: the jobs it has not
+# finished (scripts/runner_budget.py). These declared widths apply only when
+# its jobs cannot be read or its matrix has not expanded yet.
+OTHER_WORKFLOWS = {"spsa.yml": 12, "train-sweep.yml": 16,
                    "ccrl-ladder.yml": MAX_FOREGROUND_SHARDS, "sprt.yml": MAX_FOREGROUND_SHARDS}
+
+
+def run_width(workflow, run_id, declared):
+    """A live run's real width (unfinished jobs), else its declared width."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.append(here)  # appended: must not shadow the stdlib
+        import runner_budget
+        jobs = json.loads(out("gh", "run", "view", str(run_id), "--json", "jobs")).get("jobs")
+        if not isinstance(jobs, list):
+            return declared
+        n = runner_budget.run_width(workflow, jobs)
+        return n if n else declared
+    except Exception:  # noqa: BLE001 - accounting must never stop the queue
+        return declared
 
 
 # The queue's own SPRTs and ladders (test ids q-...) are the foreground.
@@ -862,8 +878,9 @@ def other_runners():
             # dashboard/queue recovery uses the test-id title.
             if title in ("SPRT", "CCRL ladder") and r["status"] == "queued":
                 continue
-            used += width
-            who.append(title or wf)
+            n = run_width(wf, r.get("databaseId"), width)
+            used += n
+            who.append(f"{title or wf} ({n})")
     return used, who
 
 

@@ -224,6 +224,13 @@ against the current `main`, so a stale base can't happen.
   requests, and if the SPRT callback was lost it finds the current test's final
   result itself. `datagen.yml` also calls the queue back when a run ends, so
   the background lane starts its next seed at once.
+- **Wave sizing (17 Dec 2026).** Each SPRT wave's plan job sizes the wave to the runners
+  other live runs leave free (`scripts/runner_budget.py`): fewer shards with proportionally more
+  rounds each (at most 4x the nominal rounds, at least 4 shards), so a wave plays about the same
+  games without shards queueing behind the wave barrier. Another run is charged its real width,
+  the jobs it has not finished; its workflow's declared width only before its matrix expands.
+  The nominal settings still drive the doubling of later waves. The queue's background-lane
+  accounting uses the same real widths.
 - **Runner lanes** (`lanes` in `scripts/queue-settings.json`): the background
   datagen lane gets `background_parallel` runners (1 today and idle: CI
   datagen stopped on 2026-11-11; it must stay >= 1), the queue's own job 1, and the foreground (SPRTs, ladders,

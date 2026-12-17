@@ -55,6 +55,7 @@ jobs:
       candidate_sha: ${{ steps.refs.outputs.candidate_sha }}
       base_sha: ${{ steps.refs.outputs.base_sha }}
       shards: ${{ steps.refs.outputs.shards }}
+      rounds: ${{ steps.refs.outputs.rounds }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,11 +65,24 @@ jobs:
           CANDIDATE: ${{ inputs.candidate }}
           BASE: ${{ inputs.base }}
           SHARDS: ${{ fromJSON(inputs.settings).shards }}
+          ROUNDS: ${{ fromJSON(inputs.settings).rounds_per_shard }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           resolve() { git rev-parse --verify --quiet "origin/$1^{commit}" || git rev-parse --verify "$1^{commit}"; }
           echo "candidate_sha=$(resolve "$CANDIDATE")" >> "$GITHUB_OUTPUT"
           echo "base_sha=$(resolve "$BASE")" >> "$GITHUB_OUTPUT"
-          echo "shards=$(python3 -c "import json,sys; print(json.dumps(list(range(int(sys.argv[1])))))" "$SHARDS")" >> "$GITHUB_OUTPUT"
+          # Size the wave to the runners other live runs leave free (fewer
+          # shards, proportionally more rounds each: about the same games per
+          # wave, no shards waiting for a runner at the wave barrier). The
+          # nominal settings still drive the next wave's doubling.
+          plan="$(python3 -I scripts/runner_budget.py wave --shards "$SHARDS" --rounds "$ROUNDS")"
+          echo "runner budget: $plan"
+          n="$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['shards'])" "$plan")"
+          r="$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['rounds'])" "$plan")"
+          echo "### Wave size: $n shards x $r rounds (nominal $SHARDS x $ROUNDS)" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$plan\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "shards=$(python3 -c "import json,sys; print(json.dumps(list(range(int(sys.argv[1])))))" "$n")" >> "$GITHUB_OUTPUT"
+          echo "rounds=$r" >> "$GITHUB_OUTPUT"
 
   # Build once per wave and share the binaries, instead of every shard spending
   # minutes on two LTO builds. x86-64-v3 (AVX2/BMI2/POPCNT) runs on every
@@ -186,7 +200,7 @@ jobs:
         env:
           TC: ${{ fromJSON(inputs.settings).tc }}
           HASH: ${{ fromJSON(inputs.settings).hash }}
-          ROUNDS: ${{ fromJSON(inputs.settings).rounds_per_shard }}
+          ROUNDS: ${{ needs.plan.outputs.rounds }}
           SHARD: ${{ matrix.shard }}
           SEED: ${{ github.run_id }}${{ matrix.shard }}
         run: |
