@@ -340,7 +340,8 @@ measurements cannot separate: tree shape (1.6-2.0x Clover's single-count nodes p
 value of each labelled depth (eval plus selectivity choices). Three facts favour eval as the larger lever
 per unit of work: the gauge moved fastest in net weeks; 86% of decisive mistakes are positional; and
 Stockfish rejects the miss moves at depth 6 where Rustduck needs depth 10 (Part 3). Tree shape is still
-real: at every matched budget Rustduck is 1.8 plies behind Stockfish and 2.9 behind Clover.
+real: Rustduck is behind at every matched budget, by 1.84 / 1.56 / 1.82 plies against Stockfish and
+1.26 / 1.88 / 2.87 against Clover at 50k / 200k / 1M nodes (the gap to Clover widens with the budget).
 
 ### Not yet measured
 
@@ -427,8 +428,8 @@ Rustduck's slowest positions; read them as biased low.
   its depth 16 about the same; Stockfish grows fastest from 12 to 16 (1.63 per ply) and Clover slowest
   (1.44). Neither profile is a target; Stockfish is far stronger, so its shape shows what a very selective
   search with a much larger net looks like.
-- **Against both references, Rustduck needs about 2x the nodes at labelled depth 16 and is 1.8-2.9 plies
-  shallower at every budget.** Against Stockfish the deficit builds between depth 6 and 12 (1.64x to 2.59x)
+- **Against both references, Rustduck needs about 2x the nodes at labelled depth 16 and is 1.3-2.9 plies
+  shallower at every budget (1.8-2.9 at 1M nodes).** Against Stockfish the deficit builds between depth 6 and 12 (1.64x to 2.59x)
   and narrows after; Rustduck's growth past 12 (1.52) is not worse than Stockfish's. Against Clover the
   deficit is largest at shallow labels and widens again past 12. The part both comparisons share is the
   middle of the tree, depth 8-12, where Rustduck's growth (1.70) is above Stockfish's (1.59).
