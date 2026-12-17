@@ -44,6 +44,18 @@ CCRL_LIST_RAW = f"{RAW}/main/deploy/dashboard/ccrl-blitz-1cpu.json"
 # when CCI retests, so it is cached for hours.
 CCI_JSON_URL = "https://raw.githubusercontent.com/computer-chess-index/cci/main/engines/Rustduck.json"
 CCI_URL = "https://computer-chess-index.github.io/cci/CCIRatings2.html"
+# The public ratings table (E1 only): rank is the count of entries with a
+# higher cElo in the same time control + 1, over its entries.
+CCI_RATINGS_URL = "https://computer-chess-index.github.io/cci/CCIRatings2.html"
+# CCRL Blitz single-CPU = a + b * CCI E1, OLS over exact engine+version
+# matches with the CCRL Blitz 1CPU list (cElo >= 3000); fitted 16 Dec 2026 in
+# docs/cci-analysis-2026-12-16.md ("Mapping CCI to CCRL Blitz 1CPU"). VLTC is
+# the one to quote (closest to CCRL Blitz); STC is much faster, do not quote it.
+CCI_CCRL_FIT = {
+    "vltc": {"a": 776.9, "b": 0.8247, "n": 77, "r2": 0.977, "rmse": 23.1},
+    "ltc": {"a": 1097.3, "b": 0.7444, "n": 74, "r2": 0.974, "rmse": 22.3},
+    "stc": {"a": 2065.0, "b": 0.4987, "n": 50, "r2": 0.918, "rmse": 19.6},
+}
 
 
 def ccrl_rank_threshold(ccrl_list, rank):
@@ -107,6 +119,51 @@ def ccrl_position(ccrl_list, rating):
                         for e in nearest]}
 
 
+def parse_cci_ratings(html):
+    """Rows of the public CCI E1 table: engine, version, tc, elo, games.
+
+    The page is one HTML table; columns after two nav cells are Engine,
+    Version, TimeControl, Published, Author, cElo, Games, ... (details page
+    HTML can change, so every field is defensive).
+    """
+    rows = []
+    if not isinstance(html, str):
+        return rows
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html, flags=re.S | re.I):
+        cells = [re.sub(r"<[^>]+>", "", c).strip()
+                 for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, flags=re.S | re.I)]
+        if len(cells) < 9:
+            continue
+        m = re.match(r"(STC|LTC|VLTC)\b", cells[4])
+        if not m:
+            continue
+        try:
+            elo = int(cells[7])
+            games = int(cells[8])
+        except ValueError:
+            continue
+        rows.append({"engine": cells[2], "version": cells[3], "tc": m.group(1).lower(),
+                     "elo": elo, "games": games})
+    return rows
+
+
+def cci_ranks(rows):
+    """Rustduck's rank in the CCI E1 table per time control: {tc: {rank, of}}.
+
+    Rank = 1 + the number of entries with a strictly higher cElo (ties share
+    the place); `of` is the table size for that time control.
+    """
+    out = {}
+    for tc in ("stc", "ltc", "vltc"):
+        tcrows = [r for r in rows if r.get("tc") == tc]
+        me = next((r for r in tcrows if r.get("engine") == "Rustduck"), None)
+        if me is None or not tcrows:
+            continue
+        out[tc] = {"rank": 1 + sum(1 for r in tcrows if r.get("elo", 0) > me["elo"]),
+                   "of": len(tcrows)}
+    return out
+
+
 def build_cci(doc):
     """Rustduck's Computer Chess Index ratings from engines/Rustduck.json, or None.
 
@@ -136,14 +193,19 @@ def build_cci(doc):
                "published": e.get("Published")}
         for tc in ("stc", "ltc", "vltc"):
             elo = e.get(tc.upper())
-            if elo is not None:
-                row[tc] = dict(detail.get((vid, tc), {}), elo=elo)
+            if elo is None:
+                continue
+            cell = dict(detail.get((vid, tc), {}), elo=elo)
+            fit = CCI_CCRL_FIT.get(tc)
+            if fit and isinstance(elo, (int, float)):
+                cell["ccrl_est"] = round(fit["a"] + fit["b"] * elo)
+            row[tc] = cell
         variants.append(row)
     if not variants:
         return None
     eng = doc.get("Engine") if isinstance(doc.get("Engine"), dict) else {}
     return {"engine": eng.get("Name"), "generated": eng.get("Generated"),
-            "url": CCI_URL, "variants": variants}
+            "url": CCI_URL, "variants": variants, "ccrl_fit": CCI_CCRL_FIT}
 
 # Seconds each source stays fresh. Worst-case API calls per hour: 20 for the
 # in-progress runs list + 10 for the recent runs list + 3 for commits + at most
@@ -592,6 +654,14 @@ def build_status():
                   "all_engines_listed": ccrl_list.get("all_engines_listed")}
                  if isinstance(ccrl_list, dict) else None)
     cci = build_cci(fetch("cci", CCI_JSON_URL, TTL_CCI, json.loads))
+    if cci:
+        # The public CCIRatings2.html is the E1 table, so only E1 gets ranks.
+        ranks = cci_ranks(fetch("cci_table", CCI_RATINGS_URL, TTL_CCI, parse_cci_ratings) or [])
+        for v in cci["variants"]:
+            if v.get("id") == "E1":
+                for tc in ("stc", "ltc", "vltc"):
+                    if tc in v and tc in ranks:
+                        v[tc]["rank"], v[tc]["of"] = ranks[tc]["rank"], ranks[tc]["of"]
     ccrl = ccrl_targets_with_list(ccrl, ccrl_list)
     short = min(ccrl["targets"], key=lambda t: t["rating"])
     def as_target(t, reached=()):

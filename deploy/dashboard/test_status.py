@@ -199,6 +199,15 @@ CCI_DOC = {
 }
 
 
+CCI_HTML = """<table>
+<tr><td class="nav"></td><td class="nav"></td><td>Engine</td><td>Version</td><td>TimeControl</td><td>Published</td><td>Author</td><td>cElo</td><td>Games</td></tr>
+<tr><td class="nav"></td><td class="nav"></td><td><a href="x">Stockfish</a></td><td><a href="x">19.0</a></td><td>VLTC (2.24+1.12s)</td><td>2026-09-05</td><td>SF</td><td>3654</td><td>656</td></tr>
+<tr><td class="nav"></td><td class="nav"></td><td><a href="x">Other</a></td><td><a href="x">1.0</a></td><td>VLTC (2.24+1.12s)</td><td>2026-12-13</td><td>B</td><td>3500</td><td>100</td></tr>
+<tr><td class="nav"></td><td class="nav"></td><td><a href="x">Rustduck</a></td><td><a href="x">1.0</a></td><td>VLTC (2.24+1.12s)</td><td>2026-12-13</td><td>A</td><td>3495</td><td>256</td></tr>
+<tr><td class="nav"></td><td class="nav"></td><td><a href="x">Rustduck</a></td><td><a href="x">1.0</a></td><td>STC (8.0+0.08s)</td><td>2026-12-13</td><td>A</td><td>3264</td><td>240</td></tr>
+</table>"""
+
+
 class BuildStatusTest(unittest.TestCase):
     """build_status end to end on canned upstream data."""
 
@@ -216,6 +225,7 @@ class BuildStatusTest(unittest.TestCase):
             "/queue-state/log.jsonl": "\n".join(json.dumps(r) for r in QLOG),
             "/net/experiments.jsonl": "\n".join(json.dumps(r) for r in EXPERIMENTS),
             "computer-chess-index/cci/main/engines/Rustduck.json": CCI_DOC,
+            "CCIRatings2.html": CCI_HTML,
             "/scripts/queue-settings.json": {"modes": {"stc": {"tc": "10+0.1", "shards": 10, "rounds_per_shard": 16,
                                                                "max_rounds_per_shard": 116}},
                                              "lanes": {"background_parallel": 9}},
@@ -267,7 +277,14 @@ class BuildStatusTest(unittest.TestCase):
         self.assertEqual((v["id"], v["version"], v["published"]), ("E1", "1.0", "2026-12-13"))
         self.assertEqual((v["vltc"]["elo"], v["vltc"]["range"], v["vltc"]["matches"]), (3495, 33, 256))
         self.assertEqual((v["stc"]["elo"], v["ltc"]["elo"]), (3264, 3474))
+        # Rank from the CCI E1 table (two entries above Rustduck at VLTC) and
+        # the fitted CCRL Blitz conversion (776.9 + 0.8247 * 3495 = 3659).
+        self.assertEqual((v["vltc"]["rank"], v["vltc"]["of"]), (3, 3))
+        self.assertEqual((v["stc"]["rank"], v["stc"]["of"]), (1, 1))
+        self.assertEqual(v["vltc"]["ccrl_est"], 3659)
+        self.assertEqual(s["cci"]["ccrl_fit"]["vltc"]["n"], 77)
         self.assertIsNone(s["sources"]["cci"]["error"])
+        self.assertIsNone(s["sources"]["cci_table"]["error"])
         self.assertIsNone(server.build_cci({"Ratings": {"E1": {"Entries": []}}}))
         self.assertIsNone(server.build_cci(None))
         # The committed CCRL list is a local snapshot, not a GitHub fetch: the

@@ -333,7 +333,9 @@ function renderTiles(s) {
 
 // Computer Chess Index: independent testing on its own scale (E1 = the
 // E-cores of their test machine). VLTC is the closest match to our 120+1
-// ladder; the other time controls go in the sub line. Cached 6 h by the server.
+// ladder; the other time controls go in the second sub line. The rank is the
+// place in CCI's public E1 table; ccrl_est is the fitted CCRL Blitz equivalent
+// (CCI_CCRL_FIT in the server; docs/cci-analysis-2026-12-16.md). Cached 6 h.
 function cciTile(s) {
   const cci = s.cci, vars = (cci && cci.variants) || [];
   const v = vars.find((x) => x.id === "E1") || vars[0];
@@ -342,16 +344,24 @@ function cciTile(s) {
       `<div class="big">–</div><div class="sub">no CCI rating yet</div></div>`;
   }
   const vt = v.vltc || v.ltc || v.stc || {};
-  const bits = [];
-  if (vt.range != null) bits.push(`±${fmt(vt.range)}`);
-  if (vt.matches) bits.push(`${fmt(vt.matches)} games`);
-  if (v.ltc) bits.push(`LTC ${fmt(v.ltc.elo)}`);
-  if (v.stc) bits.push(`STC ${fmt(v.stc.elo)}`);
-  if (v.published) bits.push(`published ${esc(v.published)}`);
+  const fit = (cci && cci.ccrl_fit && cci.ccrl_fit.vltc) || null;
+  const fitTip = fit ? `CCRL Blitz = ${fit.a} + ${fit.b} × CCI VLTC; OLS on ${fit.n} engine matches, R² ${fit.r2}, RMSE ${fit.rmse} (docs/cci-analysis-2026-12-16.md)` : "";
+  const sub1 = [
+    `VLTC${vt.range != null ? ` ±${fmt(vt.range)}` : ""}`,
+    vt.matches ? `${fmt(vt.matches)} games` : null,
+    vt.rank ? `<b>#${fmt(vt.rank)} of ${fmt(vt.of)}</b>` : null,
+    vt.ccrl_est != null ? `≈ <b>${fmt(vt.ccrl_est)}</b> CCRL Blitz (fitted)` : null,
+  ].filter(Boolean).join(" · ");
   const url = (cci && cci.url) || "https://computer-chess-index.github.io/cci/CCIRatings2.html";
+  const sub2 = [
+    v.ltc ? `LTC ${fmt(v.ltc.elo)}${v.ltc.rank ? ` (#${fmt(v.ltc.rank)})` : ""}` : null,
+    v.stc ? `STC ${fmt(v.stc.elo)}${v.stc.rank ? ` (#${fmt(v.stc.rank)})` : ""}` : null,
+    v.published ? `published ${esc(v.published)}` : null,
+    `<a href="${esc(url)}">CCI</a>`,
+  ].filter(Boolean).join(" · ");
   return `<div class="tile"><div class="label">Computer Chess Index (${esc(v.id)}, independent)</div>` +
     `<div class="big">${fmt(vt.elo)}</div>` +
-    `<div class="sub">VLTC ${bits.join(" · ")} · <a href="${esc(url)}">CCI</a></div></div>`;
+    `<div class="sub" title="${esc(fitTip)}">${sub1}</div><div class="sub">${sub2}</div></div>`;
 }
 
 // Coarse rank on the CCRL list: interpolate between the (rating, rank) pairs

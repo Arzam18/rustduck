@@ -42,6 +42,8 @@ The layout is checked at 390 px wide (phone) as well as desktop.
   version; the `DetailedEvaluationResults` detail gives range, games and score). Cached 6 h
   (`TTL_CCI`), refreshed only when a page asks; failure keeps the last good value and shows
   the standard banner. The tile shows the E1 variant.
+- `computer-chess-index.github.io/cci/CCIRatings2.html`: the CCI E1 ratings table, parsed
+  for Rustduck's rank per time control (same 6 h TTL).
 - `api.github.com` (unauthenticated, 60 req/h): every in-progress Actions run
   (`actions/runs?status=in_progress`, so a long SPSA round is never missed),
   the latest 30 runs (queued runs and the last finished SPRT wave), the job
@@ -82,16 +84,34 @@ supplies the goal names and the fixed rating.
 
 ### CCI rating
 `build_cci(doc)` reads `engines/Rustduck.json` from the CCI repo and returns
-`cci: {engine, generated, url, variants: [{id, cpu, version, published, stc, ltc, vltc}]}`
+`cci: {engine, generated, url, ccrl_fit, variants: [{id, cpu, version, published, stc, ltc, vltc}]}`
 where each time-control object has `elo` plus `range`, `matches`, `score`,
 `avg_opp` from `DetailedEvaluationResults`. Only variants with entries are
 returned (E1, P1; T1 is empty today). The headline tile uses E1 — CCI's own
 scale, not CCRL's — because that is the variant our notes quote; VLTC is the
 headline number (its 2m24s+1.12s is the closest to our 120+1 ladder), LTC/STC
-sit in the sub line with the published date. `sources.cci` carries the fetch
-time so the freshness line and banner work as for every other source; the
-`local: true` sources (the committed CCRL list snapshot) are excluded from
-the page's "GitHub data from" line, which is about GitHub fetches only.
+sit in the second sub line with the published date.
+
+- **Rank.** The public `CCIRatings2.html` (the E1 table) is fetched and parsed
+  by `parse_cci_ratings` (engine, version, tc, cElo, games per row).
+  `cci_ranks` gives Rustduck's place per time control: 1 + the number of
+  entries with a strictly higher cElo; `of` is the table size for that time
+  control. Ranks attach to the E1 variant's `stc`/`ltc`/`vltc` objects
+  (`rank`, `of`); the tile shows the VLTC rank and the other two in the sub
+  line. The HTML is cached 6 h like the JSON (`sources.cci_table`).
+- **Fitted CCRL conversion.** `CCI_CCRL_FIT` in server.py holds the OLS fit
+  from `docs/cci-analysis-2026-12-16.md`: CCRL Blitz 1CPU = a + b * CCI E1
+  (VLTC: 776.9 + 0.8247 * CCI, n=77, R^2 0.977, RMSE 23.1; LTC and STC fits
+  too, only VLTC is quoted). `build_cci` adds `ccrl_est` (rounded) to each
+  time-control object; the tile shows the VLTC one as "≈ 3,660 CCRL Blitz
+  (fitted)" with the formula, n, R^2 and RMSE in its hover text. The fit is a
+  fixed 16 Dec 2026 measurement, not refitted per request; update the
+  constants and the doc together if it is redone.
+
+`sources.cci` carries the fetch time so the freshness line and banner work as
+for every other source; the `local: true` sources (the committed CCRL list
+snapshot) are excluded from the page's "GitHub data from" line, which is
+about GitHub fetches only.
 
 ### Test details and partial SPRT results
 Click a test name in **Now testing** or a row in **Recent outcomes** to open
