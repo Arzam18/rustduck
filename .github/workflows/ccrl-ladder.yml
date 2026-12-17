@@ -4,11 +4,16 @@ name: CCRL ladder
 # fastchess and fits one CCRL Blitz-scale rating. Started by hand, or by the
 # merge queue every few merges (`test_id` set): then the report job also
 # appends the result to tests/ladder-log.jsonl on main and calls the queue back.
+#
+# Calibration: engine_anchor=<name in engine_file> builds that entry (e.g. the
+# Clover peer) as the tested engine instead of rustduck. test_id must be empty;
+# the run is never logged and the report does not call the queue back - the
+# result stays in this run's summary and artifact.
 
 # A seeded run (ci.py ladder-delta) gets "seed <seed> <engine_ref>" in its title
 # so the two runs of a delta can be found; queue runs have no seed, so their
 # title stays "CCRL ladder <test_id>" (queue.py find_result matches it exactly).
-run-name: "CCRL ladder ${{ inputs.test_id }}${{ inputs.seed != '' && format(' seed {0} {1}', inputs.seed, inputs.engine_ref) || '' }}"
+run-name: "CCRL ladder ${{ inputs.test_id }}${{ inputs.engine_anchor != '' && format(' CALIBRATION {0}', inputs.engine_anchor) || '' }}${{ inputs.seed != '' && format(' seed {0} {1}', inputs.seed, inputs.engine_ref) || '' }}"
 
 on:
   workflow_dispatch:
@@ -44,6 +49,12 @@ on:
       engine_ref:
         description: "Git ref or sha to build as the tested rustduck. Empty = the dispatched ref"
         default: ""
+      engine_anchor:
+        description: "Calibration only: engine name in engine_file to build as the tested engine instead of rustduck (e.g. clover-9.1). Must not be set with test_id; not logged, no queue callback"
+        default: ""
+      engine_file:
+        description: "Anchors file that holds engine_anchor (calibration only)"
+        default: "scripts/peers.json"
       normalise:
         description: "Scale tc per shard to the runner's speed as CCRL does: ccrl = Stockfish 10 bench alone (CCRL's published method), loaded = the same bench with nproc copies at once, off = raw wall clock (scripts/runner_profile.py)"
         type: choice
@@ -72,6 +83,7 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       rounds: ${{ steps.plan.outputs.rounds }}
       engine_sha: ${{ steps.engine.outputs.sha }}
+      engine_spec: ${{ steps.plan.outputs.engine_spec }}
     steps:
       - uses: actions/checkout@v4
       # Resolve engine_ref once, so every play job builds the same commit even
@@ -109,6 +121,9 @@ jobs:
           SHARDS: ${{ inputs.shards }}
           ANCHORS: ${{ inputs.anchors }}
           ANCHORS_FILE: ${{ inputs.anchors_file }}
+          CAL: ${{ inputs.engine_anchor }}
+          ENGINE_FILE: ${{ inputs.engine_file }}
+          TEST_ID: ${{ inputs.test_id }}
         run: |
           python3 - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
@@ -120,6 +135,19 @@ jobs:
               if unknown:
                   raise SystemExit(f"unknown anchors: {sorted(unknown)}")
               anchors = [a for a in anchors if a["name"] in names]
+          cal = os.environ.get("CAL", "").strip()
+          if cal:
+              if os.environ.get("TEST_ID", "").strip():
+                  raise SystemExit("engine_anchor is a calibration run: test_id must be empty")
+              entries = json.load(open(os.environ["ENGINE_FILE"]))["anchors"]
+              ent = next((a for a in entries if a["name"] == cal), None)
+              if ent is None:
+                  raise SystemExit(f"unknown engine_anchor: {cal} in {os.environ['ENGINE_FILE']}")
+              if any(a["name"] == cal for a in anchors):
+                  raise SystemExit("engine_anchor must not be one of the anchors being played")
+              print("engine_spec=" + json.dumps(ent))
+          else:
+              print("engine_spec={}")
           shards = int(os.environ["SHARDS"])
           rounds = max(1, int(os.environ["GAMES"]) // (2 * shards))
           include = [dict(a, shard=s, options=" ".join(a["options"]))
@@ -150,6 +178,7 @@ jobs:
           path: engine-src
 
       - name: Build rustduck
+        if: inputs.engine_anchor == ''
         env:
           RUSTFLAGS: -C target-cpu=native
           SRC: ${{ inputs.engine_ref != '' && 'engine-src' || '.' }}
@@ -159,8 +188,47 @@ jobs:
           printf 'uci\nisready\nposition startpos\ngo depth 4\nquit\n' | "$SRC/target/release/$bin" | tail -1
           mkdir -p engines && cp "$SRC/target/release/$bin" engines/rustduck
 
+      # Calibration only: build the named engine_file entry as the tested
+      # engine, using the same recipe as an anchor (the step below).
+      - name: Build calibration engine ${{ inputs.engine_anchor }}
+        if: inputs.engine_anchor != ''
+        env:
+          REPO: ${{ fromJSON(needs.plan.outputs.engine_spec).repo }}
+          REF: ${{ fromJSON(needs.plan.outputs.engine_spec).ref }}
+          KIND: ${{ fromJSON(needs.plan.outputs.engine_spec).kind }}
+          PKG: ${{ fromJSON(needs.plan.outputs.engine_spec).pkg }}
+          BIN: ${{ fromJSON(needs.plan.outputs.engine_spec).bin }}
+          NAME: ${{ inputs.engine_anchor }}
+          DIR: ${{ fromJSON(needs.plan.outputs.engine_spec).dir }}
+          MAKE_ARGS: ${{ fromJSON(needs.plan.outputs.engine_spec).make_args }}
+          OUT: ${{ fromJSON(needs.plan.outputs.engine_spec).out }}
+          NET_URL: ${{ fromJSON(needs.plan.outputs.engine_spec).net_url }}
+          NET_SHA256: ${{ fromJSON(needs.plan.outputs.engine_spec).net_sha256 }}
+          NET_PATH: ${{ fromJSON(needs.plan.outputs.engine_spec).net_path }}
+        run: |
+          mkdir -p engines
+          git clone --quiet --depth 1 --branch "$REF" "https://github.com/$REPO.git" cal-src
+          if [ -n "$NET_URL" ]; then
+            mkdir -p "$(dirname "cal-src/$NET_PATH")"
+            curl -sSfL -o "cal-src/$NET_PATH" "$NET_URL"
+            echo "$NET_SHA256  cal-src/$NET_PATH" | sha256sum -c -
+          fi
+          case "$KIND" in
+            stash) CFLAGS=-Wno-discarded-qualifiers make -C cal-src/src -j"$(nproc)" EXE=anchor && cp cal-src/src/anchor "engines/$NAME" ;;
+            make)  make -C "cal-src/$DIR" -j"$(nproc)" $MAKE_ARGS && cp "cal-src/$OUT" "engines/$NAME" ;;
+            go)    (cd cal-src && go build -o "../engines/$NAME" "$PKG") ;;
+            cargo) RUSTFLAGS="-C target-cpu=native" cargo build --release --manifest-path cal-src/Cargo.toml -p "$PKG" \
+                     && cp "cal-src/target/release/$BIN" "engines/$NAME" ;;
+            stockfish) make -C cal-src/src -j"$(nproc)" build ARCH=x86-64-avx2 \
+                     && cp cal-src/src/stockfish "engines/$NAME" ;;
+            *)     echo "unknown kind $KIND"; exit 1 ;;
+          esac
+          out=$( (printf 'uci\nisready\nucinewgame\nisready\nposition startpos\ngo depth 4\n'; sleep 2; printf 'quit\n') | "engines/$NAME" 2>&1 ) \
+            || echo "engine exited with status $? (accepted only if it printed bestmove)"
+          grep bestmove <<<"$out" || { echo "no bestmove; engine said:"; echo "$out"; exit 1; }
+
       - uses: actions/setup-go@v5
-        if: matrix.kind == 'go'
+        if: matrix.kind == 'go' || fromJSON(needs.plan.outputs.engine_spec).kind == 'go'
         with:
           go-version: stable
           cache: false
@@ -239,10 +307,13 @@ jobs:
           MODE: ${{ inputs.normalise }}
           LABEL: ${{ matrix.name }} / shard ${{ matrix.shard }}
           JSON: runner-${{ matrix.name }}-${{ matrix.shard }}.json
+          CAL: ${{ inputs.engine_anchor }}
         run: |
           sf=(); [ "$MODE" = off ] || sf=(--sf10 engines/sf10 --mode "$MODE")
+          # The short rustduck bench is rustduck-specific; a calibration engine has no such command.
+          eng=(); [ -n "$CAL" ] || eng=(--engine engines/rustduck)
           tc=$(python3 -I scripts/runner_profile.py --label "$LABEL" --concurrency "$(nproc)" \
-                 --engine engines/rustduck "${sf[@]}" --tc "$TC" \
+                 "${eng[@]}" "${sf[@]}" --tc "$TC" \
                  --summary "$GITHUB_STEP_SUMMARY" --json "$JSON")
           echo "tc=$tc" >> "$GITHUB_OUTPUT"
           echo "playing tc $tc (requested $TC, normalise $MODE)"
@@ -262,15 +333,33 @@ jobs:
           TC: ${{ steps.profile.outputs.tc }}
           SEED: ${{ inputs.seed || github.run_id }}${{ matrix.shard }}
           TB: ${{ inputs.tb }}
+          TESTED: ${{ inputs.engine_anchor || 'rustduck' }}
         run: |
           # Syzygy (input tb): both arrays stay empty when it is off.
           rf_tb=(); anchor_tb=(); tb_log=()
           if [ "$TB" = true ]; then
-            out=$(printf 'setoption name SyzygyPath value %s\nposition fen 8/8/8/4k3/8/8/8/R3K3 w - - 0 1\ntbprobe\nquit\n' "$PWD/syzygy" | engines/rustduck)
-            echo "rustduck: $out"
-            grep -q 'tables found' <<<"$out" && ! grep -q ': 0 tables found' <<<"$out" \
-              || { echo "rustduck did not load the tablebases"; exit 1; }
-            rf_tb=("option.SyzygyPath=$PWD/syzygy")
+            if [ "$TESTED" = rustduck ]; then
+              out=$(printf 'setoption name SyzygyPath value %s\nposition fen 8/8/8/4k3/8/8/8/R3K3 w - - 0 1\ntbprobe\nquit\n' "$PWD/syzygy" | "engines/$TESTED")
+              echo "rustduck: $out"
+              grep -q 'tables found' <<<"$out" && ! grep -q ': 0 tables found' <<<"$out" \
+                || { echo "rustduck did not load the tablebases"; exit 1; }
+              rf_tb=("option.SyzygyPath=$PWD/syzygy")
+            else
+              # Calibration engine: same SyzygyPath probe as an anchor.
+              uci=$( (printf 'uci\n'; sleep 2; printf 'quit\n') | "engines/$TESTED" 2>&1 ) || true
+              if grep -qi '^option name SyzygyPath ' <<<"$uci"; then
+                smoke=$( (printf 'uci\nsetoption name SyzygyPath value %s\nisready\nposition fen 8/8/8/4k3/8/8/8/R3K3 w - - 0 1\ngo depth 6\n' "$PWD/syzygy"; sleep 15; printf 'quit\n') \
+                         | timeout 30 "engines/$TESTED" 2>&1 ) || true
+                if grep -q '^readyok' <<<"$smoke" && grep -q '^bestmove' <<<"$smoke"; then
+                  rf_tb=("option.SyzygyPath=$PWD/syzygy")
+                  echo "$TESTED: $(grep -i '^option name Syzygy' <<<"$uci" | tr '\n' ';') smoke ok"
+                else
+                  echo "::warning::$TESTED failed the SyzygyPath smoke test (no readyok/bestmove); it plays without tablebases"
+                fi
+              else
+                echo "::warning::$TESTED has no SyzygyPath option; it plays without tablebases"
+              fi
+            fi
             uci=$( (printf 'uci\n'; sleep 2; printf 'quit\n') | "engines/$NAME" 2>&1 ) || true
             if grep -qi '^option name SyzygyPath ' <<<"$uci"; then
               # Smoke test with the path set: some anchors (Koivisto 6/8/9, 28 Nov) stop responding
@@ -290,8 +379,9 @@ jobs:
             tb_log=(-log file=engine-io.log level=info engine=true)
           fi
           # OPTIONS is intentionally unquoted: it holds space-separated option.X=Y words.
+          ownbook=(); [ "$TESTED" = rustduck ] && ownbook=(option.OwnBook=false)
           engines/fastchess \
-            -engine cmd=engines/rustduck name=rustduck option.OwnBook=false "${rf_tb[@]}" \
+            -engine cmd="engines/$TESTED" name="$TESTED" "${ownbook[@]}" "${rf_tb[@]}" \
             -engine cmd="engines/$NAME" name="$NAME" $OPTIONS "${anchor_tb[@]}" \
             -each proto=uci tc="$TC" option.Hash=64 \
             -rounds "$ROUNDS" -repeat \
@@ -336,6 +426,10 @@ jobs:
           SEED: ${{ inputs.seed }}
         run: |
           {
+            if [ -n "${{ inputs.engine_anchor }}" ]; then
+              echo "**CALIBRATION RUN — tested engine \`${{ inputs.engine_anchor }}\`, not Rustduck. Not logged, no queue callback.**"
+              echo
+            fi
             echo "Commit \`${ENGINE_SHA::7}\`, tc ${{ inputs.tc }}, book $BOOK${SEED:+, seed $SEED}, normalise ${{ inputs.normalise }}."
             if [ "${{ inputs.tb }}" = true ]; then
               echo
@@ -344,6 +438,7 @@ jobs:
             echo
           } >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/ccrl_ladder.py --anchors "${{ inputs.anchors_file }}" \
+            --engine "${{ inputs.engine_anchor || 'rustduck' }}" \
             --summary "$GITHUB_STEP_SUMMARY" --json results.json games/*.pgn
           cat games/*.pgn > all-games.pgn
           # Per-shard runner speed (CPU, L3 per game, bench nps, tc factor).
@@ -364,7 +459,7 @@ jobs:
           EOF
           # One line per game (shard, game index, anchor, opening, colour,
           # result) for paired deltas; never fails the report.
-          python3 scripts/ladder_delta.py extract games/*.pgn > games.jsonl \
+          python3 scripts/ladder_delta.py extract --engine "${{ inputs.engine_anchor || 'rustduck' }}" games/*.pgn > games.jsonl \
             || echo "::warning::games.jsonl extraction failed"
       - uses: actions/upload-artifact@v4
         with:
