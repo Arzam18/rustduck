@@ -71,12 +71,16 @@ _Last updated: 2026-12-16 20:30 (UK)._
 
 ## Priorities through the next release
 
+Rewritten 17 Dec after the search audit, the Stockfish/Clover depth comparison and the CCI rating (details in the 17 Dec notes above).
+
+**What the evidence says.** The Clover gap is two things. (1) **Evaluation / shallow-decision quality:** 86% of decisive mistakes vs Clover are positional; Stockfish rejects the 31 Clover-miss moves at ~3.5k nodes vs our ~43k (12x) while we keep pace on ordinary positions. (2) **Tree cost that grows with depth:** we lose ground as games get longer (CCI rank 44th STC, 49th LTC, 58th VLTC; Clover gap -69 at 10+0.1, -90 at 60+0.6, -98 CCI VLTC), our tree grows 1.52x per ply at depth 12-16 vs Clover's 1.44, and singular extensions are ~40% of the depth-16 tree. Ruled out on 17 Dec: move ordering, quiescence, time use, deeper LMP (late moves are cheap; the first move's subtree is 70-77% of deep nodes' work). Our ladder reads ~20-30 high against CCI's mapping (~3657).
+
 | Window | Work and decision |
 |---|---|
-| 16–18 Dec | Let the repetition, endgame and stalemate gates run in the queue. The next qualifying merge also triggers a ladder. `spsa-post10` finished on 16 Dec: see the 16 December note above; do not queue its full 32-parameter point. Drop unused `FutilityMarginD2` and check whether `LmpHistMul16` changes decisions before any future group tune. Put one candidate through the existing game gate. The fastest work in parallel is offline replay while the current games use CI. |
-| 21–27 Dec | Keep the current H1536 net fixed for search. The tested late-quiet rules reached little work at a useful cutoff rate. Singular verification used 8.11% and 10.88% of nodes at the two replay budgets, but work before eventual refutations covered only 1.00% and 1.59%. Previous-refutation and child-TT hints reached at most 0.43% and 0.06% respectively. Leave both ordering hints and verdict reuse parked. Take a new measured search candidate through its existing gate, then use a same-build long-time-control Clover match to reassess the gap. Review CI time per decision and total concurrent shard use before scheduling another SPSA. [Search results](docs/archive/plan-log-2026-12-15.md#refutation-order-in-singular-verification), [testing proposal](docs/search-testing-throughput-2026-12-14.md). |
-| In parallel | The 1/30-scale width run started at 21:24 UK on 15 Dec. H1024 seed 1 exported at 21:44 and passed a loaded-net UCI smoke test alongside the archived H1536 seed 1 reference. H1536 seed 2 is training. Both frozen engines use the same search sources. Verify the seed-repeat export and play paired fixed-node games against the shared reference when a test slot is available. Prepare a fresh held-out set before using validation loss for selection. A repeatable width signal above the same-recipe seed variation would justify using the proxy for architecture experiments. |
-| Through 3700 and beyond | Measure each accepted search batch at the existing long controls and repeat the Clover benchmark on the same build when the batch is ready. Use a comparable 120+1 ladder to judge the 3700 release milestone and add comparable games if the first estimate still straddles it. Add stronger anchors before about 3720. The longer target is single-threaded CCRL Blitz top 10 (3751 on the current target list), with multi-thread strength after the single-thread programme slows. |
+| Now - 19 Dec | **CI:** late-quiet SPSA (run 50013068733, ~1.5 days; round its result, then `stcm` + LTC verify) and `se-path-budget-r2` at LTC. **Desktop:** experts games (17 Dec ~11:00) and controls; if experts passes, owner decides the full-scale net (~32 h at H1536 on this trainer; profile the trainer's per-block cost first). **Agent work:** (a) trace why we need 12x Stockfish's nodes to reject the miss moves (which prune/reduce/order step delays the refutation); (b) history-scale audit and tunable rebuilds of history-scaled LMR, pawn history and multi-ply continuation history (off by default, bench-identical) for a group SPSA. |
+| After the SPSA (~19-21 Dec) | **Node-odds match vs Clover** (Rustduck at 1x, 1.6x, 2.5x Clover's nodes, ~800 games each): splits tree size from per-node quality and sets the search/net split for the following weeks. **Ladder calibration:** one ladder with Clover 9.1 in Rustduck's seat; its offset from its CCRL rating corrects our readings. **Stack:** `lmp-deeper` + the singular budget (if it passed) at LTC. Then the next SPSA group (the rebuilt history features). |
+| Weeks after | Search programme as a loop: add features with tunable constants (bench-identical when off), tune a group by SPSA (sum combine, checked schedule), gate the tuned point at `stcm` + LTC verify; changes that reduce or prune more go straight to LTC. Keep one SPSA group and a short queue of tuned candidates on CI at all times. Eval: the experts net and per-band follow-ons if it passes. Re-measure the Clover/Stockfish depth tables and the miss-move node counts after each accepted batch. |
+| Through 3700 | Judge 3700 with the calibrated ladder (and CCI or CCRL when available). Add stronger anchors before ~3720. Long term: single-CPU CCRL Blitz top 10 (3751). |
 
 ### Priorities from the NNUE and search feature review
 
@@ -194,20 +198,17 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 - **Diagnosis:** node map: the gap to Clover is a fixed ~2x node cost in the shallow tree (depth <= 8), not deep branching; Elo per node doubling is the same for both engines. Clover-loss analysis: 86% of decisive mistakes are positional, ~80% in the opening or early middlegame; ablations point at futility, LMP and LMR for late quiets. Rule of thumb: +10% NPS ~ +9 Elo against peers.
 - **Data efficiency:** loss-based data selection A/B: selected arms are worse on validation (+1%); CI SPRTs deferred until after the release.
 
-## Next: post-release search order
+## Next: search order (17 Dec)
 
-[14 Dec controlled screen](docs/archive/search-screen-2026-12-14.md). All four arms completed. Child eval +5.73, adaptive aspiration +3.47, late reduction −2.08, history −2.26 and control +4.86 Elo at fixed nodes. None cleared +8. Do not queue. Keep the [earlier pilot](docs/archive/search-pilot-2026-12-14.md) as a caution on small samples.
+Gate: changes that reduce or prune more go to LTC; others `stcm` + LTC verify. Fixed-node screens only as diagnostics, never to retire an idea. Each new rule ships with tunable constants.
 
-Screen each at 200k nodes (2000 games, with a dummy control arm where the measurement is fixed-node), pass >= +8,
-then STC [0, 3] and an LTC verify.
-
-1. History-aware futility and LMP for top-history quiets (`FutilityHistMul`, `LmpHistMul16`; stack 2 set them and failed, so screen fresh).
-2. Late-quiet pruning at depth 1-3 and LMP up to depth 5-6 with growing limits.
-3. Less reduction for moves 2-4 at PV nodes near the root, and for moves that scored close to best in the last iteration (the root under-searches the second-best quiet).
-4. Qsearch delta pruning in eval units (the first `qs-futility` screen used SEE-table piece values, smaller than the net's scale).
-5. Aspiration window sizing and shallower fail-high re-searches; null-move margin at expected all-nodes.
-6. Count each node once (`node-count-once`, bench-only; merge as a non-regression when no fixed-node SPSA is running).
-7. Speed: H1536 inference is ~47% of time; remaining exact x86 gains are small. Re-run Clover at 60+0.6 to see how the gap scales with time.
+1. `se-path-budget-r2` (queued, LTC). If it passes, stack `lmp-deeper` (dc750f6, +1.84 [0.30, 3.38]) on it for one LTC.
+2. Miss-move trace: on the 31 Clover misses, find the step that delays rejecting the miss move (LMR of the refutation, pruning, ordering, singular). Patches from that, not from guesses.
+3. Late-quiet SPSA result (running).
+4. History features rebuilt with tunables after a history-scale audit: history-scaled LMR, pawn history, multi-ply continuation history; then a group SPSA.
+5. Cheaper singular verification beyond the budget (it is ~40% of the deep tree): verification depth and margins by SPSA, then LTC.
+6. Node-odds match vs Clover (measurement) and the ladder calibration run.
+7. Closed on 17 Dec: quiet-ordering reweighting, two-ply continuation for ordering, deeper LMP alone (`lmp-depth-scaled`, local), qsearch and time-management changes as gap fixes.
 
 ## Next: post-release process ML (12 Dec)
 
