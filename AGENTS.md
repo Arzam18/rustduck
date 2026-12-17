@@ -225,7 +225,7 @@ Notes:
 
 ### CCRL-scale rating in GitHub Actions (preferred absolute strength number)
 The `CCRL ladder` workflow (`.github/workflows/ccrl-ladder.yml`) builds rustduck and
-the CCRL-rated anchors in `scripts/anchors-elite.json` (the merge queue's 11-anchor set
+the CCRL-rated anchors in `scripts/anchors-elite.json` (the merge queue's 15-anchor set
 from `scripts/queue-settings.json`; `scripts/anchors.json` is the old weak set, useless now), plays them with fastchess at 120+1
 on GitHub runners, and fits one rating with `scripts/ccrl_ladder.py`. Nothing runs
 on this laptop:
