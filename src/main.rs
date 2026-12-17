@@ -347,6 +347,10 @@ struct Board {
     white_king_sq: Option<u8>,
     black_king_sq: Option<u8>,
     eval_acc: EvalAcc,
+    /// Whether `eval_acc` is being kept up to date. False while an NNUE is
+    /// attached: search only reads the NNUE eval then, so the per-make/undo
+    /// handcrafted-accumulator work is skipped. `attach_nnue(None)` refreshes it.
+    hce_live: bool,
     bb: bitboard::BoardBB,
     /// NNUE accumulator stack; `None` (the default) costs one branch per
     /// make/undo and leaves the HCE path untouched.
@@ -404,6 +408,7 @@ impl Board {
             white_king_sq: None,
             black_king_sq: None,
             eval_acc: EvalAcc::default(),
+            hce_live: true,
             bb: bitboard::BoardBB::default(),
             nnue: None,
         };
@@ -412,19 +417,25 @@ impl Board {
     }
 
     fn acc_add(&mut self, sq: u8, p: Piece) {
-        self.eval_acc.apply(sq, p, 1);
+        if self.hce_live {
+            self.eval_acc.apply(sq, p, 1);
+        }
         self.bb.toggle(sq, p);
     }
 
     fn acc_remove(&mut self, sq: u8, p: Piece) {
-        self.eval_acc.apply(sq, p, -1);
+        if self.hce_live {
+            self.eval_acc.apply(sq, p, -1);
+        }
         self.bb.toggle(sq, p);
     }
 
     /// `acc_remove(from, p)` + `acc_add(to, p)` in one step.
     #[inline]
     fn acc_shift(&mut self, from: u8, to: u8, p: Piece) {
-        self.eval_acc.shift(from, to, p);
+        if self.hce_live {
+            self.eval_acc.shift(from, to, p);
+        }
         let bits = square_mask(from) | square_mask(to);
         let c = color_index(p.color);
         self.bb.pieces[c][p.kind as usize] ^= bits;
@@ -555,8 +566,22 @@ impl Board {
     }
 
     /// Attach (refreshing from scratch) or detach the NNUE accumulators.
+    /// Attaching an NNUE turns the handcrafted accumulator off (search does
+    /// not read it then); detaching turns it back on and refreshes it.
     fn attach_nnue(&mut self, net: Option<std::sync::Arc<nnue::Network>>) {
+        self.hce_live = net.is_none();
+        if self.hce_live {
+            self.eval_acc = self.recompute_eval_acc();
+        }
         self.nnue = net.map(|n| Box::new(nnue::NnueState::new(n, self)));
+    }
+
+    /// Keep the handcrafted accumulator live even while an NNUE stays
+    /// attached: `evalhash` hashes the HCE eval through it, and `selftest`
+    /// compares it against a fresh recompute.
+    fn force_hce_live(&mut self) {
+        self.hce_live = true;
+        self.eval_acc = self.recompute_eval_acc();
     }
 
     fn king_square(&self, color: Color) -> Option<u8> {
