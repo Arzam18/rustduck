@@ -354,6 +354,7 @@ function cciTile(s) {
   ].filter(Boolean).join(" · ");
   const url = (cci && cci.url) || "https://computer-chess-index.github.io/cci/CCIRatings2.html";
   const sub2 = [
+    v.version ? `tested v${esc(v.version)}` : null,
     v.ltc ? `LTC ${fmt(v.ltc.elo)}${v.ltc.rank ? ` (#${fmt(v.ltc.rank)})` : ""}` : null,
     v.stc ? `STC ${fmt(v.stc.elo)}${v.stc.rank ? ` (#${fmt(v.stc.rank)})` : ""}` : null,
     v.published ? `published ${esc(v.published)}` : null,

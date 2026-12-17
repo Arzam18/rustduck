@@ -90,7 +90,7 @@ where each time-control object has `elo` plus `range`, `matches`, `score`,
 returned (E1, P1; T1 is empty today). The headline tile uses E1 — CCI's own
 scale, not CCRL's — because that is the variant our notes quote; VLTC is the
 headline number (its 2m24s+1.12s is the closest to our 120+1 ladder), LTC/STC
-sit in the second sub line with the published date.
+sit in the second sub line with the tested version and the published date.
 
 - **Rank.** The public `CCIRatings2.html` (the E1 table) is fetched and parsed
   by `parse_cci_ratings` (engine, version, tc, cElo, games per row).
