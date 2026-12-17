@@ -16,8 +16,10 @@ class WaveTests(unittest.TestCase):
         self.assertEqual(rb.size_wave(18, 6, 30), (18, 6))
 
     def test_shrinks_and_stretches_rounds(self):
-        # 7 free: 18 x 6 = 108 pairs -> 7 shards x 16 rounds (112 pairs)
-        self.assertEqual(rb.size_wave(18, 6, 7), (7, 16))
+        # 12 free: 18 x 6 = 108 pairs -> 12 shards x 9 rounds (108 pairs)
+        self.assertEqual(rb.size_wave(18, 6, 12), (12, 9))
+        # 7 free: 108 pairs would need 16 rounds; capped at 2x -> 12 (84 pairs)
+        self.assertEqual(rb.size_wave(18, 6, 7), (7, 6 * rb.MAX_STRETCH))
 
     def test_floor_and_stretch_cap(self):
         shards, rounds = rb.size_wave(18, 6, 1)
