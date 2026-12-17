@@ -114,6 +114,25 @@ Not trying now: dense 5-20 GB nets (memory bandwidth, training state, ~2300-2600
 
 Cross-game background (shogi NNUE and df-pn mate solvers, Go/KataGo low-visit MCTS tricks, Arimaa SHARP, Othello EDAX/MPC, checkers/Connect4/Gomoku solvers, Xiangqi Pikafish) and the extra small ideas it suggests (NNUE state-feature block, threat-space VCF/VCT tool, tablebase probe check): [docs/research-2026-12-16-cross-game-cpu.md](docs/research-2026-12-16-cross-game-cpu.md).
 
+### Net feature backlog (17 Dec)
+
+**Threat inputs: parked for inference cost, not for weak training.** Evidence (design and results in `docs/threat-inputs.md` on branch `threats-g13`):
+- Eval gain was real: +58 Elo at fixed depth 9 on the gen-8 net. On today's shape (gen 13) only validation loss was measured: a gain about equal to one older net generation (very roughly +10-15 Elo). No modern threat net was ever played in games.
+- Cost is inherent in the design: threat features change after almost every move, so each evaluated ply recomputes threat bitboards and loads extra FT rows. -20 to -30% NPS on gen 8 (STC -10.2 there), **-22% x86 / -18% arm on the gen-13 shape** (zero-row speed probe, same tree, 3 Dec). The H1536 FT (~38 MB) is already memory-bound, which threat rows make worse.
+- Why the experts nets went first: 1.7% NPS cost against 22%, and a 1/30 verdict on the existing trainer in hours. Threat inputs have the larger measured eval upside, so they are next, not shelved.
+- **Trigger: when the experts verdict lands (seed-2 controls and per-side experts games, 18 Dec morning), whatever it says.** Or earlier if the GPU and agent time are free.
+- **First step (cheap, decisive): a speed probe of a reduced design before any training.** Candidates: far fewer threat features (e.g. only hanging or attacked-by-lower-value pieces), int8 threat rows, or a small separate threat accumulator (e.g. 64-128 wide) added to the main one. Reuse the 3 Dec zero-row method (same tree, CI speed-compare). Train a 1/30 threat arm only if the cost is <= ~8% NPS; then games at fixed nodes and at STC.
+
+**Other net features we lack (none measured yet; ideas from our own analysis and public write-ups, never other engines' code):**
+| Feature | What it adds | Status / next step |
+|---|---|---|
+| Per-side material experts | expert chosen by the material each side faces | building and training now (`experts-per-side`), games 18 Dec |
+| Passed-pawn / pawn-structure input block | features the 768 piece-square inputs only learn indirectly; one public write-up reports about +7 Elo net-only | 1/30 arm after the experts verdict; cost should be small (pawn moves only) |
+| Per-band correction history and search margins | corrections keyed by material band (`CorrIdx` by band) | after experts lands, search side, cheap |
+| Deeper or wider head (layer stacks by material) | more capacity after the FT at little NPS cost | open; check head time share in the profile first |
+| Smaller fast net for lopsided positions | NPS where eval barely matters | open; speed idea, not eval |
+| Bigger FT (beyond H1536) | capacity | not now: memory-bound FT, slow training on the 1080 Ti |
+
 ## Audit follow-up, 13–15 December
 
 [Full findings, reproductions and validation](docs/audit-2026-12-13.md). Rank fixes and experiments together by expected benefit per compute and agent hour. Prefer demonstrated correctness and speed improvements on common paths over speculative tuning. Keep the shipped net fixed for this search cycle.
@@ -295,7 +314,7 @@ Planned work that slipped in the past is kept here with a trigger, and re-checke
 |---|---|---|---|
 | More king buckets (16 mirrored) | 26 Nov | done (gen 13 shape) | - |
 | Wider head L1 (32) | 26 Nov | done (gen 13 shape) | - |
-| Threat inputs | 12 Nov | closed 4 Dec: the loss gain equals gen 8's at -22% NPS | reopen if int8 threat rows cut the cost |
+| Threat inputs | 12 Nov | parked 4 Dec for inference cost (-22% NPS on gen-13 shape); eval gain real (+58 at depth 9 on gen 8) | **experts verdict (18 Dec)**: then a speed probe of a reduced or int8 design; train only if cost <= ~8% NPS (see "Net feature backlog") |
 | Clover per-node gauge | owner cadence 21 Nov | last 12 Dec: -45.9 at 200k nodes | after every net merge and every ~3 search merges |
 | `history-bonus-linear` 224*d | 20 Nov | rejected 5 Dec (+0.2 at the cap) | - |
 | Quiet SEE prune margin 20*d^2 | provenance audit 26 Nov | not run | with the post-release pruning work |
