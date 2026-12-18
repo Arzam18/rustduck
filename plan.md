@@ -304,6 +304,8 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 
 Cut 1.1 when a ladder's **95% lower bound is >= 3700** (self-tested, CCRL Blitz scale) and main is >= +20 head-to-head over 1.0 (met: +24.9 on 18 Dec). No earlier point release: the wait also gives testers other than CCI time to pick up 1.0. 1.0 downloads at 18 Dec: 96 binaries (Windows v3 50, v2 22; Linux v3 7, v2 3, aarch64 3; macOS x86 6, arm64 5), 35 of them on day one. Likely path: experts net + one search win, ladder ~21-23 Dec.
 
+**1.1 download naming (owner, 18 Dec):** 22 of 72 Windows downloads were v2 although the notes say most testers want v3; on an AVX2-only CPU v2 is ~10% slower (on AVX-512 CPUs ~1%). For 1.1, make v3 the obvious default: plain names for v3 (`rustduck-1.1-windows-x86-64.exe`, `rustduck-1.1-linux-x86-64`) and a fallback name for v2 (`...-x86-64-compat.exe`: "only if the default will not start"), so the default sorts first in the asset list; same in README and the release notes. Change `release.yml` and the dashboard's asset matching together.
+
 ## Next: search order (17 Dec)
 
 Gate: changes that reduce or prune more go to LTC; others `stcm` + LTC verify. Fixed-node screens only as diagnostics, never to retire an idea. Each new rule ships with tunable constants.
