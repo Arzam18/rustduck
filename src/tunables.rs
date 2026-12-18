@@ -119,6 +119,12 @@ tunables! {
     // table is then neither read nor written).
     pawn_hist_order_pct, "PawnHistOrderPct", 0, 0, 200;
     pawn_hist_coupled_pct, "PawnHistCoupledPct", 0, 0, 200;
+    // LMR for captures (not the TT move): the quiet table scaled by
+    // LmrCapture1024 / 1024, plus the cut-node term, minus the check term.
+    // 0 = captures are never reduced (the old rule). LmrCaptureBadOnly = 1
+    // limits it to losing captures (the BadCapture stage).
+    lmr_capture_1024, "LmrCapture1024", 0, 0, 2048;
+    lmr_capture_bad_only, "LmrCaptureBadOnly", 1, 0, 1;
 
     // ---- Search-coupling programme step 1 (plan.md, 7 Dec): the remaining
     // hard-coded search literals, defaults = the old constants (bench-identical).
