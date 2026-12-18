@@ -150,6 +150,53 @@ Candidates from `engine-learning` branch `chesscore-simd` (notes: `experiments/c
 | Smaller fast net for lopsided positions | NPS where eval barely matters | open; speed idea, not eval |
 | Bigger FT (beyond H1536) | capacity | not now: memory-bound FT, slow training on the 1080 Ti |
 
+### Tiny nets in search (parked 18 Dec: after 1.1, the MoE net/recipe and data tests)
+
+**Idea (owner, 18 Dec).** Replace search features and tuned constants with tiny nets — very
+cheap to evaluate, with more inputs than a scalar formula — or learn the reweighting of the
+existing features on the GPU instead of SPSA on CI. Candidates: LMR reduction amounts, pruning
+gates (futility, LMP, NMP, singular extension), move ordering, aspiration width, time
+management. A direction to look into later, not a queued experiment.
+
+**Already tested and closed (do not re-run):**
+
+- Quiet move-ordering policy v0 (25 Nov, [`docs/policy-order-v0.md`](docs/policy-order-v0.md)):
+  perfect quiet ordering saves 12.8% of nodes (27.5% if every move could be ordered ahead of
+  the TT move); a realistic 60-80% scorer 2-6%; a 32-64-wide scorer cost 4-7% NPS (gate B
+  failed). Even with free inference the ceiling was ~+10 Elo. No-go.
+- LMR protection (25 Nov): the label gate passed (a linear score ranked the oracle-best reduced
+  move first 81.7% vs 58.7% for history), but in search the real scorer gave -21% nodes /
+  +3.2 cp, the same trade-off as simply reducing more; the oracle-protected bound (-30% nodes,
+  -1.2 cp) did not survive a cheap scorer. One SPRT (`lmr-protect-linear-r2`) was left open,
+  not run.
+- Learned LMR safety rule (1.7% precision), learned time management (+2.8% vs a 10% bar),
+  eval-uncertainty-scaled margins (Spearman ~0.3): closed 11-12 Dec under kill criteria.
+- Tree audit (22 Nov): quiet ordering saturated, all knobs inside noise. Search audit (17 Dec):
+  ordering, quiescence and time use ruled out.
+
+**Where a net could still pay (untested; oracle upper bound first, then SPRT, as in
+`policy-oracle`):**
+
+1. **Singular-extension trigger** — SE is 1.53x of the depth-12 tree (1.75x at 16), fewer
+   extensions lost -18.5, cheaper verification was the only positive SE branch. Predict "will
+   this extension pay?" from node features, labelled from the depth-17 oracle. Same shape as
+   LMR protection, so run its label gate first and expect little.
+2. **All-node reduction at depth 6-12** — the one interval where we grow faster than Stockfish
+   (search audit item 6); trace subtree structure first, then a per-move prune probability.
+3. **Aspiration window width** — listed as not tested (26 Nov follow-up); once per iteration,
+   so a small net is free.
+4. **Learned reweighting instead of SPSA** — only if a parameter group grows past ~20
+   dimensions (SPSA's cost collapses there; a net can fit interactions from oracle labels,
+   then SPSA 1-3 scalars to calibrate and an STC/LTC SPRT to confirm).
+
+**Method notes.** With the same 2-4 inputs a tiny net learns the same function as the tuned
+formula and costs NPS; the gain must come from extra inputs or interactions. Per-node budget
+~1% NPS (a few hundred MACs: <=32 inputs, <=64 hidden). Label gates can pass and still give no
+Elo (LMR protection); supervised labels are a proxy and the CI SPRT is still needed. Training
+these is seconds on CPU (1080 Ti not needed); label generation (oracle searches) is the cost.
+
+**Trigger:** after Rustduck 1.1, the MoE experts net/recipe and the data tests (owner, 18 Dec).
+
 ## Audit follow-up, 13–15 December
 
 [Full findings, reproductions and validation](docs/audit-2026-12-13.md). Rank fixes and experiments together by expected benefit per compute and agent hour. Prefer demonstrated correctness and speed improvements on common paths over speculative tuning. Keep the shipped net fixed for this search cycle.
@@ -351,3 +398,4 @@ Planned work that slipped in the past is kept here with a trigger, and re-checke
 | Loss-based data selection CI SPRTs | 12 Dec | deferred | after the release |
 | Fresh validation set | 10 Dec | done 16 Dec (`val-g19`) | - |
 | Bot time-management redesign | 10 Dec | not started | cap only genuine overspends; after the release |
+| Tiny nets in search (learned search controls / reweighting) | owner 18 Dec | parked (see "Tiny nets in search") | after 1.1, the MoE net/recipe and data tests |
