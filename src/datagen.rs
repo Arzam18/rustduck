@@ -161,7 +161,7 @@ pub(crate) fn handle_datagen(cmd: &str) {
         start: Instant::now(),
     });
     eprintln!(
-        "datagen: games {}..{} seed {} nodes {} softnodes {} randplies {} rule50div {} threads {} -> {}",
+        "datagen: games {}..{} seed {} nodes {} softnodes {} randplies {} rule50div {} threads {} labelscale {}/1024 -> {}",
         first_game,
         shared.end_game,
         seed,
@@ -170,6 +170,7 @@ pub(crate) fn handle_datagen(cmd: &str) {
         rand_plies,
         rule50_div,
         threads,
+        crate::nnue::LABEL_SCALE_1024,
         path
     );
 
@@ -422,8 +423,15 @@ fn play_game(
         if !in_check && !noisy && white_score.abs() < MATE_THRESHOLD {
             // Record in net units (the engine searches in net units / NNUE_EVAL_DIV),
             // so every generation trains on the same score scale.
-            let div = if board.nnue.is_some() { crate::eval::NNUE_EVAL_DIV } else { 1 };
-            game.positions.push((board_to_fen(board), white_score * div));
+            // Labels go on one fixed scale across nets: LABEL_SCALE_1024 maps
+            // this net's units to the gen-15 reference (see src/nnue.rs).
+            let rec = if board.nnue.is_some() {
+                let v = (white_score * crate::eval::NNUE_EVAL_DIV) as i64 * crate::nnue::LABEL_SCALE_1024 as i64;
+                (if v >= 0 { (v + 512) / 1024 } else { -((-v + 512) / 1024) }) as i32
+            } else {
+                white_score
+            };
+            game.positions.push((board_to_fen(board), rec));
         }
 
         if white_score.abs() >= MATE_THRESHOLD {
