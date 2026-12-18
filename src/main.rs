@@ -1055,6 +1055,8 @@ struct EngineState {
     counter_moves: CounterMoveTable,
     continuation_history: ContinuationHistoryTable,
     capture_history: CaptureHistoryTable,
+    /// Quiet history per pawn-structure slot (`search::pawn_slot`), piece and destination.
+    pawn_history: Box<[[[i16; 64]; 12]; search::PAWN_HIST_SLOTS]>,
     corr: Box<search::CorrectionHistory>,
     search_params: SearchParams,
     lmr_table: [[i32; 64]; 64],
@@ -1126,6 +1128,7 @@ impl EngineState {
             counter_moves: [[[None; 64]; 64]; 2],
             continuation_history: [[[[0; 64]; 64]; 64]; 2],
             capture_history: [[[[0; 6]; 64]; 6]; 2],
+            pawn_history: Box::new([[[0; 64]; 12]; search::PAWN_HIST_SLOTS]),
             corr: search::CorrectionHistory::new_boxed(),
             search_params: SearchParams::default(),
             lmr_table: build_lmr_table(),
@@ -1191,6 +1194,7 @@ impl EngineState {
         self.history = [[[[[0; 64]; 64]; 2]; 2]; 2];
         self.counter_moves = [[[None; 64]; 64]; 2];
         self.continuation_history = [[[[0; 64]; 64]; 64]; 2];
+        self.pawn_history.iter_mut().for_each(|s| *s = [[0; 64]; 12]);
         self.capture_history = [[[[0; 6]; 64]; 6]; 2];
         self.corr.clear();
         self.searches_since_decay = 0;
@@ -1256,6 +1260,7 @@ impl EngineState {
             counter_moves: self.counter_moves,
             continuation_history: self.continuation_history,
             capture_history: self.capture_history,
+            pawn_history: self.pawn_history.clone(),
             corr: self.corr.clone(),
             search_params: self.search_params,
             lmr_table: self.lmr_table,

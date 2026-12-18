@@ -108,6 +108,17 @@ tunables! {
     nmp_eval_margin, "NmpEvalMargin", 7, 0, 150;
     // Extra LMR when the static eval is not improving, 1/1024 ply (adds to LmrNotImproving).
     lmr_not_improving_1024, "LmrNotImproving1024", 192, 0, 2048;
+    // Depth-scaled LMR at expected all-nodes (neither PV nor cut node): extra
+    // LmrAllNodeSlope1024 / 1024 ply per ply of depth above LmrAllNodeMinDepth.
+    // 0 = off (the old rule; a flat all-node term lost at LTC on 26 Nov).
+    lmr_all_node_slope_1024, "LmrAllNodeSlope1024", 0, 0, 512;
+    lmr_all_node_min_depth, "LmrAllNodeMinDepth", 6, 2, 16;
+    // Pawn-structure history (quiet moves by piece and destination, per pawn
+    // structure slot): weight in quiet ordering and in the coupled history the
+    // pruning and LMR terms read, in % of the table value. Both 0 = off (the
+    // table is then neither read nor written).
+    pawn_hist_order_pct, "PawnHistOrderPct", 0, 0, 200;
+    pawn_hist_coupled_pct, "PawnHistCoupledPct", 0, 0, 200;
 
     // ---- Search-coupling programme step 1 (plan.md, 7 Dec): the remaining
     // hard-coded search literals, defaults = the old constants (bench-identical).

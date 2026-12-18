@@ -598,6 +598,33 @@ fn apply_gravity(h: &mut i16, delta: i32) {
     *h = (v + delta - v * delta.abs() / HISTORY_MAX) as i16;
 }
 
+/// Pawn-structure history slots (1.5 MB of i16).
+pub(crate) const PAWN_HIST_SLOTS: usize = 1024;
+
+/// The node's pawn-structure history slot, when either pawn-history weight
+/// is on (`None` otherwise: the table is then neither read nor written).
+#[inline]
+fn pawn_slot(board: &Board) -> Option<usize> {
+    if crate::tunables::pawn_hist_order_pct() == 0 && crate::tunables::pawn_hist_coupled_pct() == 0 {
+        return None;
+    }
+    Some((corr_keys(&board.bb)[CK_PAWN] >> 54) as usize % PAWN_HIST_SLOTS)
+}
+
+#[inline]
+fn pawn_history_score(engine: &EngineState, board: &Board, slot: Option<usize>, mv: Move) -> i32 {
+    match (slot, board.squares[mv.from() as usize]) {
+        (Some(s), Some(p)) => engine.pawn_history[s][crate::tt::piece_index(p)][mv.to() as usize] as i32,
+        _ => 0,
+    }
+}
+
+fn apply_pawn_history_delta(engine: &mut EngineState, board: &Board, slot: Option<usize>, mv: Move, delta: i32) {
+    if let (Some(s), Some(p)) = (slot, board.squares[mv.from() as usize]) {
+        apply_gravity(&mut engine.pawn_history[s][crate::tt::piece_index(p)][mv.to() as usize], delta);
+    }
+}
+
 fn apply_history_delta(engine: &mut EngineState, side: Color, threats: u64, mv: Move, delta: i32) {
     let (tf, tt) = threat_slot(threats, mv);
     let h = &mut engine.history[color_index(side)][tf][tt][mv.from() as usize][mv.to() as usize];
@@ -746,6 +773,8 @@ struct MovePicker {
     killers: [Option<Move>; 2],
     counter_move: Option<Move>,
     prev_move: Option<Move>,
+    /// Pawn-structure history slot (`pawn_slot`), None when that history is off.
+    pawn_slot: Option<usize>,
 }
 
 impl Drop for MovePicker {
@@ -766,6 +795,7 @@ impl MovePicker {
         counter_move: Option<Move>,
         prev_move: Option<Move>,
         killers: &[Option<Move>; 2],
+        pawn_slot: Option<usize>,
         captures_only: bool,
         move_buf: &mut Vec<Move>,
     ) -> Self {
@@ -782,6 +812,7 @@ impl MovePicker {
                 killers: [None, None],
                 counter_move: None,
                 prev_move: None,
+                pawn_slot: None,
             };
         }
         let mut bufs = PICKER_BUF_POOL
@@ -811,6 +842,7 @@ impl MovePicker {
             killers: *killers,
             counter_move,
             prev_move,
+            pawn_slot,
         };
 
         for mv in move_buf.iter().copied() {
@@ -849,7 +881,7 @@ impl MovePicker {
         let side = board.side_to_move;
         let (threats, maps, threatened) = (self.threats, &self.maps, self.threatened);
         let escape = engine.search_params.threat_escape_bonus;
-        let (killers, counter_move) = (self.killers, self.counter_move);
+        let (killers, counter_move, pawn_slot) = (self.killers, self.counter_move, self.pawn_slot);
         let side_hist = &engine.history[color_index(side)];
         let cont_row = self.prev_move
             .map(|prev| &engine.continuation_history[color_index(side)][prev.to() as usize]);
@@ -862,6 +894,9 @@ impl MovePicker {
             let is_k1 = Some(mv) == killers[1];
             let is_counter = Some(mv) == counter_move;
             let mut score = h + ch;
+            if pawn_slot.is_some() {
+                score += pawn_history_score(engine, board, pawn_slot, mv) * crate::tunables::pawn_hist_order_pct() / 100;
+            }
             if is_k0 {
                 score += 30_000;
             } else if is_counter {
@@ -1955,6 +1990,7 @@ fn negamax_body(
                 None,
                 None,
                 &[None, None],
+                None,
                 true,
                 &mut search.move_buf,
             );
@@ -2018,6 +2054,7 @@ fn negamax_body(
 
     let counter_move = counter_move_for(engine, board.side_to_move, prev_move);
     let killers = search.killers[ply];
+    let pawn_slot = pawn_slot(board);
     let mut picker = MovePicker::new(
         board,
         engine,
@@ -2025,6 +2062,7 @@ fn negamax_body(
         counter_move,
         prev_move,
         &killers,
+        pawn_slot,
         false,
         &mut search.move_buf,
     );
@@ -2139,7 +2177,13 @@ fn negamax_body(
         // linear coefficients, 0 (off) by default; a positive coefficient makes
         // a prune harder for good history and easier for bad history.
         // HIST_UNIT = the per-table history bound, the unit of the coefficients.
-        let coupled_history = quiet_history + quiet_continuation;
+        let coupled_history = quiet_history
+            + quiet_continuation
+            + if quiet && pawn_slot.is_some() {
+                pawn_history_score(engine, board, pawn_slot, mv) * crate::tunables::pawn_hist_coupled_pct() / 100
+            } else {
+                0
+            };
 
         // Not while every move searched so far is mated (as for the SEE
         // prunes below): the fail-soft upper bound would then be a mate
@@ -2320,6 +2364,10 @@ fn negamax_body(
                 if pv_node {
                     r -= params.lmr_pv_node * crate::tunables::LMR_ONE;
                 }
+                if !pv_node && !cut_node {
+                    r += crate::tunables::lmr_all_node_slope_1024()
+                        * (depth - crate::tunables::lmr_all_node_min_depth()).max(0);
+                }
                 // Reduce more when our static eval is not improving.
                 if !improving {
                     r += params.lmr_not_improving * crate::tunables::LMR_ONE + crate::tunables::lmr_not_improving_1024();
@@ -2437,10 +2485,12 @@ fn negamax_body(
                 }
                 apply_history_delta(engine, side, threats, mv, bonus);
                 apply_continuation_history_delta(engine, side, prev_move, mv, cont_bonus);
+                apply_pawn_history_delta(engine, board, pawn_slot, mv, bonus);
                 for tried in picker.bufs.quiets_tried.iter().copied() {
                     if tried != mv {
                         apply_history_delta(engine, side, threats, tried, -malus);
                         apply_continuation_history_delta(engine, side, prev_move, tried, -cont_malus);
+                        apply_pawn_history_delta(engine, board, pawn_slot, tried, -malus);
                     }
                 }
             }
@@ -2607,6 +2657,7 @@ fn quiescence(
         None,
         None,
         &[None, None],
+        None,
         !in_check,
         &mut search.move_buf,
     );
@@ -3758,7 +3809,7 @@ mod tests {
             let mut buf = Vec::new();
             let mut pick = |board: &mut Board, tt, captures_only| MovePicker::new(
                 board, &engine, tt, None, None, &[None, None],
-                captures_only, &mut buf,
+                None, captures_only, &mut buf,
             );
             let mut captures = pick(&mut board, None, true);
             assert!(!captures.is_empty()); // keep qsearch's TT store
