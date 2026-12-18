@@ -1051,7 +1051,9 @@ pub(crate) mod kernels {
                         }
                     };
                 }
-                if pw512() == 2 {
+                if pw512() == 2 && nnz_compress() {
+                    go512!(update_pw512_vnni_c)
+                } else if pw512() == 2 {
                     go512!(update_pw512_vnni)
                 } else {
                     go512!(update_pw512)
@@ -1276,7 +1278,7 @@ pub(crate) mod kernels {
     /// same `slot` order, so the output, the nonzero-chunk list (same
     /// order) and the sum are identical to the 256-bit kernels.
     macro_rules! update_pw512_flavour {
-        ($name:ident, $feat:literal, $vnni:literal) => {
+        ($name:ident, $feat:literal, $vnni:literal, $compress:literal) => {
             #[allow(clippy::too_many_arguments)]
             #[target_feature(enable = $feat)]
             unsafe fn $name<const DOT: bool, const NA: usize, const NS: usize, T: FtRow>(
@@ -1320,6 +1322,11 @@ pub(crate) mod kernels {
                     let order = _mm512_set_epi64(7, 3, 5, 1, 6, 2, 4, 0);
                     let mut sum = [_mm512_setzero_si512(); 4];
                     let mut bv = _mm_set1_epi16(base as i16);
+                    // Chunk numbers of a 16-chunk step, for the compress path.
+                    let mut bw = _mm256_add_epi16(
+                        _mm256_set1_epi16(base as i16),
+                        _mm256_setr_epi16(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15),
+                    );
                     for i in (0..HALF).step_by(64) {
                         let (a0, a1) = (delta(i), delta(i + 32));
                         let (b0, b1) = (delta(i + HALF), delta(i + HALF + 32));
@@ -1342,11 +1349,24 @@ pub(crate) mod kernels {
                         let v = _mm512_permutexvar_epi64(order, _mm512_packus_epi16(x0, x1));
                         _mm512_storeu_si512(x.as_mut_ptr().add(i) as *mut __m512i, v);
                         // Bit j: chunk j of these 16 is all zero.
-                        let z = _mm512_cmpeq_epi32_mask(v, lo) as usize;
-                        n = push8z(nnz, n, bv, z & 0xFF);
-                        bv = _mm_add_epi16(bv, _mm_set1_epi16(8));
-                        n = push8z(nnz, n, bv, z >> 8);
-                        bv = _mm_add_epi16(bv, _mm_set1_epi16(8));
+                        if $compress {
+                            // The nonzero chunks' numbers, packed in order by
+                            // one VPCOMPRESSW (the same list push8z builds).
+                            let keep = _mm512_test_epi32_mask(v, v);
+                            debug_assert!(n + 16 <= NNZ_BUF);
+                            _mm256_storeu_si256(
+                                nnz.as_mut_ptr().add(n) as *mut __m256i,
+                                _mm256_maskz_compress_epi16(keep, bw),
+                            );
+                            n += keep.count_ones() as usize;
+                            bw = _mm256_add_epi16(bw, _mm256_set1_epi16(16));
+                        } else {
+                            let z = _mm512_cmpeq_epi32_mask(v, lo) as usize;
+                            n = push8z(nnz, n, bv, z & 0xFF);
+                            bv = _mm_add_epi16(bv, _mm_set1_epi16(8));
+                            n = push8z(nnz, n, bv, z >> 8);
+                            bv = _mm_add_epi16(bv, _mm_set1_epi16(8));
+                        }
                     }
                     let total = if DOT {
                         let wide = |v: __m512i| {
@@ -1369,8 +1389,22 @@ pub(crate) mod kernels {
         };
     }
 
-    update_pw512_flavour!(update_pw512, "avx2,avx512f,avx512bw", false);
-    update_pw512_flavour!(update_pw512_vnni, "avx2,avx512f,avx512bw,avx512vnni", true);
+    update_pw512_flavour!(update_pw512, "avx2,avx512f,avx512bw", false, false);
+    update_pw512_flavour!(update_pw512_vnni, "avx2,avx512f,avx512bw,avx512vnni", true, false);
+    update_pw512_flavour!(update_pw512_vnni_c, "avx2,avx512f,avx512bw,avx512vnni,avx512vbmi2,avx512vl", true, true);
+
+    /// AVX-512 VBMI2 (+VL) for the compressed nonzero-chunk list; every CPU
+    /// that takes the 512-bit fused update (Zen 5) has it.
+    /// `RUSTDUCK_NO_NNZ_COMPRESS` keeps the table path (A/B tests).
+    #[inline(always)]
+    fn nnz_compress() -> bool {
+        static HAVE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *HAVE.get_or_init(|| {
+            is_x86_feature_detected!("avx512vbmi2")
+                && is_x86_feature_detected!("avx512vl")
+                && crate::env_var("NO_NNZ_COMPRESS").is_err()
+        })
+    }
 
     /// For an 8-bit mask of ZERO chunks, the positions (0..8) of the
     /// nonzero ones packed first (as u8, so one `pmovzxbw` loads them), and
