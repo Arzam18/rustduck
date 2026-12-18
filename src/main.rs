@@ -1112,7 +1112,26 @@ struct EngineState {
 /// default. Its shape, training data and recipe are recorded in
 /// `net/experiments.jsonl` (the row whose branch matches the last net merge);
 /// don't restate them here, they change with every generation.
-pub(crate) const EMBEDDED_NET: &[u8] = include_bytes!("../net/nnue.bin");
+/// The file as committed: plain i16 or the compact 8-bit form
+/// (`nnue::unpack_i8`); `EMBEDDED_NET` is always the plain i16 bytes.
+pub(crate) const EMBEDDED_NET_FILE: &[u8] = include_bytes!("../net/nnue.bin");
+
+/// The embedded net as plain little-endian i16 bytes (unpacked once if the
+/// file is in the compact 8-bit form).
+pub(crate) static EMBEDDED_NET: EmbeddedNet = EmbeddedNet;
+
+pub(crate) struct EmbeddedNet;
+
+impl std::ops::Deref for EmbeddedNet {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        static PLAIN: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+        match nnue::unpack_i8(EMBEDDED_NET_FILE) {
+            None => EMBEDDED_NET_FILE,
+            Some(_) => PLAIN.get_or_init(|| nnue::unpack_i8(EMBEDDED_NET_FILE).unwrap().expect("embedded 8-bit net")),
+        }
+    }
+}
 
 impl EngineState {
     fn new() -> Self {

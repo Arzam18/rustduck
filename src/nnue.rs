@@ -10,7 +10,9 @@
 //!   the original `(c == p ? 0 : 384) + t*64 + o(s)`.
 //! - net file: little-endian i16, feature weights [KB][768][H], feature
 //!   biases [H], output weights [B][2H] (stm half first), output biases [B];
-//!   no header.
+//!   no header. Or the compact 8-bit form of the same file (`unpack_i8`,
+//!   `scripts/net_pack.py`): feature weights as i8 << shift behind an 8-byte
+//!   header; `net/nnue.bin` is committed that way when the weights fit.
 //! - `eval = ((Σ screlu(us)·w[i] + Σ screlu(them)·w[H+i]) / QA + b) · SCALE / (QA·QB)`
 //!   with `screlu(x) = clamp(x, 0, QA)²`, integer division truncating to zero.
 //!
@@ -203,7 +205,68 @@ pub(crate) const NET_BYTES: usize = net_bytes(KB);
 // `H` is a constant (the accumulator is `[i16; H]` throughout, so the
 // kernels unroll for it); a net of another width needs `H` changed with it,
 // which `netloop.py embed` does. A mismatch fails the build, not startup.
-const _: () = assert!(crate::EMBEDDED_NET.len() == NET_BYTES, "net/nnue.bin does not match H / KING_LAYOUT / HEAD in src/nnue.rs");
+const _: () = assert!(
+    crate::EMBEDDED_NET_FILE.len() == NET_BYTES || crate::EMBEDDED_NET_FILE.len() == packed_i8_bytes(KB),
+    "net/nnue.bin does not match H / KING_LAYOUT / HEAD in src/nnue.rs"
+);
+
+/// Compact net file: `PACK_MAGIC`, one byte `shift`, three zero bytes, the
+/// feature weights as i8 (weight = byte << shift: 0 for nets trained with
+/// `--ft-clip`, 2 for i8x4 nets), then everything after the feature weights
+/// exactly as in the plain file. Half the bytes for the same weights;
+/// `scripts/net_pack.py` writes it.
+pub(crate) const PACK_MAGIC: [u8; 4] = *b"RDN8";
+const PACK_HEADER: usize = 8;
+
+/// Bytes in a compact 8-bit net file with `kb` king buckets.
+pub(crate) const fn packed_i8_bytes(kb: usize) -> usize {
+    PACK_HEADER + net_bytes(kb) - kb * INPUTS * H
+}
+
+/// `None` if `bytes` is not a compact 8-bit net; else the plain i16 file
+/// bytes, or an error for a malformed one.
+pub(crate) fn unpack_i8(bytes: &[u8]) -> Option<Result<Vec<u8>, String>> {
+    if bytes.len() < PACK_HEADER || bytes[..4] != PACK_MAGIC {
+        return None;
+    }
+    let shift = bytes[4];
+    Some((|| {
+        if shift > 7 || bytes[5..8] != [0, 0, 0] {
+            return Err(format!("8-bit net: bad header (shift {shift})"));
+        }
+        let body = bytes.len() - PACK_HEADER;
+        let kb = (1..=256)
+            .find(|&kb| packed_i8_bytes(kb) == bytes.len())
+            .ok_or_else(|| format!("8-bit net is {} bytes, no king-bucket count fits (H={H})", bytes.len()))?;
+        let n = kb * INPUTS * H;
+        let mut out = Vec::with_capacity(net_bytes(kb));
+        for &b in &bytes[PACK_HEADER..PACK_HEADER + n] {
+            out.extend_from_slice(&(((b as i8) as i16) << shift).to_le_bytes());
+        }
+        out.extend_from_slice(&bytes[PACK_HEADER + n..PACK_HEADER + body]);
+        debug_assert_eq!(out.len(), net_bytes(kb));
+        Ok(out)
+    })())
+}
+
+/// The compact 8-bit form of a plain net file, if every feature weight is
+/// `byte << shift` for an i8 byte (shift 0 tried first, then 2).
+#[cfg(test)]
+pub(crate) fn pack_i8(plain: &[u8], kb: usize) -> Option<Vec<u8>> {
+    let n = kb * INPUTS * H;
+    let ft: Vec<i16> = plain[..2 * n].chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect();
+    for shift in [0u8, 2] {
+        let fits = ft.iter().all(|&w| w % (1 << shift) == 0 && (-128..=127).contains(&(w >> shift)));
+        if fits {
+            let mut out = PACK_MAGIC.to_vec();
+            out.extend_from_slice(&[shift, 0, 0, 0]);
+            out.extend(ft.iter().map(|&w| (w >> shift) as i8 as u8));
+            out.extend_from_slice(&plain[2 * n..]);
+            return Some(out);
+        }
+    }
+    None
+}
 
 /// A perspective's king context: feature block offset (`bucket * 768`) and
 /// the square xor (7 when mirrored).
@@ -544,7 +607,7 @@ impl Network {
     /// Only the built-in net uses the calibrated order. External files
     /// and trainer round trips retain their original order.
     pub(crate) fn embedded() -> Self {
-        Self::decode(crate::EMBEDDED_NET, KB, HEAD && H == 2 * layout::ORDER.len())
+        Self::decode(&crate::EMBEDDED_NET, KB, HEAD && H == 2 * layout::ORDER.len())
             .expect("embedded NNUE net")
     }
 
@@ -558,6 +621,8 @@ impl Network {
     }
 
     fn decode(bytes: &[u8], kb: usize, reorder: bool) -> Result<Self, String> {
+        let unpacked = unpack_i8(bytes).transpose()?;
+        let bytes = unpacked.as_deref().unwrap_or(bytes);
         if bytes.len() != net_bytes(kb) {
             return Err(format!(
                 "net is {} bytes, expected {} (H={H}, {kb} king bucket(s), {BUCKETS} output bucket(s))",
@@ -2637,6 +2702,21 @@ mod tests {
         }
         // The embedded net still loads.
         assert!(Network::from_bytes(include_bytes!("../net/nnue.bin")).is_ok());
+    }
+
+    /// The compact 8-bit file decodes to the same net as the plain file.
+    #[test]
+    fn packed_i8_round_trip() {
+        let plain: &[u8] = &crate::EMBEDDED_NET;
+        let Some(packed) = pack_i8(plain, KB) else { return };
+        assert_eq!(packed.len(), packed_i8_bytes(KB));
+        assert_eq!(unpack_i8(&packed).unwrap().unwrap(), plain);
+        let a = Network::from_bytes(plain).unwrap().to_bytes();
+        let b = Network::from_bytes(&packed).unwrap().to_bytes();
+        assert!(a == b);
+        let mut bad = packed.clone();
+        bad[5] = 1;
+        assert!(Network::from_bytes(&bad).is_err());
     }
 
     /// Hand-checked indices; `tools/nnue-trainer` has the same cases.

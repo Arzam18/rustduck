@@ -1932,7 +1932,7 @@ mod fixture {
         let path = crate::env_var("HEAD_FIXTURE").unwrap_or_else(|_| FIXTURE.to_string());
         let net = match crate::env_var("HEAD_NET") {
             Ok(p) => Network::load(&p).unwrap(),
-            Err(_) => Network::from_bytes(crate::EMBEDDED_NET).unwrap(),
+            Err(_) => Network::from_bytes(&crate::EMBEDDED_NET).unwrap(),
         };
         let net = Arc::new(net);
         let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
@@ -1989,7 +1989,7 @@ mod fixture {
         let path = crate::env_var("HEAD_FIXTURE").unwrap_or_else(|_| FIXTURE.to_string());
         let net = Arc::new(match crate::env_var("HEAD_NET") {
             Ok(p) => Network::load(&p).unwrap(),
-            Err(_) => Network::from_bytes(crate::EMBEDDED_NET).unwrap(),
+            Err(_) => Network::from_bytes(&crate::EMBEDDED_NET).unwrap(),
         });
         let mut out = String::new();
         for line in std::fs::read_to_string(&path).unwrap().lines().filter(|l| !l.trim().is_empty()) {
@@ -2015,7 +2015,7 @@ mod fixture {
         let path = crate::env_var("HEAD_FIXTURE").unwrap_or_else(|_| FIXTURE.to_string());
         let net = match crate::env_var("HEAD_NET") {
             Ok(p) => Network::load(&p).unwrap(),
-            Err(_) => Network::from_bytes(crate::EMBEDDED_NET).unwrap(),
+            Err(_) => Network::from_bytes(&crate::EMBEDDED_NET).unwrap(),
         };
         let mut nets = Vec::new();
         for k in [ROW_I16, ROW_I8, ROW_I8X4, ROW_I10] {
@@ -2177,7 +2177,7 @@ mod permute {
     fn embedded_layout_matches_offline_permutation() {
         let order = &super::super::layout::ORDER;
         if HEAD && H == 2 * order.len() {
-            assert_eq!(Network::embedded().to_bytes(), permute_bytes(crate::EMBEDDED_NET, order));
+            assert_eq!(Network::embedded().to_bytes(), permute_bytes(&crate::EMBEDDED_NET, order));
         }
     }
 
@@ -2225,7 +2225,7 @@ mod permute {
     fn head_microbench() {
         use super::super::{out_half, simd};
         use super::{kernels, Scratch, CHUNKS, KA, Z1_DIV};
-        let net = Network::from_bytes(crate::EMBEDDED_NET).unwrap();
+        let net = Network::from_bytes(&crate::EMBEDDED_NET).unwrap();
         let accs: Vec<Accumulator> = if let Ok(path) = crate::env_var("PERM_FENS") {
             let text = std::fs::read_to_string(path).unwrap();
             text.lines()

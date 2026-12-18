@@ -16,6 +16,7 @@ Subcommands (see docs/nnue-experiments.md, "Running a generation"):
 Python stdlib only. Heavy work is done by tools/nnue-trainer (std-only Rust)
 and cargo; this script only sequences it.
 """
+import array
 import argparse
 import datetime
 import fcntl
@@ -833,6 +834,13 @@ class Auto:
         if not path.exists():
             data = subprocess.run(["git", "-C", str(REPO), "show", "origin/main:net/nnue.bin"],
                                   capture_output=True, check=True).stdout
+            if data[:4] == b"RDN8":
+                # Compact 8-bit file (scripts/net_pack.py): the trainers read plain i16.
+                shift = data[4]
+                n = KING_LAYOUTS.get(layout, (None, 1))[1] * INPUTS * h
+                ft = array.array("b", data[8:8 + n])
+                plain = array.array("h", (v << shift for v in ft))
+                data = plain.tobytes() + data[8 + n:]
             part = path.with_suffix(".part")
             part.write_bytes(data)
             part.rename(path)
