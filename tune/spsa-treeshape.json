@@ -1,0 +1,87 @@
+{
+  "comment": "Drafted 18 Dec, not dispatched (needs the owner's go). Tree-shape group: singular extension (SE ~40% of the deep tree before the path budget), null-move reduction scaling and the deep LMR terms; our tree grows 1.454x per ply at depth 14-18 vs Clover 1.364 (18 Dec, 60 node-map positions). Probe format as spsa-latequiet: settings {\"tc\": \"10+0.1\", \"hash\": 16, \"shards\": 12, \"streams\": 4, \"iterations\": 20, \"pairs\": 8, \"rounds\": 5, \"combine\": \"sum\"} = 1200 iterations x 4 streams... check against spsa.py check before dispatch. Start values = main's defaults (uci, 18 Dec).",
+  "iteration": 0,
+  "total_iterations": 1200,
+  "alpha": 0.602,
+  "gamma": 0.101,
+  "A_ratio": 0.1,
+  "params": {
+    "SeMinDepth": {
+      "value": 7,
+      "min": 5.0,
+      "max": 10.0,
+      "c_end": 0.7,
+      "r_end": 0.002
+    },
+    "SeMarginPerDepth16": {
+      "value": 32,
+      "min": 16.0,
+      "max": 64.0,
+      "c_end": 3.2,
+      "r_end": 0.002
+    },
+    "SeTtDepthSlack": {
+      "value": 3,
+      "min": 1.0,
+      "max": 5.0,
+      "c_end": 0.5,
+      "r_end": 0.002
+    },
+    "SeVerifyDepthOffset": {
+      "value": 2,
+      "min": 0.0,
+      "max": 4.0,
+      "c_end": 0.5,
+      "r_end": 0.002
+    },
+    "SePathPliesX4": {
+      "value": 8,
+      "min": 4.0,
+      "max": 16.0,
+      "c_end": 1.0,
+      "r_end": 0.002
+    },
+    "SeMultiCutBlend16": {
+      "value": 0,
+      "min": 0.0,
+      "max": 16.0,
+      "c_end": 2.0,
+      "r_end": 0.002
+    },
+    "NullReductionBase": {
+      "value": 4,
+      "min": 2.0,
+      "max": 6.0,
+      "c_end": 0.5,
+      "r_end": 0.002
+    },
+    "NullReductionDepthDiv": {
+      "value": 4,
+      "min": 2.0,
+      "max": 8.0,
+      "c_end": 0.5,
+      "r_end": 0.002
+    },
+    "LmrExtra1024": {
+      "value": 1114,
+      "min": 557.0,
+      "max": 1671.0,
+      "c_end": 111,
+      "r_end": 0.002
+    },
+    "LmrCutNode": {
+      "value": 2,
+      "min": 1.0,
+      "max": 3.0,
+      "c_end": 0.3,
+      "r_end": 0.002
+    },
+    "NmpEvalMargin": {
+      "value": 7,
+      "min": 0.0,
+      "max": 40.0,
+      "c_end": 4.0,
+      "r_end": 0.002
+    }
+  }
+}
