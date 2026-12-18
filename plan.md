@@ -189,6 +189,17 @@ management. A direction to look into later, not a queued experiment.
    dimensions (SPSA's cost collapses there; a net can fit interactions from oracle labels,
    then SPSA 1-3 scalars to calibrate and an STC/LTC SPRT to confirm).
 
+5. **NNUE internal signals as extra inputs (18 Dec)** — inputs we already compute per node, so they add no inference cost:
+   the count of active accumulator lanes (the sparse-inference nnz count), accumulator magnitude, the spread of the
+   pairwise head's activations, and (at a small extra cost) disagreement between neighbouring output buckets. Also an
+   option on the trainer side: an auxiliary output trained to predict the net's own error. **Steps:** (a) gate,
+   CPU only: log the signals plus the eval error |static eval - depth-N score| on val positions; keep a signal only
+   if its Spearman with the error clearly beats the 0.3 of the closed eval-uncertainty test (target >= 0.5);
+   (b) use a passing signal as a margin scale in the existing formulas (e.g. futility or RFP margin x (1 + a*signal)),
+   `a` tuned by SPSA, judged by STC then LTC SPRT; no net needed; (c) a tiny net only if several signals each pass
+   and interact. The auxiliary error output needs a trainer change and a net run; do it only if (a) shows the
+   error is predictable at all.
+
 **Method notes.** With the same 2-4 inputs a tiny net learns the same function as the tuned
 formula and costs NPS; the gain must come from extra inputs or interactions. Per-node budget
 ~1% NPS (a few hundred MACs: <=32 inputs, <=64 hidden). Label gates can pass and still give no
