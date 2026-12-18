@@ -1,0 +1,66 @@
+{
+  "comment": "Drafted 18 Dec, not dispatched. History group after the 17 Dec history-scale audit (tables now predict cutoffs): the new pawn-structure history (order and coupled weights start at 50 / 25, main has both at 0) with the history-scaled LMR terms and the history update sizes. Probe format as spsa-treeshape. Needs search-tunables-1218 on main.",
+  "iteration": 0,
+  "total_iterations": 1200,
+  "alpha": 0.602,
+  "gamma": 0.101,
+  "A_ratio": 0.1,
+  "params": {
+    "PawnHistOrderPct": {
+      "value": 50,
+      "min": 0.0,
+      "max": 150.0,
+      "c_end": 15.0,
+      "r_end": 0.002
+    },
+    "PawnHistCoupledPct": {
+      "value": 25,
+      "min": 0.0,
+      "max": 100.0,
+      "c_end": 10.0,
+      "r_end": 0.002
+    },
+    "LmrHistMul1024": {
+      "value": 1080,
+      "min": 540.0,
+      "max": 1620.0,
+      "c_end": 108.0,
+      "r_end": 0.002
+    },
+    "LmrHistOffset1024": {
+      "value": 321,
+      "min": 0.0,
+      "max": 700.0,
+      "c_end": 50.0,
+      "r_end": 0.002
+    },
+    "HistoryBonusMul": {
+      "value": 160,
+      "min": 80.0,
+      "max": 240.0,
+      "c_end": 16.0,
+      "r_end": 0.002
+    },
+    "HistoryBonusMax": {
+      "value": 1132,
+      "min": 600.0,
+      "max": 1700.0,
+      "c_end": 110.0,
+      "r_end": 0.002
+    },
+    "HistoryMalusPct": {
+      "value": 100,
+      "min": 50.0,
+      "max": 150.0,
+      "c_end": 10.0,
+      "r_end": 0.002
+    },
+    "ContHistoryPct": {
+      "value": 100,
+      "min": 50.0,
+      "max": 150.0,
+      "c_end": 10.0,
+      "r_end": 0.002
+    }
+  }
+}
