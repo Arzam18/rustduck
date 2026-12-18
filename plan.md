@@ -131,6 +131,41 @@ Candidates from `engine-learning` branch `chesscore-simd` (notes: `experiments/c
 **x86 NNUE profile, 18 Dec (owner asked; desktop Zen 5, perf 7.0 unpacked without sudo in `~/agent-runs/perfbin`, user cycles, 20 s search, main):** NNUE ~49% of cycles (fused update with sparse-L1 list 26%, dense L1 rest 12%, i8x4 apply 3%, prefetch_pending 3%, refresh 2%, eval cache ~1-3%), negamax body 11%, MovePicker::new 8%, movegen 7% (before the ports), MovePicker::next 4%, SEE 5%, make/undo 5%. Half the fused update's samples were the nonzero-chunk list (two table loads, stores and popcounts per 16 chunks, serial on the list length). **`speed-nnz-compress`**: one VPCOMPRESSW per 16 chunks (AVX-512 VBMI2+VL, the Zen 5 512-bit path only); bench and both eval hashes identical, cargo test passes; same binary with/without (`RUSTDUCK_NO_NNZ_COMPRESS`): NPS +2.2% median (40 rounds), user cycles −2.3% (12 rounds), instructions −1.9%; queued `speedup`. Merged 09:14 (speedup lane), with `net-file-i8` and `experts-engine`. **256-bit compress tried and dropped** (`speed-nnz-compress-256`, not queued): 128-bit VPCOMPRESSW for 8 chunks, bench/evalhash identical, but on Zen 5 the forced 256-bit update got slower (cycles +2.5% with it) and the activation path alone −1.1% (noise to slightly worse); no Zen 4 / Intel measurement, so it stays off. Profile after the merge: fused 512-bit update 20.6% (its critical path is the activation compute, not the list now), dense L1 12.2% (VNNI dot products, compute bound), i8x4 apply 3.4%, FT-row prefetch 3.1% (up to 8 rows x 24 lines per move; it carries the cache-miss stalls), refresh 2.5%. No further cheap exact wins visible in the kernels; the remaining NNUE levers are structural (fewer refreshes, net-side sparsity, FT size: the s4 net's 4x rows cost ~3% NPS). MovePicker::new (8.4%) is the largest non-NNUE item. **AVX2 move writer tried, not queued** (`speed-emit-avx2`, on top of `speed-movegen-emit`): the NEON table method with SSE/AVX2 for CPUs without AVX-512 VBMI2; writer test passes, bench identical. Measured on Zen 5 with `RUSTDUCK_NO_AVX512=1` (AVX2 NNUE + AVX2 writer vs the scalar writer): perft 6 +7%, but search cycles 60 interleaved bench runs: mean -0.2% +- 1.1%, median +0.3%, i.e. nothing measurable (movegen is ~7% of search time). Not worth the code; the set-wise and loop restructure already help AVX2 machines. `speed-setwise-pawns` merged after nonreg (-0.76 [-3.83, 2.31], 13,248 games); `speed-movegen-emit` nonreg running. **MovePicker::new (8.4%)**: annotated; its hot spots are the two history-table loads per quiet (cache misses on the 1 MB continuation history), so no exact rewrite helps. `speed-lazy-quiets` (queued nonreg, Bench 126965): quiets are scored when the quiet stage starts instead of at picker build, so nodes that cut on the TT move or a good capture skip that work, and the scores see the history after the earlier moves' searches. Desktop bench 15: 11% fewer nodes and 8.6% fewer cycles to the same depth, but per-node cost not lower (+3%, the trees differ), so the gain, if any, is search behaviour; nonreg decides. **Speed work stopping point:** after this the largest remaining items are each <= 4% of time (MovePicker::next selection scan, SEE, make_move, FT-row prefetch) or compute-bound NNUE kernels; a 20% exact win on any one is < 1% NPS, so further speed work is not worth the time until something structural (staged generation, fewer refreshes, smaller FT) is on the table.
 **Measured ceiling (desktop Zen 5, cycle-counting build of main, bench depth 13 and 16, one pinned core):** `generate_legal_moves` (legal state, en-passant test, fused generator) is **6.0% of search time**: 0.35 calls per node, ~620 cycles per call. A 30% faster generator is ~1.8% NPS (~1-2 Elo). Owner (17 Dec): port and test all of them anyway (cheap); **pick up 18 Dec (owner OK, an exception to the agent pause)**. Plan: one branch per change; speedups through the speedup lane (interleaved NPS), pawn + pin together on the nonreg lane; AVX2 writer variant measured against scalar on the same runner. The desktop CPU is free from ~02:00 on 18 Dec (chains done): measure each port there first (interleaved candidate/main bench NPS, pinned core, AVX-512 and AVX2 builds of the writer), then send only clear gains to the lanes.
 
+### NPS lane (opened 18 Dec)
+
+Owner 18 Dec: make the speed/NPS work a standing lane, not one-off merges. **Why now:** per-node
+play is level with Clover (-4.5 ±8.8 at 1x Clover's 100k nodes, 2,000 g, 18 Dec), so the
+equal-time gap (-58 ±28 at 10+0.1; -90 at 60+0.6) is NPS (Clover 1.44-1.51x faster) plus tree
+growth at depth 12-18 (1.52 vs 1.44 per ply). Rule of thumb: +10% NPS ≈ +9 Elo vs peers.
+**Target: +15-20% NPS by mid-Jan (~+13-18 Elo), measured against main on the same build.**
+
+**Where it stands (18 Dec).** The exact micro-optimisation programme reached its stopping point
+(profile above): the remaining single items are <= 4% of search time (MovePicker::next 4%, SEE
+5%, make/undo 5%, FT-row prefetch 3%) or compute-bound NNUE kernels, so a 20% exact win on one
+is < 1% NPS. AVX-512 is worth only ~9% over AVX2 on Zen 5; the AVX2 move writer measured
+nothing (-0.2% ±1.1%); MovePicker::new (8.4%) is cache-miss-bound on the 1 MB continuation
+history, not instruction-bound. Done 18 Dec: `speed-setwise-pawns` (+20% perft),
+`speed-movegen-emit` (~+2% NPS vs scalar), `speed-nnz-compress` (+2.2% NPS),
+`speed-lazy-quiets` (nonreg), `speed-pins-between`.
+
+**Lane backlog (structural, profile each before writing code):**
+1. **Windows large pages** (VirtualAlloc MEM_LARGE_PAGES, silent fallback; Linux huge pages
+   measured +4-6% NPS) — the only cheap known win left.
+2. **Fewer NNUE refreshes** (refresh 2.5%; the s4 experts net's 4x rows cost ~3% NPS; band
+   changes 0.088 marked per node): cut band switches or make a refresh cheaper.
+3. **Staged move generation** (do not generate every move when the TT move or a capture cuts).
+4. **Net size vs NPS at equal time**: H1024 vs H1536 vs s4 (1/30 nets: s4 ~-3% NPS) — pick the
+   shape by equal-time Elo, not by per-node strength.
+5. **History-table footprint**: the 1 MB continuation history is the cache-miss source in
+   MovePicker::new; measure hits/misses first, then consider compaction.
+6. Re-profile after each merge (the 18 Dec x86 profile is the baseline; keep the AVX2 / CI
+   shape in the picture — same shape as AVX-512).
+
+**Protocol.** One branch per change; interleaved paired bench-NPS against main on a pinned
+desktop core (depth 13, 15-25 pairs; repeat any sub-2% effect with more pairs before believing
+it); CI `speedup` lane (x86-64-v3); a nonreg SPRT for anything that changes movegen order;
+bench + both eval hashes + tests identical.
+
 ### Net feature backlog (17 Dec)
 
 **Threat inputs: parked for inference cost, not for weak training.** Evidence (design and results in `docs/threat-inputs.md` on branch `threats-g13`):
@@ -427,3 +462,4 @@ Planned work that slipped in the past is kept here with a trigger, and re-checke
 | Fresh validation set | 10 Dec | done 16 Dec (`val-g19`) | - |
 | Bot time-management redesign | 10 Dec | not started | cap only genuine overspends; after the release |
 | Tiny nets in search (learned search controls / reweighting) | owner 18 Dec | parked (see "Tiny nets in search") | after 1.1, the MoE net/recipe and data tests |
+| NPS lane (speed workstream) | owner 18 Dec | opened (see "NPS lane") | continuous; re-profile after each merge |
