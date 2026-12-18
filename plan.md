@@ -300,6 +300,10 @@ Owner decision 11 Dec: first public release this weekend, at whatever strength m
 - **Diagnosis:** node map: the gap to Clover is a fixed ~2x node cost in the shallow tree (depth <= 8), not deep branching; Elo per node doubling is the same for both engines. Clover-loss analysis: 86% of decisive mistakes are positional, ~80% in the opening or early middlegame; ablations point at futility, LMP and LMR for late quiets. Rule of thumb: +10% NPS ~ +9 Elo against peers.
 - **Data efficiency:** loss-based data selection A/B: selected arms are worse on validation (+1%); CI SPRTs deferred until after the release.
 
+## Release 1.1 rule (owner, 18 Dec)
+
+Cut 1.1 when a ladder's **95% lower bound is >= 3700** (self-tested, CCRL Blitz scale) and main is >= +20 head-to-head over 1.0 (met: +24.9 on 18 Dec). No earlier point release: the wait also gives testers other than CCI time to pick up 1.0. 1.0 downloads at 18 Dec: 96 binaries (Windows v3 50, v2 22; Linux v3 7, v2 3, aarch64 3; macOS x86 6, arm64 5), 35 of them on day one. Likely path: experts net + one search win, ladder ~21-23 Dec.
+
 ## Next: search order (17 Dec)
 
 Gate: changes that reduce or prune more go to LTC; others `stcm` + LTC verify. Fixed-node screens only as diagnostics, never to retire an idea. Each new rule ships with tunable constants.
