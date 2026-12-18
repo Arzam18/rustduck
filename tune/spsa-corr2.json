@@ -1,0 +1,52 @@
+{
+  "comment": "18 Dec. Correction-history group: last tuned at fixed nodes before the H1536 net (its residuals are in net units, and the H1536 net scores ~10% larger than gen 15). Start = main defaults; probe format as spsa-history2.",
+  "iteration": 0,
+  "total_iterations": 1200,
+  "alpha": 0.602,
+  "gamma": 0.101,
+  "A_ratio": 0.1,
+  "params": {
+    "CorrLimit": {
+      "value": 1029,
+      "min": 512.0,
+      "max": 2560.0,
+      "c_end": 100.0,
+      "r_end": 0.002
+    },
+    "CorrBonusDepthDiv": {
+      "value": 6,
+      "min": 2.0,
+      "max": 16.0,
+      "c_end": 1.0,
+      "r_end": 0.002
+    },
+    "CorrWeightPawn": {
+      "value": 57,
+      "min": 8.0,
+      "max": 160.0,
+      "c_end": 8.0,
+      "r_end": 0.002
+    },
+    "CorrWeightNonPawn": {
+      "value": 48,
+      "min": 8.0,
+      "max": 160.0,
+      "c_end": 8.0,
+      "r_end": 0.002
+    },
+    "CorrWeightMinor": {
+      "value": 47,
+      "min": 0.0,
+      "max": 128.0,
+      "c_end": 8.0,
+      "r_end": 0.002
+    },
+    "CorrWeightCont": {
+      "value": 39,
+      "min": 0.0,
+      "max": 128.0,
+      "c_end": 8.0,
+      "r_end": 0.002
+    }
+  }
+}
