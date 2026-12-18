@@ -240,6 +240,15 @@ pub(crate) const LAYOUT_KB32M: KingLayout = KingLayout {
 /// blocks of 768 feature rows): embed a net trained with the same layout.
 pub(crate) const KING_LAYOUT: KingLayout = LAYOUT_KB16M;
 
+/// Datagen label scale, in 1/1024: multiplies this net's search scores (net
+/// units) so training labels sit on one fixed scale across nets. Reference:
+/// the gen-15 net (main dd3eac5) = 1024; the datagen engines in the 15 Dec
+/// training mix all lie within ~4% of it. Measured per net by scoring the same
+/// 1,500 gen-15 datagen positions at 5,000 nodes and fitting the score ratio in
+/// win-probability space (18 Dec: this H1536 net 0.903). Re-measure whenever
+/// the embedded net changes. Search and eval never read it.
+pub(crate) const LABEL_SCALE_1024: i32 = 925;
+
 /// Feature blocks of 768 rows: king buckets x material bands.
 pub(crate) const fn layout_buckets(l: &KingLayout) -> usize {
     layout_king_buckets(l) * l.experts as usize
