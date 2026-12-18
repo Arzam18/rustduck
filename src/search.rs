@@ -680,6 +680,8 @@ struct PickerBufs {
     priority_quiets: Vec<(Move, i32)>,
     quiets: Vec<(Move, i32)>,
     bad_captures: Vec<(Move, i32)>,
+    /// Quiet moves in generation order, scored when the quiet stage starts.
+    unscored_quiets: Vec<Move>,
 }
 
 impl PickerBufs {
@@ -690,6 +692,8 @@ impl PickerBufs {
             v.clear();
             v.reserve(PICK_CAP);
         }
+        self.unscored_quiets.clear();
+        self.unscored_quiets.reserve(PICK_CAP);
     }
 }
 
@@ -736,6 +740,12 @@ struct MovePicker {
     generated: usize,
     /// Opponent attack mask the quiet history was read with (see `history_threats`).
     threats: u64,
+    /// What `score_quiets` needs, from the node's start.
+    maps: ThreatMaps,
+    threatened: u64,
+    killers: [Option<Move>; 2],
+    counter_move: Option<Move>,
+    prev_move: Option<Move>,
 }
 
 impl Drop for MovePicker {
@@ -756,7 +766,6 @@ impl MovePicker {
         counter_move: Option<Move>,
         prev_move: Option<Move>,
         killers: &[Option<Move>; 2],
-        history: &HistoryTable,
         captures_only: bool,
         move_buf: &mut Vec<Move>,
     ) -> Self {
@@ -768,6 +777,11 @@ impl MovePicker {
                 bufs: PickerBufs::default(),
                 generated: 0,
                 threats: 0,
+                maps: ThreatMaps::default(),
+                threatened: 0,
+                killers: [None, None],
+                counter_move: None,
+                prev_move: None,
             };
         }
         let mut bufs = PICKER_BUF_POOL
@@ -792,12 +806,12 @@ impl MovePicker {
             bufs,
             generated: move_buf.len(),
             threats,
+            maps,
+            threatened,
+            killers: *killers,
+            counter_move,
+            prev_move,
         };
-        // The quiet scores below are `quiet_stage_score` / `is_priority_quiet`
-        // with each history table read once per move.
-        let side_hist = &history[color_index(side)];
-        let cont_row = prev_move
-            .map(|prev| &engine.continuation_history[color_index(side)][prev.to() as usize]);
 
         for mv in move_buf.iter().copied() {
             if Some(mv) == tt_move {
@@ -822,6 +836,25 @@ impl MovePicker {
                 continue;
             }
 
+            picker.bufs.unscored_quiets.push(mv);
+        }
+
+        picker
+    }
+
+    /// Score the quiet moves with the history as it is now (after the
+    /// earlier stages' searches). The scores are `quiet_stage_score` /
+    /// `is_priority_quiet` with each history table read once per move.
+    fn score_quiets(&mut self, board: &Board, engine: &EngineState) {
+        let side = board.side_to_move;
+        let (threats, maps, threatened) = (self.threats, &self.maps, self.threatened);
+        let escape = engine.search_params.threat_escape_bonus;
+        let (killers, counter_move) = (self.killers, self.counter_move);
+        let side_hist = &engine.history[color_index(side)];
+        let cont_row = self.prev_move
+            .map(|prev| &engine.continuation_history[color_index(side)][prev.to() as usize]);
+        let b = &mut self.bufs;
+        for mv in b.unscored_quiets.iter().copied() {
             let (tf, tt) = threat_slot(threats, mv);
             let h = side_hist[tf][tt][mv.from() as usize][mv.to() as usize] as i32;
             let ch = cont_row.map(|row| row[mv.from() as usize][mv.to() as usize] as i32).unwrap_or(0);
@@ -843,20 +876,17 @@ impl MovePicker {
                 .map(piece_value)
                 .unwrap_or(0)
                 .saturating_sub(piece_value(PieceType::Pawn));
-            let esc = threat_escape_bonus(board, &maps, threatened, mv, escape);
+            let esc = threat_escape_bonus(board, maps, threatened, mv, escape);
             let priority = is_k0 | is_k1 | is_counter | (h > 0) | (ch > 0);
-            let b = &mut picker.bufs;
             push_either(&mut b.priority_quiets, &mut b.quiets, priority, (mv, score + esc), (mv, score.max(h) + esc));
         }
-
-        picker
     }
 
     fn is_empty(&self) -> bool {
         self.generated == 0
     }
 
-    fn next(&mut self) -> Option<(Move, Stage)> {
+    fn next(&mut self, board: &Board, engine: &EngineState) -> Option<(Move, Stage)> {
         if !self.tt_yielded {
             self.tt_yielded = true;
             if let Some(mv) = self.tt_move {
@@ -864,12 +894,15 @@ impl MovePicker {
             }
         }
 
-        take_best_scored(&mut self.bufs.good_captures)
-            .map(|mv| (mv, Stage::GoodCapture))
-            .or_else(|| {
-                take_best_scored(&mut self.bufs.priority_quiets)
-                    .map(|mv| (mv, Stage::PriorityQuiet))
-            })
+        if let Some(mv) = take_best_scored(&mut self.bufs.good_captures) {
+            return Some((mv, Stage::GoodCapture));
+        }
+        if !self.bufs.unscored_quiets.is_empty() {
+            self.score_quiets(board, engine);
+            self.bufs.unscored_quiets.clear();
+        }
+        take_best_scored(&mut self.bufs.priority_quiets)
+            .map(|mv| (mv, Stage::PriorityQuiet))
             .or_else(|| take_best_scored(&mut self.bufs.quiets).map(|mv| (mv, Stage::Quiet)))
             .or_else(|| {
                 take_best_scored(&mut self.bufs.bad_captures).map(|mv| (mv, Stage::BadCapture))
@@ -1922,11 +1955,10 @@ fn negamax_body(
                 None,
                 None,
                 &[None, None],
-                &engine.history,
                 true,
                 &mut search.move_buf,
             );
-            while let Some((mv, _)) = picker.next() {
+            while let Some((mv, _)) = picker.next(board, engine) {
                 if !see_ge(board, mv, see_threshold) {
                     continue;
                 }
@@ -1993,7 +2025,6 @@ fn negamax_body(
         counter_move,
         prev_move,
         &killers,
-        &engine.history,
         false,
         &mut search.move_buf,
     );
@@ -2013,7 +2044,7 @@ fn negamax_body(
     let mut idx = 0usize;
     let mut check_info: Option<CheckInfo> = None;
 
-    while let Some((mv, stage)) = picker.next() {
+    while let Some((mv, stage)) = picker.next(board, engine) {
         if Some(mv) == excluded {
             continue;
         }
@@ -2576,7 +2607,6 @@ fn quiescence(
         None,
         None,
         &[None, None],
-        &engine.history,
         !in_check,
         &mut search.move_buf,
     );
@@ -2587,7 +2617,7 @@ fn quiescence(
         return best;
     }
 
-    while let Some((mv, stage)) = picker.next() {
+    while let Some((mv, stage)) = picker.next(board, engine) {
         // In check we need every evasion, even a losing capture.
         if !in_check && stage == Stage::Tt && !see_ge(board, mv, 0) {
             continue;
@@ -3726,17 +3756,17 @@ mod tests {
             assert!(see(&board, sacrifice) < 0);
             let engine = EngineState::new();
             let mut buf = Vec::new();
-            let mut pick = |tt, captures_only| MovePicker::new(
-                &mut board, &engine, tt, None, None, &[None, None],
-                &engine.history, captures_only, &mut buf,
+            let mut pick = |board: &mut Board, tt, captures_only| MovePicker::new(
+                board, &engine, tt, None, None, &[None, None],
+                captures_only, &mut buf,
             );
-            let mut captures = pick(None, true);
+            let mut captures = pick(&mut board, None, true);
             assert!(!captures.is_empty()); // keep qsearch's TT store
-            assert!(captures.next().is_none());
-            let mut tt = pick(Some(sacrifice), true);
-            assert!(matches!(tt.next(), Some((m, Stage::Tt)) if m == sacrifice));
-            let mut all = pick(None, false);
-            assert!(std::iter::from_fn(|| all.next()).any(|(m, s)| m == sacrifice && s == Stage::BadCapture));
+            assert!(captures.next(&board, &engine).is_none());
+            let mut tt = pick(&mut board, Some(sacrifice), true);
+            assert!(matches!(tt.next(&board, &engine), Some((m, Stage::Tt)) if m == sacrifice));
+            let mut all = pick(&mut board, None, false);
+            assert!(std::iter::from_fn(|| all.next(&board, &engine)).any(|(m, s)| m == sacrifice && s == Stage::BadCapture));
         }).unwrap().join().unwrap();
     }
 
