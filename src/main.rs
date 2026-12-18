@@ -1500,7 +1500,12 @@ mod legal_filter_tests {
             board.generate_legal_moves(captures_only, &mut fused);
             board.generate_legal_moves_reference(captures_only, &mut reference);
             assert!(*board == before, "board changed by movegen: {ctx}");
-            assert_eq!(fused, reference, "captures_only={captures_only} {ctx}");
+            // Same set; pawn moves come set-wise, so the order may differ.
+            let mut a: Vec<u16> = fused.iter().map(|m| m.raw()).collect();
+            let mut b: Vec<u16> = reference.iter().map(|m| m.raw()).collect();
+            a.sort_unstable();
+            b.sort_unstable();
+            assert_eq!(a, b, "captures_only={captures_only} {ctx}");
         }
     }
 
