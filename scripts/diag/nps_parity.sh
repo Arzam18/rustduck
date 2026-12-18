@@ -8,7 +8,9 @@
 # Set RUSTDUCK_NO_AVX512=1 to measure the AVX2 kernels on an AVX-512 machine.
 set -u
 CLOVER=$1; OUT=${2:-tmp/nps-parity}; mkdir -p "$OUT"
-RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --release -q || exit 1
+# Symbols kept (line tables only) so the profile names functions; no effect on speed.
+CARGO_PROFILE_RELEASE_STRIP=false CARGO_PROFILE_RELEASE_DEBUG=line-tables-only \
+  RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --release -q || exit 1
 cp target/release/rustduck "$OUT/rustduck"
 git log --oneline -1 > "$OUT/commit.txt"
 grep -m1 "model name" /proc/cpuinfo > "$OUT/cpu.txt"
