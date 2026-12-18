@@ -1,5 +1,5 @@
 {
-  "comment": "18 Dec. Tree-shape group (13 params): singular extension (depth, margin, TT slack, verify offset, path budget, multicut blend), null move (base, depth divisor, eval margin), deep LMR (LmrExtra1024, LmrCutNode) and the new depth-scaled all-node LMR (LmrAllNodeSlope1024 starts at 64, not main's 0, so SPSA can move both ways). Our tree grows 1.454x per ply at depth 14-18 vs Clover 1.364 (18 Dec, 60 node-map positions). Probe format as spsa-latequiet: settings {\"tc\": \"10+0.1\", \"hash\": 16, \"shards\": 12, \"streams\": 4, \"iterations\": 20, \"pairs\": 8, \"rounds\": 5, \"combine\": \"sum\"}. Other start values = main's defaults (uci, 18 Dec). Needs search-tunables-1218 on main.",
+  "comment": "18 Dec. Tree-shape group (14 params): singular extension (depth, margin, TT slack, verify offset, path budget, multicut blend), null move (base, depth divisor, eval margin), deep LMR (LmrExtra1024, LmrCutNode) the new depth-scaled all-node LMR and losing-capture LMR (LmrCapture1024 from 256, bad captures only; four earlier capture-LMR tests lost at STC in November, -2.7 to -4.7, on a much older engine) (LmrAllNodeSlope1024 starts at 64, not main's 0, so SPSA can move both ways). Our tree grows 1.454x per ply at depth 14-18 vs Clover 1.364 (18 Dec, 60 node-map positions). Probe format as spsa-latequiet: settings {\"tc\": \"10+0.1\", \"hash\": 16, \"shards\": 12, \"streams\": 4, \"iterations\": 20, \"pairs\": 8, \"rounds\": 5, \"combine\": \"sum\"}. Other start values = main's defaults (uci, 18 Dec). Needs search-tunables-1218 on main.",
   "iteration": 0,
   "total_iterations": 1200,
   "alpha": 0.602,
@@ -95,6 +95,13 @@
       "min": 3.0,
       "max": 10.0,
       "c_end": 0.7,
+      "r_end": 0.002
+    },
+    "LmrCapture1024": {
+      "value": 256,
+      "min": 0.0,
+      "max": 1024.0,
+      "c_end": 96.0,
       "r_end": 0.002
     }
   }
