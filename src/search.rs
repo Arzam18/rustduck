@@ -552,17 +552,29 @@ fn threat_escape_bonus(board: &Board, maps: &ThreatMaps, threatened: u64, mv: Mo
     }
 }
 
+/// Continuation-history row of the move that led to `board` (the piece now on
+/// its to-square), or None without one.
+#[inline(always)]
+fn cont_row(board: &Board, prev_move: Option<Move>) -> Option<usize> {
+    let prev = prev_move?;
+    let piece = board.squares[prev.to() as usize]?;
+    Some(crate::tt::piece_index(piece) * 64 + prev.to() as usize)
+}
+
+/// Moving kind of `mv` on `board` (before it is made).
+#[inline(always)]
+fn mover_kind(board: &Board, mv: Move) -> usize {
+    board.squares[mv.from() as usize].map_or(0, |p| p.kind as usize)
+}
+
 fn continuation_history_score(
     engine: &EngineState,
-    side: Color,
+    board: &Board,
     prev_move: Option<Move>,
     mv: Move,
 ) -> i32 {
-    prev_move
-        .map(|prev| {
-            engine.continuation_history[color_index(side)][prev.to() as usize][mv.from() as usize]
-                [mv.to() as usize] as i32
-        })
+    cont_row(board, prev_move)
+        .map(|row| engine.continuation_history[row][mover_kind(board, mv)][mv.to() as usize] as i32)
         .unwrap_or(0)
 }
 
@@ -633,16 +645,15 @@ fn apply_history_delta(engine: &mut EngineState, side: Color, threats: u64, mv: 
 
 fn apply_continuation_history_delta(
     engine: &mut EngineState,
-    side: Color,
+    board: &Board,
     prev_move: Option<Move>,
     mv: Move,
     delta: i32,
 ) {
-    let Some(prev) = prev_move else {
+    let Some(row) = cont_row(board, prev_move) else {
         return;
     };
-    let h = &mut engine.continuation_history[color_index(side)][prev.to() as usize][mv.from() as usize]
-        [mv.to() as usize];
+    let h = &mut engine.continuation_history[row][mover_kind(board, mv)][mv.to() as usize];
     apply_gravity(h, delta);
 }
 
@@ -883,13 +894,12 @@ impl MovePicker {
         let escape = engine.search_params.threat_escape_bonus;
         let (killers, counter_move, pawn_slot) = (self.killers, self.counter_move, self.pawn_slot);
         let side_hist = &engine.history[color_index(side)];
-        let cont_row = self.prev_move
-            .map(|prev| &engine.continuation_history[color_index(side)][prev.to() as usize]);
+        let cont_row = cont_row(board, self.prev_move).map(|r| &engine.continuation_history[r]);
         let b = &mut self.bufs;
         for mv in b.unscored_quiets.iter().copied() {
             let (tf, tt) = threat_slot(threats, mv);
             let h = side_hist[tf][tt][mv.from() as usize][mv.to() as usize] as i32;
-            let ch = cont_row.map(|row| row[mv.from() as usize][mv.to() as usize] as i32).unwrap_or(0);
+            let ch = cont_row.map(|row| row[mover_kind(board, mv)][mv.to() as usize] as i32).unwrap_or(0);
             let is_k0 = Some(mv) == killers[0];
             let is_k1 = Some(mv) == killers[1];
             let is_counter = Some(mv) == counter_move;
@@ -2163,7 +2173,7 @@ fn negamax_body(
             0
         };
         let quiet_continuation = if quiet {
-            continuation_history_score(engine, side, prev_move, mv)
+            continuation_history_score(engine, board, prev_move, mv)
         } else {
             0
         };
@@ -2503,12 +2513,12 @@ fn negamax_body(
                     search.killers[ply][0] = Some(mv);
                 }
                 apply_history_delta(engine, side, threats, mv, bonus);
-                apply_continuation_history_delta(engine, side, prev_move, mv, cont_bonus);
+                apply_continuation_history_delta(engine, board, prev_move, mv, cont_bonus);
                 apply_pawn_history_delta(engine, board, pawn_slot, mv, bonus);
                 for tried in picker.bufs.quiets_tried.iter().copied() {
                     if tried != mv {
                         apply_history_delta(engine, side, threats, tried, -malus);
-                        apply_continuation_history_delta(engine, side, prev_move, tried, -cont_malus);
+                        apply_continuation_history_delta(engine, board, prev_move, tried, -cont_malus);
                         apply_pawn_history_delta(engine, board, pawn_slot, tried, -malus);
                     }
                 }
@@ -3366,7 +3376,7 @@ fn move_order_score(
         .unwrap_or(0)
         .saturating_sub(piece_value(PieceType::Pawn));
     let castle = if mv.is_castle() { 10 } else { 0 };
-    let continuation = continuation_history_score(engine, board.side_to_move, prev_move, mv);
+    let continuation = continuation_history_score(engine, board, prev_move, mv);
     let params = &engine.search_params;
     let threats = history_threats(maps, params);
     let bonus = params.threat_escape_bonus;

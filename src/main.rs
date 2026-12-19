@@ -976,7 +976,10 @@ impl Board {
 /// tables take half the cache (the continuation table is 1 MB, not 2).
 type HistoryTable = [[[[[i16; 64]; 64]; 2]; 2]; 2];
 type CounterMoveTable = [[[Option<Move>; 64]; 64]; 2];
-type ContinuationHistoryTable = [[[[i16; 64]; 64]; 64]; 2];
+/// Continuation history: [previous move's piece (12) * 64 + its to-square][moving
+/// kind (6)][to-square]. The side to move is implied by the previous piece's colour.
+/// 590 KB in all; one node scores its quiets from one 768-byte row.
+type ContinuationHistoryTable = [[[i16; 64]; 6]; 768];
 /// Capture history, [side][moving piece kind][to][victim kind].
 type CaptureHistoryTable = [[[[i16; 6]; 64]; 6]; 2];
 
@@ -1126,7 +1129,7 @@ impl EngineState {
             eval_cache: evalcache::EvalCache::new(),
             history: [[[[[0; 64]; 64]; 2]; 2]; 2],
             counter_moves: [[[None; 64]; 64]; 2],
-            continuation_history: [[[[0; 64]; 64]; 64]; 2],
+            continuation_history: [[[0; 64]; 6]; 768],
             capture_history: [[[[0; 6]; 64]; 6]; 2],
             pawn_history: Box::new([[[0; 64]; 12]; search::PAWN_HIST_SLOTS]),
             corr: search::CorrectionHistory::new_boxed(),
@@ -1193,7 +1196,7 @@ impl EngineState {
         self.eval_cache.clear();
         self.history = [[[[[0; 64]; 64]; 2]; 2]; 2];
         self.counter_moves = [[[None; 64]; 64]; 2];
-        self.continuation_history = [[[[0; 64]; 64]; 64]; 2];
+        self.continuation_history = [[[0; 64]; 6]; 768];
         self.pawn_history.iter_mut().for_each(|s| *s = [[0; 64]; 12]);
         self.capture_history = [[[[0; 6]; 64]; 6]; 2];
         self.corr.clear();
@@ -1224,7 +1227,7 @@ impl EngineState {
     // continuation table used to be strided, ~4% of a 5000-node search).
     fn decay_history(&mut self) {
         let history = self.history.as_flattened_mut().as_flattened_mut().as_flattened_mut().as_flattened_mut();
-        let cont = self.continuation_history.as_flattened_mut().as_flattened_mut().as_flattened_mut();
+        let cont = self.continuation_history.as_flattened_mut().as_flattened_mut();
         for e in history.iter_mut() {
             *e /= 2;
         }
