@@ -253,6 +253,20 @@ management. A direction to look into later, not a queued experiment.
    and interact. The auxiliary error output needs a trainer change and a net run; do it only if (a) shows the
    error is predictable at all.
 
+6. **Opponent clock as an input (19 Dec, The Scavenging live game)** — UCI gives both clocks in every
+   `go` (`wtime/btime`, `winc/binc`); `src/search.rs` parses both, but `clock_limits` only gets **our**
+   `(time_left, inc)` and the opponent's numbers are dropped. Rarely used by others: Dog (Folkert van
+   Heusden) adds half of `(own - opp)` to the allocation (+17 Elo claimed over 3,281 g vs 2 opponents,
+   40/12+0.2); Joker adapts time use to the opponent's; Stockfish ignores it. Cheap pieces, in order:
+   (a) a parametric term in `clock_limits` (e.g. `k * (own - opp)`, or a threshold on the opponent's
+   effective time `opp + n*inc`), tuned by SPSA; (b) a learned time manager with opponent features
+   (own/opp clock + inc, movestogo, ply, phase, score stability, recent time-use rates -> soft/hard
+   allocation). It runs **once per move** at the root (soft-limit checks between iterations, never per
+   node) so inference cost is nil; this would reopen the learned-TM idea (+2.8% vs a 10% bar, 11-12 Dec)
+   only with the opponent clock as the new signal; (c) a complication bias (down-weight simplifications)
+   when the opponent's effective time is low. Test on STC/LTC SPRT; the effect is mostly at no-increment
+   controls (40/15) and small at 12+8.
+
 **Method notes.** With the same 2-4 inputs a tiny net learns the same function as the tuned
 formula and costs NPS; the gain must come from extra inputs or interactions. Per-node budget
 ~1% NPS (a few hundred MACs: <=32 inputs, <=64 hidden). Label gates can pass and still give no
