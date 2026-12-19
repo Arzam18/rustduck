@@ -1396,6 +1396,9 @@ fn uci_main() {
             continue;
         }
         if cmd == "isready" {
+            if let Some(line) = hugemem::report_change() {
+                println!("info string {line}");
+            }
             println!("readyok");
             flush_stdout();
             continue;
