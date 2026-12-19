@@ -1101,11 +1101,16 @@ struct EngineState {
 pub(crate) const EMBEDDED_NET_FILE: &[u8] = include_bytes!("../net/nnue.bin");
 
 /// The embedded net as plain little-endian i16 bytes (unpacked once if the
-/// file is in the compact 8-bit form).
+/// file is in the compact 8-bit form). The engine itself decodes
+/// `EMBEDDED_NET_FILE` directly (`Network::embedded`); this copy is only
+/// built for code that needs the plain bytes (tests, tools).
+#[cfg(test)]
 pub(crate) static EMBEDDED_NET: EmbeddedNet = EmbeddedNet;
 
+#[cfg(test)]
 pub(crate) struct EmbeddedNet;
 
+#[cfg(test)]
 impl std::ops::Deref for EmbeddedNet {
     type Target = [u8];
     fn deref(&self) -> &[u8] {

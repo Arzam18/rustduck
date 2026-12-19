@@ -342,18 +342,10 @@ pub(crate) const fn packed_i8_bytes(kb: usize) -> usize {
 /// `None` if `bytes` is not a compact 8-bit net; else the plain i16 file
 /// bytes, or an error for a malformed one.
 pub(crate) fn unpack_i8(bytes: &[u8]) -> Option<Result<Vec<u8>, String>> {
-    if bytes.len() < PACK_HEADER || bytes[..4] != PACK_MAGIC {
-        return None;
-    }
-    let shift = bytes[4];
+    let header = pack_header(bytes)?;
     Some((|| {
-        if shift > 7 || bytes[5..8] != [0, 0, 0] {
-            return Err(format!("8-bit net: bad header (shift {shift})"));
-        }
+        let (shift, kb) = header?;
         let body = bytes.len() - PACK_HEADER;
-        let kb = (1..=256)
-            .find(|&kb| packed_i8_bytes(kb) == bytes.len())
-            .ok_or_else(|| format!("8-bit net is {} bytes, no king-bucket count fits (H={H})", bytes.len()))?;
         let n = kb * INPUTS * H;
         let mut out = Vec::with_capacity(net_bytes(kb));
         for &b in &bytes[PACK_HEADER..PACK_HEADER + n] {
@@ -363,6 +355,24 @@ pub(crate) fn unpack_i8(bytes: &[u8]) -> Option<Result<Vec<u8>, String>> {
         debug_assert_eq!(out.len(), net_bytes(kb));
         Ok(out)
     })())
+}
+
+/// `None` if `bytes` is not a compact 8-bit net; else its (shift, king
+/// buckets), or an error for a malformed one.
+fn pack_header(bytes: &[u8]) -> Option<Result<(u8, usize), String>> {
+    if bytes.len() < PACK_HEADER || bytes[..4] != PACK_MAGIC {
+        return None;
+    }
+    let shift = bytes[4];
+    if shift > 7 || bytes[5..8] != [0, 0, 0] {
+        return Some(Err(format!("8-bit net: bad header (shift {shift})")));
+    }
+    Some(
+        (1..=256)
+            .find(|&kb| packed_i8_bytes(kb) == bytes.len())
+            .map(|kb| (shift, kb))
+            .ok_or_else(|| format!("8-bit net is {} bytes, no king-bucket count fits (H={H})", bytes.len())),
+    )
 }
 
 /// The compact 8-bit form of a plain net file, if every feature weight is
@@ -496,6 +506,46 @@ impl I8Rows {
         let b = unsafe { std::slice::from_raw_parts_mut(lines.as_mut_ptr() as *mut i8, ft_w.len()) };
         b.iter_mut().zip(ft_w).for_each(|(b, &w)| *b = (w >> shift) as i8);
         Some(Self { lines, rows: ft_w.len() / H, stride: H })
+    }
+
+    /// Rows straight from the packed file's i8 feature bytes, each stored
+    /// as `byte << shl` (exact: the caller checked it fits i8).
+    fn from_packed(bytes: &[u8], shl: u32) -> Self {
+        // SAFETY: all-zero is a valid `Line`.
+        let mut lines = unsafe { crate::hugemem::HugeBuf::<Line>::zeroed(bytes.len() / 64) };
+        // SAFETY: the buffer holds bytes.len() bytes.
+        let b = unsafe { std::slice::from_raw_parts_mut(lines.as_mut_ptr() as *mut i8, bytes.len()) };
+        b.iter_mut().zip(bytes).for_each(|(b, &x)| *b = (x as i8) << shl);
+        Self { lines, rows: bytes.len() / H, stride: H }
+    }
+
+    /// The rows' bytes, row-major (`rows * stride`).
+    fn bytes_mut(&mut self) -> &mut [i8] {
+        // SAFETY: rows * stride bytes were allocated.
+        unsafe { std::slice::from_raw_parts_mut(self.lines.as_mut_ptr() as *mut i8, self.rows * self.stride) }
+    }
+
+    /// The i16 weights these rows hold for `kind` (exact inverse of the
+    /// constructors).
+    fn to_i16(&self, kind: u8) -> Vec<i16> {
+        let mut w = Vec::with_capacity(self.rows * H);
+        for f in 0..self.rows {
+            let row = self.row(f);
+            match kind {
+                ROW_I8 => w.extend(row.iter().map(|&b| b as i16)),
+                ROW_I8X4 => w.extend(row.iter().map(|&b| (b as i16) << 2)),
+                _ => {
+                    // SAFETY: ROW_I10 rows are I10::BYTES long.
+                    let r = unsafe { std::slice::from_raw_parts(row.as_ptr() as *const u8, I10::BYTES) };
+                    let (hi, lo) = r.split_at(H);
+                    w.extend((0..H).map(|i| {
+                        let (byte, shift) = I10::lo_pos(i);
+                        ((hi[i] as i8 as i16) << 2) | ((lo[byte] >> shift) & 3) as i16
+                    }));
+                }
+            }
+        }
+        w
     }
 
     /// `ROW_I10` rows (`I10`); `None` unless every `w >> 2` fits i8.
@@ -701,7 +751,9 @@ pub(crate) fn cast_rows<'a, 'b, R: FtRow, U: FtRow>(r: &'b [&'a R]) -> &'b [&'a 
 #[derive(Clone)]
 pub(crate) struct Network {
     /// Feature-major: weights of feature f are `ft_w[f*H .. (f+1)*H]`,
-    /// `kb * 768` features.
+    /// `kb * 768` features. Held only while the kernels read i16 rows
+    /// (`ft_kind == ROW_I16`); empty when `ft8` holds the weights
+    /// (`ft_i16` rebuilds them exactly), so a net is stored once.
     ft_w: AlignedI16,
     kb: usize,
     ft_b: [i16; H],
@@ -713,13 +765,14 @@ pub(crate) struct Network {
     small_out: bool,
     /// `HEAD`: the deeper head (None otherwise).
     head: Option<Box<head::HeadNet>>,
-    /// The feature weights as i8 rows: filled at load when every weight
-    /// fits i8 (nets trained with `--ft-clip`), else empty unless `FtStore`
-    /// asks for it. `ft_w` is kept, for switching back.
+    /// The feature weights as narrow rows: filled at load when every
+    /// weight fits (`auto_kind`), else empty unless `FtStore` asks for it.
     ft8: I8Rows,
-    /// Which rows the update kernels read: `ROW_I16` (`ft_w`) or `ROW_I8`
-    /// (`ft8`).
+    /// Which rows the update kernels read: `ROW_I16` (`ft_w`) or a narrow
+    /// kind (`ft8`).
     ft_kind: u8,
+    /// `auto_kind` of the feature weights, found at load.
+    auto: u8,
 }
 
 #[path = "nnue_layout.rs"]
@@ -729,7 +782,7 @@ impl Network {
     /// Only the built-in net uses the calibrated order. External files
     /// and trainer round trips retain their original order.
     pub(crate) fn embedded() -> Self {
-        Self::decode(&crate::EMBEDDED_NET, KB, HEAD && H == 2 * layout::ORDER.len())
+        Self::decode(crate::EMBEDDED_NET_FILE, KB, HEAD && H == 2 * layout::ORDER.len())
             .expect("embedded NNUE net")
     }
 
@@ -743,17 +796,30 @@ impl Network {
     }
 
     fn decode(bytes: &[u8], kb: usize, reorder: bool) -> Result<Self, String> {
-        let unpacked = unpack_i8(bytes).transpose()?;
-        let bytes = unpacked.as_deref().unwrap_or(bytes);
-        if bytes.len() != net_bytes(kb) {
-            return Err(format!(
-                "net is {} bytes, expected {} (H={H}, {kb} king bucket(s), {BUCKETS} output bucket(s))",
-                bytes.len(),
-                net_bytes(kb)
-            ));
-        }
-        let mut words = bytes.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]));
-        let mut ft_w: Vec<i16> = words.by_ref().take(kb * INPUTS * H).collect();
+        let n = kb * INPUTS * H;
+        // A compact 8-bit file with shift 0 or 2 becomes narrow rows straight
+        // from its bytes (no i16 copy of the feature weights is ever made);
+        // other shifts go through the plain i16 file.
+        let packed = match pack_header(bytes).transpose()? {
+            Some((shift @ (0 | 2), pkb)) if pkb == kb => Some(shift),
+            _ => None,
+        };
+        let unpacked = if packed.is_some() { None } else { unpack_i8(bytes).transpose()? };
+        let (ft_src, tail): (&[u8], &[u8]) = match packed {
+            Some(_) => (&bytes[PACK_HEADER..PACK_HEADER + n], &bytes[PACK_HEADER + n..]),
+            None => {
+                let bytes = unpacked.as_deref().unwrap_or(bytes);
+                if bytes.len() != net_bytes(kb) {
+                    return Err(format!(
+                        "net is {} bytes, expected {} (H={H}, {kb} king bucket(s), {BUCKETS} output bucket(s))",
+                        bytes.len(),
+                        net_bytes(kb)
+                    ));
+                }
+                bytes.split_at(2 * n)
+            }
+        };
+        let mut words = tail.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]));
         let mut ft_b = [0i16; H];
         for v in ft_b.iter_mut() {
             *v = words.next().unwrap();
@@ -764,11 +830,37 @@ impl Network {
             *v = words.next().unwrap();
         }
         if reorder {
-            layout::reorder(&mut ft_w);
             layout::reorder(&mut ft_b);
             layout::reorder(&mut out_w);
         }
-        let mut net = Self::from_parts(ft_w, ft_b, out_w, out_b);
+        let mut net = match packed {
+            Some(shift) => {
+                // auto_kind of the weights `byte << shift`: i8 when they all
+                // fit [-128, 127] (always for shift 0), else i8x4 (the bytes).
+                let wide = shift == 2 && !ft_src.iter().all(|&b| (-32..=31).contains(&(b as i8)));
+                let (kind, shl) = if wide { (ROW_I8X4, 0) } else { (ROW_I8, shift as u32) };
+                let mut ft8 = I8Rows::from_packed(ft_src, shl);
+                if reorder {
+                    layout::reorder(ft8.bytes_mut());
+                }
+                let mut net = Self::from_parts_kb(AlignedI16::new(&[]), kb, ft_b, out_w, out_b);
+                (net.ft8, net.ft_kind, net.auto) = (ft8, kind, kind);
+                net
+            }
+            None => {
+                let mut ft_w: Vec<i16> = ft_src.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect();
+                if reorder {
+                    layout::reorder(&mut ft_w);
+                }
+                // FtStore auto: narrow rows when every feature weight fits
+                // (exact, fewer bytes per row); other nets keep the i16 kernels.
+                let mut net = Self::from_parts(ft_w, ft_b, out_w, out_b);
+                if net.auto != ROW_I16 {
+                    net = net.with_ft_kind(net.auto)?;
+                }
+                net
+            }
+        };
         if HEAD {
             let mut raw: Vec<_> = words.collect();
             if reorder {
@@ -778,29 +870,26 @@ impl Network {
             }
             net.head = Some(Box::new(head::HeadNet::from_words(raw)));
         }
-        // FtStore auto: i8 rows when every feature weight fits (exact, half
-        // the bytes per row); other nets keep the original i16 kernels.
-        let kind = auto_kind(&net.ft_w);
-        if kind != ROW_I16 {
-            net.ft8 = match kind {
-                ROW_I10 => I8Rows::new_i10(&net.ft_w),
-                _ => I8Rows::new(&net.ft_w, if kind == ROW_I8X4 { 2 } else { 0 }),
-            }
-            .unwrap();
-            net.ft_kind = kind;
-        }
         Ok(net)
     }
 
     fn from_parts(ft_w: Vec<i16>, ft_b: [i16; H], out_w: Vec<i16>, out_b: [i16; BUCKETS]) -> Self {
         assert!(!ft_w.is_empty() && ft_w.len() % (INPUTS * H) == 0);
-        assert_eq!(out_w.len(), BUCKETS * 2 * H);
         let kb = ft_w.len() / (INPUTS * H);
+        let auto = auto_kind(&ft_w);
+        let mut net = Self::from_parts_kb(AlignedI16::new(&ft_w), kb, ft_b, out_w, out_b);
+        net.auto = auto;
+        net
+    }
+
+    /// The net with i16 feature weights `ft_w` (empty: the caller fills `ft8`).
+    fn from_parts_kb(ft_w: AlignedI16, kb: usize, ft_b: [i16; H], out_w: Vec<i16>, out_b: [i16; BUCKETS]) -> Self {
+        assert_eq!(out_w.len(), BUCKETS * 2 * H);
         let small_out = out_w.iter().all(|w| (-127..=127).contains(w));
         // HEAD: a zero head (output 0) until the caller supplies one.
         let head = HEAD.then(|| Box::new(head::HeadNet::from_words(vec![0; head::HEAD_WORDS])));
         Self {
-            ft_w: AlignedI16::new(&ft_w),
+            ft_w,
             kb,
             ft_b,
             out_w: AlignedI16::new(&out_w),
@@ -809,6 +898,16 @@ impl Network {
             head,
             ft8: I8Rows::empty(),
             ft_kind: ROW_I16,
+            auto: ROW_I16,
+        }
+    }
+
+    /// The feature weights as i16, whichever storage holds them (exact).
+    fn ft_i16(&self) -> std::borrow::Cow<'_, [i16]> {
+        if self.ft_kind == ROW_I16 {
+            std::borrow::Cow::Borrowed(&self.ft_w)
+        } else {
+            std::borrow::Cow::Owned(self.ft8.to_i16(self.ft_kind))
         }
     }
 
@@ -823,7 +922,8 @@ impl Network {
     /// exact kind (`auto_kind`).
     pub(crate) fn ft_kind_for(&self, store: u8) -> u8 {
         match store {
-            FT_AUTO => auto_kind(&self.ft_w),
+            FT_AUTO if self.ft_kind == ROW_I16 => auto_kind(&self.ft_w),
+            FT_AUTO => self.auto,
             k => k,
         }
     }
@@ -832,17 +932,36 @@ impl Network {
     /// a weight does not fit (8 bits for `ROW_I8`). Evaluation is
     /// identical for every kind.
     pub(crate) fn with_ft_kind(&self, kind: u8) -> Result<Self, String> {
-        let mut n = self.clone();
-        (n.ft8, n.ft_kind) = (I8Rows::empty(), kind);
-        match kind {
-            ROW_I8 => n.ft8 = I8Rows::new(&self.ft_w, 0).ok_or("a feature weight is outside [-128, 127]")?,
-            ROW_I8X4 => {
-                n.ft8 = I8Rows::new(&self.ft_w, 2).ok_or("a feature weight is not a multiple of 4 in [-512, 508]")?
-            }
-            ROW_I10 => n.ft8 = I8Rows::new_i10(&self.ft_w).ok_or("a feature weight is outside [-512, 511]")?,
-            _ => n.ft_kind = ROW_I16,
-        }
+        let w = self.ft_i16();
+        let ft8 = match kind {
+            ROW_I8 => I8Rows::new(&w, 0).ok_or("a feature weight is outside [-128, 127]")?,
+            ROW_I8X4 => I8Rows::new(&w, 2).ok_or("a feature weight is not a multiple of 4 in [-512, 508]")?,
+            ROW_I10 => I8Rows::new_i10(&w).ok_or("a feature weight is outside [-512, 511]")?,
+            _ => I8Rows::empty(),
+        };
+        let narrow = ft8.rows > 0;
+        let ft_w = if narrow { AlignedI16::new(&[]) } else { AlignedI16::new(&w) };
+        drop(w);
+        let mut n = Self { ft_w, ft8: I8Rows::empty(), ..self.clone_without_ft() };
+        (n.ft8, n.ft_kind) = (ft8, if narrow { kind } else { ROW_I16 });
         Ok(n)
+    }
+
+    /// A copy with empty feature storage (the caller fills it), so a kind
+    /// switch never holds two copies of the big tables.
+    fn clone_without_ft(&self) -> Self {
+        Self {
+            ft_w: AlignedI16::new(&[]),
+            kb: self.kb,
+            ft_b: self.ft_b,
+            out_w: self.out_w.clone(),
+            out_b: self.out_b,
+            small_out: self.small_out,
+            head: self.head.clone(),
+            ft8: I8Rows::empty(),
+            ft_kind: self.ft_kind,
+            auto: self.auto,
+        }
     }
 
     /// Bytes of the feature weights the update kernels read.
@@ -861,7 +980,8 @@ impl Network {
     #[cfg(test)]
     pub(crate) fn to_bytes(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(net_bytes(self.kb));
-        let all = self.ft_w.iter().chain(self.ft_b.iter()).chain(self.out_w.iter());
+        let ft = self.ft_i16();
+        let all = ft.iter().chain(self.ft_b.iter()).chain(self.out_w.iter());
         let head = self.head.as_ref().map(|h| h.words()).unwrap_or(&[]);
         for w in all.chain(self.out_b.iter()).chain(head.iter()) {
             out.extend_from_slice(&w.to_le_bytes());
@@ -3280,6 +3400,31 @@ mod tests {
         ft_kernels_match_scalar::<[i8; H]>(&Network::random_kb(32, 127, 100, KB).with_ft_kind(ROW_I8).unwrap());
         ft_kernels_match_scalar::<I8x4>(&times4(Network::random_kb(33, 127, 100, KB)).with_ft_kind(ROW_I8X4).unwrap());
         ft_kernels_match_scalar::<I10>(&Network::random_kb(36, 511, 100, KB).with_ft_kind(ROW_I10).unwrap());
+    }
+
+    /// Narrow storage holds the weights once: switching back to i16
+    /// rebuilds them exactly, and a narrow net keeps no i16 copy.
+    #[test]
+    fn ft_store_round_trips_without_i16_copy() {
+        let cases = [
+            (Network::random_kb(40, 127, 100, KB), ROW_I8),
+            (times4(Network::random_kb(41, 127, 100, KB)), ROW_I8X4),
+            (Network::random_kb(42, 511, 100, KB), ROW_I10),
+        ];
+        for (base, kind) in cases {
+            let narrow = base.with_ft_kind(kind).unwrap();
+            assert_eq!((narrow.ft_kind(), narrow.ft_w.len()), (kind, 0));
+            let back = narrow.with_ft_kind(ROW_I16).unwrap();
+            assert_eq!(back.ft_kind(), ROW_I16);
+            assert!(back.ft_w[..] == base.ft_w[..], "kind {kind}");
+            assert_eq!(back.ft8.rows, 0);
+        }
+        // The embedded net decodes straight to narrow rows when packed.
+        let e = Network::embedded();
+        if unpack_i8(crate::EMBEDDED_NET_FILE).is_some() {
+            assert_eq!(e.ft_w.len(), 0);
+            assert_ne!(e.ft_kind(), ROW_I16);
+        }
     }
 
     /// `net` with every feature weight multiplied by 4 (wrapping).
