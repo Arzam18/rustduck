@@ -149,8 +149,12 @@ history, not instruction-bound. Done 18 Dec: `speed-setwise-pawns` (+20% perft),
 `speed-lazy-quiets` (nonreg), `speed-pins-between`.
 
 **Lane backlog (structural, profile each before writing code):**
-1. **Windows large pages** (VirtualAlloc MEM_LARGE_PAGES, silent fallback; Linux huge pages
-   measured +4-6% NPS) — the only cheap known win left.
+1. **Windows large pages: required for 1.1 (owner 19 Dec), built and tested before the release.**
+   VirtualAlloc MEM_LARGE_PAGES for the TT (and net rows) when the user holds "Lock pages in memory",
+   silent fallback otherwise, one `info string` saying which. Value: huge pages on/off on the experts
+   net (desktop WSL, 19 Dec, same binary, 5 rounds) **-7% cycles/node AVX-512, -5% AVX2**, dTLB misses
+   3.4 -> 1.55 per node. Test on the desktop's Windows side with a native .exe, privilege off and on
+   (owner grants it in secpol.msc, then signs out and back in).
 2. **Fewer NNUE refreshes** (refresh 2.5%; the s4 experts net's 4x rows cost ~3% NPS; band
    changes 0.088 marked per node): cut band switches or make a refresh cheaper.
 3. **Staged move generation** (do not generate every move when the TT move or a capture cuts).
