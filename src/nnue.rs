@@ -3367,8 +3367,8 @@ mod tests {
         wide.ft_w = AlignedI16::new(&w);
         let wide = Network::from_bytes(&wide.to_bytes()).unwrap();
         assert_eq!((wide.ft_kind(), wide.ft_kind_for(FT_AUTO)), (i10_auto(), i10_auto()));
-        // Outside i10: i16.
-        let mut w = wide.ft_w.to_vec();
+        // Outside i10: i16. (`ft_i16`: an i10 net holds no i16 copy.)
+        let mut w = wide.ft_i16().to_vec();
         w[3] = 512;
         let wide = Network::from_parts(w, wide.ft_b, wide.out_w.to_vec(), wide.out_b);
         assert_eq!((wide.ft_kind(), wide.ft_kind_for(FT_AUTO)), (ROW_I16, ROW_I16));
