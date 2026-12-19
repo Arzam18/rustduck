@@ -1,0 +1,108 @@
+{
+  "comment": "19 Dec. Eval-unit margins after the experts net (kb16m-s4, merged 14:08; main 9593a32 + fast-load): the 14 search margins measured in centipawns of static eval (futility, reverse futility, razoring, NMP eval margin, SEE margins, ProbCut, singular margin, LMR child-eval margin, aspiration window). Start values = main's defaults (checked against a tune build's `uci` 19 Dec); bounds and c_end as spsa-post10. Probe format as corr3: 10+0.1, Hash 16, 12 shards x 4 streams, 20 iterations x 8 pairs per shard, 5 rounds, sum = 1,200 iterations (~4 h). Act only on |t| >= 2: STC test of the tuned point. Dispatch after the 19-20 Dec overnight ladder (owner).",
+  "iteration": 0,
+  "total_iterations": 1200,
+  "alpha": 0.602,
+  "gamma": 0.101,
+  "A_ratio": 0.1,
+  "params": {
+    "FutilityMarginD1": {
+      "value": 78,
+      "min": 28.0,
+      "max": 128.0,
+      "c_end": 10.0,
+      "r_end": 0.002
+    },
+    "ReverseFutilityMarginD1": {
+      "value": 43,
+      "min": 0,
+      "max": 93.0,
+      "c_end": 9.3,
+      "r_end": 0.002
+    },
+    "ReverseFutilityMarginD2": {
+      "value": 82,
+      "min": 12.0,
+      "max": 152.0,
+      "c_end": 14.0,
+      "r_end": 0.002
+    },
+    "ReverseFutilityMarginD3": {
+      "value": 257,
+      "min": 128.5,
+      "max": 385.5,
+      "c_end": 25.7,
+      "r_end": 0.002
+    },
+    "RfpDeepStep": {
+      "value": 91,
+      "min": 45.5,
+      "max": 136.5,
+      "c_end": 9.1,
+      "r_end": 0.002
+    },
+    "RazorMarginD1": {
+      "value": 117,
+      "min": 58.5,
+      "max": 175.5,
+      "c_end": 11.7,
+      "r_end": 0.002
+    },
+    "RazorMarginD2": {
+      "value": 226,
+      "min": 113.0,
+      "max": 339.0,
+      "c_end": 22.6,
+      "r_end": 0.002
+    },
+    "NmpEvalMargin": {
+      "value": 7,
+      "min": 0,
+      "max": 22.0,
+      "c_end": 2.2,
+      "r_end": 0.002
+    },
+    "SeeQuietMargin": {
+      "value": 19,
+      "min": 9.5,
+      "max": 28.5,
+      "c_end": 1.9,
+      "r_end": 0.002
+    },
+    "SeeCaptureMargin": {
+      "value": 96,
+      "min": 48.0,
+      "max": 144.0,
+      "c_end": 9.6,
+      "r_end": 0.002
+    },
+    "ProbcutMargin": {
+      "value": 223,
+      "min": 111.5,
+      "max": 334.5,
+      "c_end": 22.3,
+      "r_end": 0.002
+    },
+    "SeMarginPerDepth16": {
+      "value": 32,
+      "min": 16.0,
+      "max": 48.0,
+      "c_end": 3.2,
+      "r_end": 0.002
+    },
+    "LmrChildEvalMargin": {
+      "value": 13,
+      "min": 3.0,
+      "max": 23.0,
+      "c_end": 2.0,
+      "r_end": 0.002
+    },
+    "AspirationWindow": {
+      "value": 30,
+      "min": 15.0,
+      "max": 45.0,
+      "c_end": 3.0,
+      "r_end": 0.002
+    }
+  }
+}
