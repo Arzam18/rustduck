@@ -148,12 +148,12 @@ tunables! {
     score_drop_extend_pct, "ScoreDropExtendPct", 125, 100, 250;
     // Correction history (search.rs CorrectionHistory): entry bound, bonus = residual * depth / div,
     // weights out of 1024 per table.
-    corr_limit, "CorrLimit", 1029, 256, 4096;
-    corr_bonus_depth_div, "CorrBonusDepthDiv", 6, 2, 32;
-    corr_weight_pawn, "CorrWeightPawn", 57, 0, 256;
-    corr_weight_nonpawn, "CorrWeightNonPawn", 48, 0, 256;
+    corr_limit, "CorrLimit", 1107, 256, 4096;
+    corr_bonus_depth_div, "CorrBonusDepthDiv", 5, 2, 32;
+    corr_weight_pawn, "CorrWeightPawn", 59, 0, 256;
+    corr_weight_nonpawn, "CorrWeightNonPawn", 50, 0, 256;
     corr_weight_minor, "CorrWeightMinor", 47, 0, 256;
-    corr_weight_cont, "CorrWeightCont", 39, 0, 256;
+    corr_weight_cont, "CorrWeightCont", 42, 0, 256;
     // Capture history: ordering divisor (vs 16 * SEE) and the capture SEE prune's shift divisor.
     capture_history_div, "CaptureHistoryDiv", 8, 2, 32;
     capture_history_see_div, "CaptureHistorySeeDiv", 64, 16, 256;
