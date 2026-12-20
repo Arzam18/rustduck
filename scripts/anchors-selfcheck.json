@@ -1,0 +1,16 @@
+{
+  "_comment": "Self-check anchors: earlier rustduck commits played by the CCRL ladder workflow under ladder conditions (120+1, 8moves_v3, Syzygy, normalise loaded) to measure how much self-play SPRT gain survives ladder conditions (20 Dec). 'ccrl' is that commit's own ladder rating, so the fitted rating minus it is the head-to-head difference.",
+  "anchors": [
+    {
+      "name": "rustduck-26314bb",
+      "ccrl": 3689,
+      "ccrl_err": 0,
+      "repo": "dukky/rustduck",
+      "ref": "26314bb",
+      "kind": "cargo",
+      "pkg": "rustduck",
+      "bin": "rustduck",
+      "options": []
+    }
+  ]
+}
