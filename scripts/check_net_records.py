@@ -50,7 +50,10 @@ def main():
             except ValueError:
                 continue
             b = r.get("branch") or ""
-            if b.startswith("nnue-") and not b.startswith("nnue-scale") and (r.get("logged_at") or "") >= PIVOT and r.get("mode") in NET_MODES:
+            # nnue-* branches in any net mode, and every net-gate test whatever its
+            # name (net-expcont was missed on 20 Dec).
+            named = b.startswith("nnue-") and not b.startswith("nnue-scale") and r.get("mode") in NET_MODES
+            if b and (r.get("logged_at") or "") >= PIVOT and (named or r.get("mode") == "net-gate"):
                 branches.add(b)
     else:
         branches = {b.strip() for b in git("branch", "--format=%(refname:short)", "--list", "nnue-*").split()}
