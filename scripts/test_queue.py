@@ -25,6 +25,22 @@ _spec.loader.exec_module(q)
 BENCH = 634443
 
 
+class EvalVerification(unittest.TestCase):
+    def test_requires_successful_single_complete_hash(self):
+        line = "Eval hash       : 0123456789abcdef\n"
+        for code, stdout, expected in [(0, line, "0123456789abcdef"), (1, line, None),
+                                       (0, "", None), (0, line[:-3], None), (0, line * 2, None)]:
+            with mock.patch.object(q.subprocess, "run", return_value=subprocess.CompletedProcess([], code, stdout)):
+                self.assertEqual(q.eval_hash("engine"), expected)
+
+    def test_missing_either_side_blocks_speedup(self):
+        for values in ([None], ["a", None], ["a", "b"]):
+            with mock.patch.object(q, "eval_hash", side_effect=values), mock.patch.object(q, "sh"):
+                self.assertTrue(q.eval_mismatch())
+        with mock.patch.object(q, "eval_hash", return_value="a"), mock.patch.object(q, "sh"):
+            self.assertIsNone(q.eval_mismatch())
+
+
 class RequestOrigin(unittest.TestCase):
     def test_local_or_split_remote_stops_before_fetch(self):
         good = "https://github.com/dukky/rustduck.git"
@@ -89,6 +105,7 @@ class GitRepo(unittest.TestCase):
             mock.patch.object(q, "log", self.logs.append),
             mock.patch.object(q, "run_engine", lambda cmds: engine),
             mock.patch.object(q, "eval_mismatch", lambda: None),
+            mock.patch.object(q, "eval_hash", return_value="0123456789abcdef"),
             mock.patch.object(q, "main_bench", lambda: BENCH),
         ]
         for p in self.patches:
@@ -124,7 +141,7 @@ class GitRepo(unittest.TestCase):
         base = self.main_sha()
         sha = self.branch("cand", "src/search.rs", "search v2 (tested)\n")
         cur = {"branch": "cand", "mode": "stc", "test_id": "q-cand-1", "sha": sha,
-               "base_sha": base, "bench": BENCH + 1}
+               "base_sha": base, "bench": BENCH + 1, "evalhash": "0123456789abcdef"}
         return cur, {"test_id": "q-cand-1", "status": "H1", "elo": 6.0, "games": 4000}
 
     def merge_speedup(self, state):
@@ -153,6 +170,9 @@ class SpeedupAndReplay(GitRepo):
         self.assertEqual(self.logs[-1]["outcome"], "merged", self.logs[-1])
         new_main = self.main_sha()
         self.assertNotEqual(new_main, cur["sha"])  # replayed, not the tested sha
+        self.assertEqual(self.logs[-1]["sha"], cur["sha"])
+        self.assertEqual(self.logs[-1]["landed_sha"], new_main)
+        self.assertEqual(self.logs[-1]["landed_base_sha"], speedup_main)
         self.assertEqual(git("rev-parse", f"{new_main}^", cwd=self.origin), speedup_main)
         self.assertEqual(git("show", f"{new_main}:src/search.rs", cwd=self.origin), "search v2 (tested)")
         self.assertEqual(git("show", f"{new_main}:src/eval.rs", cwd=self.origin), "eval v1 but faster")
@@ -689,6 +709,24 @@ class RacesAndPins(GitRepo):
         self.assertEqual(git("show", "main:src/search.rs", cwd=self.origin), "search v2 (tested)")
         self.assertEqual(git("show", "main:docs/x.md", cwd=self.origin), "notes")
         self.assertEqual(git("rev-parse", "cand", cwd=self.origin), human)
+
+    def test_missing_dispatch_hash(self):
+        self.branch("feat", "src/search.rs", "search v2\n")
+        with mock.patch.object(q, "eval_hash", return_value=None), mock.patch.object(q, "dispatch") as dispatch:
+            self.assertIsNone(q.start({"branch": "feat", "mode": "stc"}, {"pending": []}))
+            dispatch.assert_not_called()
+            self.assertEqual(self.logs[-1]["outcome"], "needs-human")
+
+    def test_missing_hash_blocks_changed_replay(self):
+        cur, res = self.tested_candidate()
+        del cur["evalhash"]
+        state = {"pending": [], "current": cur}
+        self.merge_speedup(state)
+        old = self.main_sha()
+        with mock.patch.object(q, "checked_bench", return_value=BENCH + 1):
+            q.finish(state, cur, res)
+        self.assertEqual(self.main_sha(), old)
+        self.assertIn("missing tested evalhash", self.logs[-1]["reason"])
 
     def test_replay_evalhash_mismatch_requeues(self):
         cur, res = self.tested_candidate()

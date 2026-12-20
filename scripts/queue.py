@@ -423,7 +423,7 @@ def fast_forward_main(sha, base_sha=None, branch=None, bench=None, identical=(),
     tree is then byte-identical), or also by merges recorded in `identical`
     (speedups: bench and evalhash equal to main's). In the second case the
     replayed tree differs, so it is rebuilt, checked, and must give exactly
-    the tested candidate's `bench` (and `evalhash`, when recorded) before
+    the tested candidate's `bench` and `evalhash` before
     main moves.
 
     The push to main is not forced, so it loses to anyone pushing main at the
@@ -461,10 +461,11 @@ def fast_forward_main(sha, base_sha=None, branch=None, bench=None, identical=(),
                 got = checked_bench()
                 if got != bench:
                     return f"main moved during test (replayed bench {got} != tested {bench})"
-                if evalhash:
-                    ehash = eval_hash(engine_bin(REPO))
-                    if ehash != evalhash:
-                        return f"main moved during test (replayed evalhash {ehash} != tested {evalhash})"
+                if not evalhash:
+                    return "main moved during test (missing tested evalhash)"
+                ehash = eval_hash(engine_bin(REPO))
+                if ehash != evalhash:
+                    return f"main moved during test (replayed evalhash {ehash} != tested {evalhash})"
                 verified = out("git", "rev-parse", "replay")
             target = out("git", "rev-parse", "replay")
         if sh("git", "push", "-q", "origin", f"{target}:refs/heads/main", check=False).returncode == 0:
@@ -565,8 +566,7 @@ def start(item, state=None, priority=None):
         if nodes != mnodes:
             log(dict(base, outcome="needs-human", reason=f"speedup changed bench {mnodes} -> {nodes}"))
         elif mismatch:
-            log(dict(base, outcome="needs-human", reason=f"speedup changed the eval ({mismatch}); "
-                     "eval changes need an SPRT: re-add as stc or nonreg"))
+            log(dict(base, outcome="needs-human", reason=f"speedup eval verification failed: {mismatch}"))
         else:
             commits = out("git", "rev-list", "origin/main..candidate").split()
             refused = fast_forward_main(sha, bench=nodes)
@@ -588,8 +588,11 @@ def start(item, state=None, priority=None):
 
     # The tested binary's evalhash, so a replay over speedups can be held to it.
     ehash = eval_hash(engine_bin(REPO))
+    if not ehash:
+        log(dict(base, outcome="needs-human", reason="no valid evalhash from candidate before dispatch"))
+        return None
     return dict(dispatch(base, sha, out("git", "rev-parse", "origin/main"), branch, priority),
-                bench=nodes, **({"evalhash": ehash} if ehash else {}))
+                bench=nodes, evalhash=ehash)
 
 
 def eval_hash(binary):
@@ -597,8 +600,10 @@ def eval_hash(binary):
         res = subprocess.run([binary], input="evalhash\nquit\n", capture_output=True, text=True)
     except OSError:
         return None
-    m = re.search(r"Eval hash\s*:\s*([0-9a-f]+)", res.stdout)
-    return m.group(1) if m else None
+    if res.returncode:
+        return None
+    hashes = re.findall(r"^Eval hash[ \t]*:[ \t]*([0-9a-f]{16})[ \t]*$", res.stdout, re.MULTILINE)
+    return hashes[0] if len(hashes) == 1 else None
 
 
 def eval_mismatch():
@@ -606,6 +611,8 @@ def eval_mismatch():
     cover search at bench depth; a speedup must also leave the eval itself
     bit-identical. Returns a description of the mismatch, or None."""
     cand = eval_hash(engine_bin(REPO))
+    if cand is None:
+        return "no valid evalhash from candidate"
     wt = os.path.join(REPO, ".main-build")
     sh("git", "worktree", "remove", "--force", wt, check=False)
     sh("git", "worktree", "add", "-q", "--detach", wt, "origin/main")
@@ -615,8 +622,7 @@ def eval_mismatch():
     finally:
         sh("git", "worktree", "remove", "--force", wt, check=False)
     if main is None:
-        print("main has no evalhash command yet; skipping the eval check")
-        return None
+        return "no valid evalhash from main"
     if cand != main:
         return f"evalhash {main} -> {cand}"
     return None
@@ -1049,7 +1055,11 @@ def finish(state, cur, res):
                                     state.get("identical_merges", []), test_id=cur.get("test_id"),
                                     evalhash=cur.get("evalhash"))
         if not refused:
-            log(dict(record, outcome="merged"))
+            # Keep sha as the tested revision for existing report consumers.
+            # A replay can land a different commit on a newer base.
+            log(dict(record, outcome="merged", base_sha=cur["base_sha"],
+                     landed_sha=LAST_MERGE.get("sha", cur["sha"]),
+                     landed_base_sha=LAST_MERGE.get("base", cur["base_sha"])))
             schedule_check(state, cur["base_sha"])
             if cur["mode"] == FAST_MERGE:
                 merged = dict(LAST_MERGE) or {"sha": cur["sha"]}
