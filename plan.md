@@ -33,6 +33,14 @@ val vs the shipped net (val-g19 0.019015). Queue at the 20 Dec evening audit: `t
 `cut-fail-1024` and `fix-repetition-root-1220` pending. GitHub inbox confirmed for both speedups
 and `queue-check-request-origin` at 20:04. [Process review and search experiment](docs/archive/process-audit-2026-12-20.md).
 
+**Search follow-up (20 Dec late):** `research-steer-shallower-10` rejected at LTC (−2.17 [−7.53, +3.19],
+3,840 games). `lmr-close-retry` is running in the STC [0, 3] lane. The
+[upfront LMR diagnostic](https://github.com/dukky/rustduck/blob/c7d0de2b/docs/archive/lmr-upfront-2026-12-20.md)
+showed no improvement on 48 held-out roots and the upfront variant is parked. `search-improving-static:stc`
+is submitted. It compares corrected static evals two plies apart for the improving heuristic while preserving
+TT-bound refinement for pruning. Bench 117193 vs 121535, both eval hashes equal. Check the queue verdict before
+expanding either line of search work. Queue replay/evalhash verification landed in `7d9a31e4`.
+
 **Overnight chain (laptop, `thrchain.sh`):** threat run done (~04:15) -> nets relayed to London/Warsaw -> after the
 OpenBench validation run (or 05:30) both boxes leave OpenBench and play the threat net vs the shipped net, 1,000 games
 each at 200k nodes (threat-head build, bench 121535; shipped net loaded from file = embedded, bench identical).
