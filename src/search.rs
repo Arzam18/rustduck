@@ -1809,15 +1809,18 @@ fn negamax_body(
         return alpha;
     }
 
+    // Singular verification searches omit one move. Quiescence searches
+    // the unrestricted node, so verification needs at least one full ply.
+    let excluded = search.excluded[ply];
     if depth <= 0 {
-        return quiescence(board, alpha, beta, search, engine, rep_stack, key, ply, Some(AfterNegamax { in_check }), prev_move);
+        if excluded.is_none() {
+            return quiescence(board, alpha, beta, search, engine, rep_stack, key, ply, Some(AfterNegamax { in_check }), prev_move);
+        }
+        depth = 1;
     }
 
     let alpha_orig = alpha;
     let pv_node = beta - alpha > 1;
-    // Singular verification search: same node, minus this move. The TT entry
-    // describes the full node, so it must not cut off or be overwritten here.
-    let excluded = search.excluded[ply];
     let tt_entry = engine.tt.probe(key);
     let mut tt_move = None;
     // The position is or was on the principal variation (sticky TT bit).
@@ -1878,7 +1881,7 @@ fn negamax_body(
     let params = engine.search_params;
 
     if let Some(se) = static_eval {
-        if beta - alpha <= 1 && depth <= 2 {
+        if excluded.is_none() && beta - alpha <= 1 && depth <= 2 {
             let margin = if depth == 1 {
                 crate::tunables::razor_margin_d1()
             } else {
@@ -3857,6 +3860,30 @@ mod tests {
             assert!(matches!(tt.next(&board, &engine), Some((m, Stage::Tt)) if m == sacrifice));
             let mut all = pick(&mut board, None, false);
             assert!(std::iter::from_fn(|| all.next(&board, &engine)).any(|(m, s)| m == sacrifice && s == Stage::BadCapture));
+        }).unwrap().join().unwrap();
+    }
+
+    #[test]
+    fn singular_verification_does_not_enter_unrestricted_quiescence() {
+        thread::Builder::new().stack_size(8 * 1024 * 1024).spawn(|| {
+            let mut board = Board::new();
+            board.set_fen("7k/5K2/8/8/8/8/8/R7 b - - 0 1");
+            let only_move = parse_uci_move(&mut board, "h8h7").unwrap();
+            let mut engine = EngineState::new();
+            let key = board_hash(&board, &engine.zobrist);
+            engine.tt.store(key, 7, -2000, Some(-2000), Bound::Exact, Some(only_move), false);
+            let mut search = Search::new(None);
+            search.excluded[1] = Some(only_move);
+
+            for depth in [0, 1, 2] {
+                let score = negamax(
+                    &mut board, depth, 99, 100, 1, &mut search, &mut engine,
+                    &mut vec![key], key, None, false, None, false,
+                );
+                // No alternative exists. The unrestricted TT score describes
+                // the node with h8h7 available.
+                assert_eq!(score, 99, "verification depth {depth}");
+            }
         }).unwrap().join().unwrap();
     }
 
