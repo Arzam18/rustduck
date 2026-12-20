@@ -33,6 +33,11 @@ val vs the shipped net (val-g19 0.019015). Queue at the 20 Dec evening audit: `t
 `cut-fail-1024` and `fix-repetition-root-1220` pending. GitHub inbox confirmed for both speedups
 and `queue-check-request-origin` at 20:04. [Process review and search experiment](docs/archive/process-audit-2026-12-20.md).
 
+**This session is working on (budget mode to 23 Dec: ~3% usage/day, no new agents, react and run queued jobs):**
+threat continuation (GPU, ends ~04:15) -> engine net + fixed-node games vs the shipped net on London/Warsaw (~07:00)
+-> no-threat control (GPU ~04:15-14:00) -> timed net gates for whichever passes -> 1/10 data screen (GPU from ~14:00);
+threat-mask cost trim on `threat-head` if the threat net holds up. Other agent: speed lane and queue fixes.
+
 **Process-audit review (20 Dec evening; [audit](docs/archive/process-audit-2026-12-20.md)), decisions:**
 - **Threat attribution: adopted.** A win of the threat continuation over the shipped net mixes the threat gain with
   extra training (the last plain continuation alone gained +12). The no-threat control (same init, seeds, data order,
@@ -48,7 +53,8 @@ and `queue-check-request-origin` at 20:04. [Process review and search experiment
   and the neutral label scale are in.
 - **Search: adopted.** The false-negative measurement (sampled reduced quiets at depth 6-12, paired replays, one extra
   full-depth probe, reversals per million extra nodes vs a uniform one-ply relaxation, held-out check) replaces the
-  "trace the 31 missed positions" step as the next tree-shape diagnostic. Agent job, 21 Dec, if the weekly budget allows.
+  "trace the 31 missed positions" step as the next tree-shape diagnostic. Agent job, **deferred to after the weekly
+  usage reset (23 Dec 19:00 UK)**: usage 88% on day 5 of 7, stop line ~97%.
 - **Release 1.1: adopted.** Preselect the build and a 1,500-game ladder (half-width ~7.5, so it needs a point estimate
   of ~3708 for a lower bound >= 3700); one attempt per build, no re-checking the same build until it clears.
 - **Balanced short-clock cell: not run.** It would split book from clock, but no pending decision depends on it.
