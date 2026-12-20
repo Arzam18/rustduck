@@ -6,7 +6,7 @@ rustfish during development and was renamed in December 2026 because another eng
 
 | | Details |
 |---|---|
-| Strength | **3713** on main (self-tested, CCRL Blitz scale; not an official CCRL rating), 95% interval 3700–3725, 19 December 2026 evening (15 anchors, 600 games; 3690 that morning, before the experts net). Rustduck 1.0 measured **3690** [3676, 3704] on 12 December. |
+| Strength | **3695** on main (self-tested, CCRL Blitz scale; not an official CCRL rating), 95% interval 3687–3703, night of 19–20 December 2026 (15 anchors, 1,500 games; a 600-game ladder on the same play that evening gave 3713 [3700, 3725]). Rustduck 1.0 measured **3690** [3676, 3704] on 12 December. |
 | Live progress | [rustduck-dash.dev.duk.im](https://rustduck-dash.dev.duk.im): strength over time, the test in flight, recent results, the roadmap |
 | Releases | [GitHub releases](https://github.com/dukky/rustduck/releases): binaries and release notes |
 | Roadmap | [`plan.md`](plan.md) |
