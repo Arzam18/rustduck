@@ -205,6 +205,7 @@ bench + both eval hashes + tests identical.
 | Deeper or wider head (layer stacks by material) | more capacity after the FT at little NPS cost | open; check head time share in the profile first |
 | Smaller fast net for lopsided positions | NPS where eval barely matters | open; speed idea, not eval |
 | Bigger FT (beyond H1536) | capacity | not now: memory-bound FT, slow training on the 1080 Ti |
+| Net pages shared across processes (owner relayed a public tip, 20 Dec) | the tip: keep the net verbatim in .rodata, 2 MB-aligned and padded, then madvise(MADV_HUGEPAGE) + MADV_COLLAPSE (file-backed THP), optionally mlock: huge pages *and* one physical copy shared by every engine process | **Huge-page half already done:** `hugemem` gives the FT rows (and TT, eval cache) anonymous THP on Linux and large pages on Windows; we unpack the packed net into rows, so the net is not used verbatim. All five VPS and the desktop run THP `[madvise]`. Open half: sharing one copy across concurrent processes (fastchess concurrency 6 = 6 x 76 MB FT in the LLC). Helps test throughput, not playing strength (one instance in real games). Parked: measure later with N concurrent bench processes, own vs shared rows |
 
 ### Tiny nets in search (parked 18 Dec: after 1.1, the MoE net/recipe and data tests)
 
