@@ -40,6 +40,15 @@ threat-mask cost trim on `threat-head` if the threat net holds up. **Split (owne
 runs the queue, the GPU/VPS jobs and the plan; Astra (Codex) takes development work: speed lane, queue fixes, and the
 search false-negative diagnostic if it wants it.**
 
+**OpenBench trial (owner 20 Dec):** goal: a standard push-and-test process for work that is not on the CI queue
+(fixed-node net games, screens' game legs, speed pairs, ad-hoc A/B), so nobody checks by hand whether a VPS is free.
+Hybrid: OpenBench schedules the five VPS only; CI acceptance stays on GitHub. Server on barking (slowest game box;
+London/Warsaw stay workers), reached by IP for now (owner may add a subdomain later). `openbench-make` queued
+(speedup lane): Makefile with `EXE=`/`EVALFILE=`, commands as arguments, a final `<nodes> nodes <nps> nps` bench line;
+bench unchanged. OpenBench also has datagen workloads (engine-side `genfens` openings); how its output is collected
+is undocumented, so check the client before moving our datagen. Validation: one branch through both systems, results
+within error bars, games/hour per vCPU compared.
+
 **Process-audit review (20 Dec evening; [audit](docs/archive/process-audit-2026-12-20.md)), decisions:**
 - **Threat attribution: adopted.** A win of the threat continuation over the shipped net mixes the threat gain with
   extra training (the last plain continuation alone gained +12). The no-threat control (same init, seeds, data order,
