@@ -50,6 +50,11 @@ val vs the shipped net (val-g19 0.019015). Queue at the 20 Dec evening audit: `t
   positions on the desktop (`/mnt/e/vps-1220`, sha256-verified); 252M unscaled, 23M `-ls910` kept apart.
 - **NPS sweep:** `speed-slot-soa` +1.9-2.4% (three VPS, identical nodes and evalhash), branch available. Every other candidate flat
   or under 1%. Speed lane handed to another agent except threat-inference speed (this session, `threat-head`).
+  Independent 20 Dec AVX2 check of `59d2ed68` vs `def621a4` (same engine as its parent), native release,
+  one pinned CPU, 18 randomized blocks with all six orders equally represented. Depth 12 NPS vs geometric
+  mean of two baseline runs per block rose 1.77% median, 2.76% mean (SD 2.12 percentage points).
+  Baseline control mean +0.14% (SD 2.38 points). All runs 583,961 nodes. Depth 13 also matched
+  (1,057,859 nodes), evalhash `1ccf2ef0d3778df2`.
 - **Search queue:** `research-steer-deeper-50` rejected (-3.5 [-7.9, +0.9], 6,354 games).
 
 **Next (21 Dec):** threat net: val at ~04:00, fixed-node games vs the shipped net on London+Warsaw (~07:00), trim the
