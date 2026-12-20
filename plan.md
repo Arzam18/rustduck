@@ -41,9 +41,10 @@ is submitted. It compares corrected static evals two plies apart for the improvi
 TT-bound refinement for pruning. Bench 117193 vs 121535, both eval hashes equal. Check the queue verdict before
 expanding either line of search work. Queue replay/evalhash verification landed in `7d9a31e4`.
 
-**Overnight chain (laptop, `thrchain.sh`):** threat run done (~04:15) -> nets relayed to London/Warsaw -> after the
-OpenBench validation run (or 05:30) both boxes leave OpenBench and play the threat net vs the shipped net, 1,000 games
-each at 200k nodes (threat-head build, bench 121535; shipped net loaded from file = embedded, bench identical).
+**Overnight chain (laptop, `thrchain.sh`):** threat run done (~04:15) -> nets relayed to all five VPS (checksums
+checked) -> load check -> OpenBench test at priority 1: threat net vs shipped net, 2,000 games at 200k nodes, branch
+`threat-head-ob` (threat-head + Makefile, bench 121535), nets via EvalFile/ThreatFile options. Warsaw joined OpenBench
+(6 slots) 23:50. No-threat control due ~13:35.
 
 **This session is working on (budget mode to 23 Dec: ~3% usage/day, no new agents, react and run queued jobs):**
 threat continuation (GPU, ends ~04:15) -> engine net + fixed-node games vs the shipped net on London/Warsaw (~07:00)
@@ -56,7 +57,8 @@ search false-negative diagnostic if it wants it.**
 (fixed-node net games, screens' game legs, speed pairs, ad-hoc A/B), so nobody checks by hand whether a VPS is free.
 Hybrid: OpenBench schedules the five VPS only; CI acceptance stays on GitHub. **Server up on London (20 Dec 20:46; London stays, barking may be dropped)**, plain HTTP by IP and firewalled to our
 machines until HTTPS on a subdomain; workers plumstead, canada, barking and London (5 slots; cpu 5 for the server). **Self-test** (main vs main, 200 games,
-10+0.1 UHO): W42 L39 D119, 0 time losses, 0 crashes on all four boxes. **Validation run** (test 4, 23:35): main vs
+10+0.1 UHO): W42 L39 D119, 0 time losses, 0 crashes on all four boxes. **Validation run** (test 5, 00:15; speed reference 490k nps = London's loaded per-game speed, so 10+0.1 is real
+10+0.1 on London and proportionally longer on slower boxes; tests 1-4 used a 1M placeholder): main vs
 17-Dec main, 2,560 games, to compare with CI's +26.9 [19.5, 34.4]. Tests 2-3 void: an old base needs the Makefile
 (branch `selfcheck-26314bb-ob` = 17 Dec + wrapper, bench 148168), and the three small boxes ran two clients each
 (8 games on 4 vCPU) until 23:33; one client per box now. Warsaw joins after the threat games. `openbench-make` queued
