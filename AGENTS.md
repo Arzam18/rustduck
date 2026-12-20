@@ -372,6 +372,18 @@ printf 'uci\nsetoption name OwnBook value false\nsetoption name BookStyle value 
 
 ---
 
+## Watching long jobs
+Use `scripts/watch.py` for every background wait instead of a hand-written shell loop: it runs a check
+command under bash every `--every` seconds (default 300) and exits on `--done` / `--fail` regex matches,
+stalled output, Tailscale re-auth or a timeout, printing why. Its first check prints what it sees, so a
+wrong pattern shows at once. Rules learned the hard way (20 Dec): no `set -- $o` in zsh loops; no bare
+`gh run watch` (3 s polling burns the API limit; use `gh run view <id> --json status` in watch.py); start
+remote background jobs as `cd dir; nohup setsid ./job.sh > /dev/null 2>&1 < /dev/null &` (`;` before nohup,
+or ssh stays open and hangs).
+```bash
+python3 scripts/watch.py --cmd "gh run view 123 --json status -q .status" --done '^completed$'
+```
+
 ## Profiling on macOS
 The release profile sets `strip = true`, so a plain build cannot be profiled.
 Recipe:
