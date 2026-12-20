@@ -41,6 +41,18 @@ is submitted. It compares corrected static evals two plies apart for the improvi
 TT-bound refinement for pruning. Bench 117193 vs 121535, both eval hashes equal. Check the queue verdict before
 expanding either line of search work. Queue replay/evalhash verification landed in `7d9a31e4`.
 
+**Singular verification:** `fix-singular-razor` merged as `1a383062`. An excluded-move search stays out of
+unrestricted quiescence at the verification root, including tuned depths below one ply. Regression reproduced
+before the fix. Default bench nodes at depths 9/13/16 and both evaluation hashes matched. Follow-up
+`fix-singular-repetition` (7432be4c) prevents the excluded move from supplying an upcoming draw and passes the
+knight-cycle regression. Rebase and gate it after the verdict for `fix-repetition-root-1220`, on top of the
+outcome of that branch.
+
+**Refresh speed:** [AVX2 counters and timing](docs/archive/finny-refresh-2026-12-20.md). At depth 16, 32% of
+refreshes span multiple chunks and 37% of row lookups are padding. Two exact variants that skip padding
+screened at +0.08% and +0.32% NPS with roughly ±5 and ±4 percentage points of uncertainty under concurrent
+games. Both are parked. Use an idle host if a future combined change warrants a precise retest.
+
 **Overnight chain (laptop, `thrchain.sh`):** threat run done (~04:15) -> nets relayed to all five VPS (checksums
 checked) -> load check -> OpenBench test at priority 1: threat net vs shipped net, 2,000 games at 200k nodes, branch
 `threat-head-ob` (threat-head + Makefile, bench 121535), nets via EvalFile/ThreatFile options. Warsaw joined OpenBench
