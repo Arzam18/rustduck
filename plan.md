@@ -270,6 +270,21 @@ management. A direction to look into later, not a queued experiment.
    when the opponent's effective time is low. Test on STC/LTC SPRT; the effect is mostly at no-increment
    controls (40/15) and small at 12+8.
 
+   **Extension: opponent modelling (owner, 20 Dec) — possible, only after (a)-(c).** The clock is the
+   narrow slice of a wider idea: use observable features of the opponent — their clock and time-use
+   rate, repetition/shuffling and draw-seeking, opening lines, and (where public match data says so)
+   a depth-vs-eval profile. What we actually see is moves + clock (`go` gives both clocks; the clock
+   deltas give their per-move time); we do not see their depth or score. A standard-ish hook exists:
+   the `UCI_Opponent` string option — cutechess sends `setoption name UCI_Opponent value none none
+   computer <name>` once an engine declares it (Stockfish documents it); without it, identity can only
+   be guessed from opening moves. Use the model as a root tie-breaker / complication bias among
+   near-equal moves (e.g. vs deep-search + simple-eval: prefer closed strategic play; vs shallow
+   search: keep it forcing; vs a time-thrifty opponent: complicate). Keep it feature-based, not
+   name-keyed: general opponent modelling is match prep and fine; name-keyed tables and bug/source
+   exploitation are out in a rating-list context (CCRL/TCEC use a common/book-provided opening and
+   never pass the name). Runs once per move at the root, so cost is nil. Data: our own match PGNs +
+   public CCRL/TCEC PGNs; try only after the clock-only version of (b) has been measured.
+
 **Method notes.** With the same 2-4 inputs a tiny net learns the same function as the tuned
 formula and costs NPS; the gain must come from extra inputs or interactions. Per-node budget
 ~1% NPS (a few hundred MACs: <=32 inputs, <=64 hidden). Label gates can pass and still give no
