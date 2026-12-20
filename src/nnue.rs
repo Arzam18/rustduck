@@ -1219,13 +1219,12 @@ fn bb_after(board: &Board, d: &Delta) -> PieceBBs {
 }
 
 /// One ply of the accumulator stack: the move's feature delta from the
-/// entry below, and the accumulator it yields once materialised. With king
+/// entry below (its accumulator lives in `NnueState::accs`). With king
 /// buckets (`L::REFRESH`) also each perspective's king context after the
 /// move and whether it needs a refresh; `bb` (the post-move pieces) is only
 /// written when one does.
 #[derive(Clone, Copy)]
 struct Slot {
-    acc: Accumulator,
     delta: Delta,
     ctx: [KingCtx; 2],
     refresh: [bool; 2],
@@ -1234,7 +1233,6 @@ struct Slot {
 
 impl Slot {
     const EMPTY: Self = Self {
-        acc: Accumulator::ZERO,
         delta: Delta::EMPTY,
         ctx: [KingCtx::ZERO; 2],
         refresh: [false; 2],
@@ -1253,10 +1251,14 @@ impl Slot {
 #[derive(Clone)]
 pub(crate) struct NnueState<L: Layout = Active> {
     net: Arc<Network>,
-    /// `stack[..=computed]` hold valid accumulators for the current line;
+    /// `accs[..=computed]` hold valid accumulators for the current line;
     /// `computed <= top` always. Behind a RefCell so `evaluate(&self)` can
     /// fill in the pending entries.
     stack: RefCell<Vec<Slot>>,
+    /// The accumulator of each ply of `stack`, kept apart so the small
+    /// per-ply records that `push_move` writes on every move stay dense
+    /// (and cache-resident) instead of one per 6 KB accumulator.
+    accs: RefCell<Vec<Accumulator>>,
     computed: Cell<usize>,
     top: usize,
     /// Finny table, `[perspective][bucket * 2 + mirrored]`; empty unless
@@ -1283,9 +1285,12 @@ impl<L: Layout> NnueState<L> {
         };
         let mut v = Vec::with_capacity(256);
         v.push(Slot::EMPTY);
+        let mut a = Vec::with_capacity(256);
+        a.push(Accumulator::ZERO);
         let mut s = Self {
             net,
             stack: RefCell::new(v),
+            accs: RefCell::new(a),
             computed: Cell::new(0),
             top: 0,
             cache: RefCell::new(cache),
@@ -1300,7 +1305,7 @@ impl<L: Layout> NnueState<L> {
         self.top = 0;
         self.computed.set(0);
         let stack = self.stack.get_mut();
-        stack[0].acc = Accumulator::refresh_with::<L>(&self.net, board);
+        self.accs.get_mut()[0] = Accumulator::refresh_with::<L>(&self.net, board);
         if L::REFRESH {
             stack[0].ctx = [board_ctx::<L>(board, Color::White), board_ctx::<L>(board, Color::Black)];
         }
@@ -1310,7 +1315,7 @@ impl<L: Layout> NnueState<L> {
     #[cfg(test)]
     pub(crate) fn current(&self) -> Accumulator {
         self.materialise();
-        self.stack.borrow()[self.top].acc
+        self.accs.borrow()[self.top]
     }
 
     /// Called by `make_move` before the board changes.
@@ -1321,6 +1326,7 @@ impl<L: Layout> NnueState<L> {
         self.top += 1;
         if self.top == stack.len() {
             stack.push(Slot { delta, ..Slot::EMPTY });
+            self.accs.get_mut().push(Accumulator::ZERO);
         } else {
             stack[self.top].delta = delta;
         }
@@ -1437,11 +1443,12 @@ impl<L: Layout> NnueState<L> {
         if k >= target {
             return;
         }
-        let mut stack = self.stack.borrow_mut();
+        let stack = self.stack.borrow();
+        let mut accs = self.accs.borrow_mut();
         let net = &*self.net;
         while k < target {
-            let (lo, hi) = stack.split_at_mut(k + 1);
-            apply_delta::<L>(net, &lo[k].acc, &mut hi[0], &self.cache);
+            let (lo, hi) = accs.split_at_mut(k + 1);
+            apply_delta::<L>(net, &lo[k], &mut Dst { m: &stack[k + 1], acc: &mut hi[0] }, &self.cache);
             k += 1;
         }
         self.computed.set(k);
@@ -1459,37 +1466,45 @@ impl<L: Layout> NnueState<L> {
             self.materialise_to(self.top - 1);
             let k = self.top - 1;
             let b = bucket(pieces);
-            let mut stack = self.stack.borrow_mut();
-            let (lo, hi) = stack.split_at_mut(self.top);
+            let stack = self.stack.borrow();
+            let mut accs = self.accs.borrow_mut();
+            let (lo, hi) = accs.split_at_mut(self.top);
+            let mut dst = Dst { m: &stack[self.top], acc: &mut hi[0] };
             if HEAD {
                 // The update also writes the head's L1 input (and, unless
                 // SKIP, the linear output sum) in the same pass.
                 return head::with_scratch(|sc| {
                     sc.n = 0;
                     let sum = if head::SKIP {
-                        apply_delta_with::<L, false>(net, &lo[k].acc, &mut hi[0], &self.cache, stm, b, Some(&mut *sc))
+                        apply_delta_with::<L, false>(net, &lo[k], &mut dst, &self.cache, stm, b, Some(&mut *sc))
                     } else {
-                        apply_delta_with::<L, true>(net, &lo[k].acc, &mut hi[0], &self.cache, stm, b, Some(&mut *sc))
+                        apply_delta_with::<L, true>(net, &lo[k], &mut dst, &self.cache, stm, b, Some(&mut *sc))
                     };
                     self.computed.set(self.top);
                     let h = net.head.as_ref().expect("HEAD net without head").forward_scratch(b, sc);
                     head::finish(net.out_b[b], sum, h, EVAL_LIMIT)
                 });
             }
-            let sum = apply_delta_with::<L, true>(net, &lo[k].acc, &mut hi[0], &self.cache, stm, b, None);
+            let sum = apply_delta_with::<L, true>(net, &lo[k], &mut dst, &self.cache, stm, b, None);
             self.computed.set(self.top);
             return finish(net, b, sum);
         }
         self.materialise();
-        let stack = self.stack.borrow();
-        evaluate_acc(net, &stack[self.top].acc, stm, pieces)
+        let accs = self.accs.borrow();
+        evaluate_acc(net, &accs[self.top], stm, pieces)
     }
+}
+
+/// Where a pending ply's update reads its record and writes its accumulator.
+struct Dst<'a> {
+    m: &'a Slot,
+    acc: &'a mut Accumulator,
 }
 
 /// `dst.acc = src + dst.delta`, both perspectives in one copy-and-update
 /// pass; a perspective marked for refresh is rebuilt from the finny table.
 #[inline(always)]
-fn apply_delta<L: Layout>(net: &Network, src: &Accumulator, dst: &mut Slot, cache: &RefCell<Vec<CacheEntry>>) {
+fn apply_delta<L: Layout>(net: &Network, src: &Accumulator, dst: &mut Dst, cache: &RefCell<Vec<CacheEntry>>) {
     apply_delta_with::<L, false>(net, src, dst, cache, Color::White, 0, None);
 }
 
@@ -1502,7 +1517,7 @@ fn apply_delta<L: Layout>(net: &Network, src: &Accumulator, dst: &mut Slot, cach
 fn apply_delta_with<L: Layout, const EVAL: bool>(
     net: &Network,
     src: &Accumulator,
-    dst: &mut Slot,
+    dst: &mut Dst,
     cache: &RefCell<Vec<CacheEntry>>,
     stm: Color,
     b: usize,
@@ -1521,7 +1536,7 @@ fn apply_delta_with<L: Layout, const EVAL: bool>(
 fn apply_delta_i10<L: Layout, const EVAL: bool>(
     net: &Network,
     src: &Accumulator,
-    dst: &mut Slot,
+    dst: &mut Dst,
     cache: &RefCell<Vec<CacheEntry>>,
     stm: Color,
     b: usize,
@@ -1535,7 +1550,7 @@ fn apply_delta_i10<L: Layout, const EVAL: bool>(
 fn apply_delta_i8x4<L: Layout, const EVAL: bool>(
     net: &Network,
     src: &Accumulator,
-    dst: &mut Slot,
+    dst: &mut Dst,
     cache: &RefCell<Vec<CacheEntry>>,
     stm: Color,
     b: usize,
@@ -1550,7 +1565,7 @@ fn apply_delta_i8x4<L: Layout, const EVAL: bool>(
 fn apply_delta_i8<L: Layout, const EVAL: bool>(
     net: &Network,
     src: &Accumulator,
-    dst: &mut Slot,
+    dst: &mut Dst,
     cache: &RefCell<Vec<CacheEntry>>,
     stm: Color,
     b: usize,
@@ -1564,21 +1579,21 @@ fn apply_delta_i8<L: Layout, const EVAL: bool>(
 fn apply_delta_t<L: Layout, const EVAL: bool, R: FtRow>(
     net: &Network,
     src: &Accumulator,
-    dst: &mut Slot,
+    dst: &mut Dst,
     cache: &RefCell<Vec<CacheEntry>>,
     stm: Color,
     b: usize,
     mut act: Option<&mut head::Scratch>,
 ) -> i64 {
-    let d = dst.delta;
+    let d = dst.m.delta;
     let mut sum = 0i64;
     for (pi, persp) in [Color::White, Color::Black].into_iter().enumerate() {
         let w = if EVAL { out_half(net, b, persp == stm) } else { &net.ft_b };
-        let k = if L::REFRESH { dst.ctx[pi] } else { KingCtx::ZERO };
+        let k = if L::REFRESH { dst.m.ctx[pi] } else { KingCtx::ZERO };
         let half = if persp == stm { 0 } else { 1 };
-        if L::REFRESH && dst.refresh[pi] {
+        if L::REFRESH && dst.m.refresh[pi] {
             let mut c = cache.borrow_mut();
-            let bb = dst.bb;
+            let bb = dst.m.bb;
             refresh_cached::<R>(net, &mut c[pi * 2 * L::KB + k.slot()], persp, k, &bb, &mut dst.acc.v[pi]);
             if EVAL {
                 sum += simd::screlu_dot(&dst.acc.v[pi], w);
