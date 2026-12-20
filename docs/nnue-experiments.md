@@ -272,17 +272,25 @@ quantised-val epoch (start included), since warm-started kb runs peak early.
 
 ## Overnight loop: `netloop.py auto`
 
-`python3 scripts/netloop.py auto` repeats every `--interval` s (1200):
+For the deployed kb16m-s4 pairwise head, build the matching CPU trainer with
+`cargo build --release --features h1-32 --manifest-path tools/nnue-trainer/Cargo.toml`.
+Run `python3 scripts/netloop.py auto --once` for one ingestion pass. Without
+`--once`, the loop repeats every `--interval` seconds (default 1200).
+Head nets stop after ingestion on every pass. Steps 2 and 3 describe the
+legacy linear-net recipe only. A dry run still writes the ledger and ingests data.
 
 1. **Ingest.** Completed `datagen.yml` runs (generator ref `main` only) not in
    `~/rustduck-data/ledger.json` are downloaded and converted into
    `~/rustduck-data/auto/`; growth of `local/L*.txt` (complete lines only,
    byte offsets in the ledger) is converted in >= 64 MB chunks. Each file is
-   `scalecheck`ed against origin/main's net: slope in [0.40, 0.65] -> an x2
-   copy is trained on (raw deleted), [0.80, 1.25] -> used as is, anything else
+   `scalecheck`ed against the ledger's fixed reference (initialized from a
+   pinned main revision when absent or missing on disk). A slope in [0.40, 0.65]
+   produces an x2 copy (raw intermediate deleted), [0.80, 1.40] keeps the original, anything else
    -> quarantined and logged. The first run records every existing CI run and
    the hand-converted part of each `L*.txt` (records in `<stem>[a-z].bin`) as
-   pre-existing; `--adopt <file>` counts an existing net-scale file as new.
+   pre-existing. `--adopt <file>` checks existing 32-byte record files without rescaling.
+   Check generator sidecars separately. Slope alone cannot distinguish 910/1024
+   from neutral labels reliably.
 2. **Train** once >= `--threshold` (30M) new positions arrived since the last
    attempt and no other `nnue-trainer* train` runs: the data since the last
    embedded net (newest first, <= 120M) + an equal slice of `--replay-pool`

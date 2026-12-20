@@ -68,6 +68,57 @@ class RescaleTo(unittest.TestCase):
             self.assertEqual((d / "out.bin").stat().st_size, (d / "cand.bin").stat().st_size)
 
 
+class AutoIngest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.auto = nl.Auto(argparse.Namespace(data_dir=tmp.name, trainer="trainer", dry_run=False,
+                                               adopt=[], scale_n=10))
+        self.src = """pub(crate) const KING_LAYOUT: KingLayout = LAYOUT_KB16M_S4;
+pub(crate) const H: usize = 8;
+pub(crate) const BUCKETS: usize = 2;
+pub(crate) const HEAD: bool = true;"""
+        self.n = 64 * 768 * 8
+        self.tail = bytes([42]) * (nl.net_bytes(8, 2, 64, True, 32) - 2 * self.n)
+        self.data = b"RDN8\x02\0\0\0" + bytes([128, 127]) * (self.n // 2) + self.tail
+        self.loads = 0
+
+    def git(self, cmd, **kw):
+        if "cat-file" in cmd:
+            self.loads += 1
+            out = self.data
+        elif "show" in cmd:
+            out = self.src if cmd[-1].endswith("/nnue.rs") else "pub(crate) const H1: usize = 32;"
+        else:
+            out = "abc"
+        return subprocess.CompletedProcess(cmd, 0, stdout=out)
+
+    def test_s4_ingest_cold_warm_and_truncated_cache(self):
+        with mock.patch.object(nl.subprocess, "run", self.git), mock.patch.object(self.auto, "ci_runs", return_value=[]):
+            self.auto.iteration()
+            ref = self.auto.load_ledger()["scale_ref"]
+            self.assertEqual(ref["layout"], "kb16m-s4")
+            path = Path(ref["path"])
+            expected = struct.pack("<hh", -512, 508) * (self.n // 2) + self.tail
+            self.assertEqual(path.read_bytes(), expected)
+            self.auto.iteration()
+            self.assertEqual(self.loads, 1)
+            path.write_bytes(b"short")
+            self.auto.iteration()
+            self.assertEqual(path.read_bytes(), expected)
+        with mock.patch.object(self.auto, "sh", return_value="slope 1 r 1 mean|score| 1cp mean|eval| 1cp") as sh:
+            self.auto.scalecheck(ref, "batch")
+            self.assertEqual(sh.call_args.args[0][-2:], ["--king-buckets", "kb16m-s4"])
+
+    def test_bad_files_never_cached(self):
+        good = self.data
+        with mock.patch.object(nl.subprocess, "run", self.git):
+            for self.data in [good[:-1], good[:4] + b"\x08" + good[5:], b"bad"]:
+                with self.assertRaises(RuntimeError):
+                    self.auto.main_net()
+                self.assertFalse(list(self.auto.dir.iterdir()))
+
+
 class AutoScreenScale(unittest.TestCase):
     def make(self, d, screen_scale):
         args = argparse.Namespace(data_dir=str(d), trainer="/bin/false", dry_run=False, screen_scale=screen_scale,

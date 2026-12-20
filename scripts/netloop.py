@@ -16,7 +16,6 @@ Subcommands (see docs/nnue-experiments.md, "Running a generation"):
 Python stdlib only. Heavy work is done by tools/nnue-trainer (std-only Rust)
 and cargo; this script only sequences it.
 """
-import array
 import argparse
 import datetime
 import fcntl
@@ -98,7 +97,9 @@ def parse_seeds(s):
 # King (input) bucket layouts: --king-buckets name -> (src/nnue.rs constant, KB).
 KING_LAYOUTS = {"none": ("LAYOUT_NONE", 1), "m1": ("LAYOUT_M1", 1), "kb4": ("LAYOUT_KB4", 4),
                 "kb4m": ("LAYOUT_KB4M", 4), "kb8m": ("LAYOUT_KB8M", 8),
-                "kb16m": ("LAYOUT_KB16M", 16)}
+                "kb16m": ("LAYOUT_KB16M", 16), "kb32m": ("LAYOUT_KB32M", 32),
+                "kb16m-e2": ("LAYOUT_KB16M_E2", 32), "kb16m-e4": ("LAYOUT_KB16M_E4", 64),
+                "kb16m-s4": ("LAYOUT_KB16M_S4", 64)}
 KING_LAYOUT_RE = r"^(pub\(crate\) const KING_LAYOUT: KingLayout = )(LAYOUT_\w+);"
 
 
@@ -822,47 +823,65 @@ class Auto:
     # ---------------------------------------------------------- main net
     def main_net(self):
         """(net path, H, BUCKETS, king layout name) of origin/main, cached in auto/."""
-        subprocess.run(["git", "-C", str(REPO), "fetch", "--quiet", "origin"], check=False)
-        src = subprocess.run(["git", "-C", str(REPO), "show", "origin/main:src/nnue.rs"],
-                             capture_output=True, text=True, check=True).stdout
-        h, b = read_const(src, "H"), read_const(src, "BUCKETS") or 1
-        m = re.search(r"^pub\(crate\) const KING_LAYOUT: KingLayout = LAYOUT_(\w+);", src, re.MULTILINE)
-        layout = m.group(1).lower() if m else "none"
-        blob = subprocess.run(["git", "-C", str(REPO), "rev-parse", "origin/main:net/nnue.bin"],
-                              capture_output=True, text=True, check=True).stdout.strip()
+        def git(*args, binary=False):
+            return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True,
+                                  text=not binary, check=True).stdout
+
+        git("fetch", "--quiet", "origin", "main")
+        rev = git("rev-parse", "origin/main").strip()
+        src = git("show", f"{rev}:src/nnue.rs")
+        h, b = read_const(src, "H"), read_const(src, "BUCKETS")
+        match = re.search(KING_LAYOUT_RE, src, re.MULTILINE)
+        layout = next((name for name, (const, _) in KING_LAYOUTS.items()
+                       if match and match.group(2) == const), None)
+        head = re.search(r"^pub\(crate\) const HEAD: bool = (true|false);", src, re.MULTILINE)
+        if not (layout and h and b and head):
+            raise RuntimeError(f"unknown NNUE shape at {rev}")
+        kb = KING_LAYOUTS[layout][1]
+        h1 = 0
+        if head.group(1) == "true":
+            h1 = read_const(git("show", f"{rev}:src/nnue_head.rs"), "H1")
+            if h1 not in (16, 32):
+                raise RuntimeError(f"unsupported NNUE head at {rev}")
+        n = kb * INPUTS * h
+        size = net_bytes(h, b, kb)
+        if h1:
+            size += 2 * b * (h1 * h + h1 + 32 * h1 + 32 + 32 + 1)
+        blob = git("rev-parse", f"{rev}:net/nnue.bin").strip()
         path = self.dir / f"main-{blob[:12]}.bin"
-        if not path.exists():
-            data = subprocess.run(["git", "-C", str(REPO), "show", "origin/main:net/nnue.bin"],
-                                  capture_output=True, check=True).stdout
+        if not path.exists() or path.stat().st_size != size:
+            data = git("cat-file", "blob", blob, binary=True)
             if data[:4] == b"RDN8":
-                # Compact 8-bit file (scripts/net_pack.py): the trainers read plain i16.
+                if len(data) != size - n + 8 or data[4] > 7 or any(data[5:8]):
+                    raise RuntimeError(f"bad compact net header or size at {rev}")
                 shift = data[4]
-                n = KING_LAYOUTS.get(layout, (None, 1))[1] * INPUTS * h
-                ft = array.array("b", data[8:8 + n])
-                plain = array.array("h", (v << shift for v in ft))
+                ft = array("b", data[8:8 + n])
+                plain = array("h", (v << shift for v in ft))
+                if sys.byteorder != "little":
+                    plain.byteswap()
                 data = plain.tobytes() + data[8 + n:]
+            if len(data) != size:
+                raise RuntimeError(f"net at {rev} has {len(data)} bytes, expected {size}")
             part = path.with_suffix(".part")
             part.write_bytes(data)
-            part.rename(path)
-        kb = {"none": 1, "m1": 1, "kb4": 4, "kb4m": 4, "kb8m": 8}.get(layout)
-        if kb is None or path.stat().st_size != net_bytes(h, b) + (kb - 1) * INPUTS * h * 2:
-            raise RuntimeError(f"origin/main net {path} does not match H={h} B={b} layout={layout}")
-        return {"path": str(path), "blob": blob, "hidden": h, "buckets": b, "layout": layout}
+            part.replace(path)
+        return {"path": str(path), "blob": blob, "hidden": h, "buckets": b, "layout": layout, "h1": h1}
 
     def scale_ref(self, led, main):
-        """Net for scalecheck: main's if it has no king buckets (the CPU trainer's
-        scalecheck has none), else the last such main net."""
-        if main["layout"] == "none":
-            led["scale_ref"] = {"path": main["path"], "buckets": main["buckets"]}
+        # Keep a working historic reference for continuity. Fresh ledgers
+        # can use the current trainer's king-bucket and pairwise support.
         ref = led.get("scale_ref")
-        if not ref:
-            raise RuntimeError("main has king buckets and no earlier one-bucket main net is cached for scalecheck")
+        if not ref or not Path(ref["path"]).is_file() or main["layout"] == "none":
+            ref = led["scale_ref"] = dict(main)
         return ref
 
     # ---------------------------------------------------------- scale check
     def scalecheck(self, ref, f):
-        out = self.sh(["nice", self.trainer, "scalecheck", "--net", ref["path"], "--buckets", ref["buckets"],
-                       "--data", f, "--n", self.a.scale_n, "--threads", 2])
+        cmd = ["nice", self.trainer, "scalecheck", "--net", ref["path"], "--buckets", ref["buckets"],
+               "--data", f, "--n", self.a.scale_n, "--threads", 2]
+        if ref.get("layout", "none") != "none":
+            cmd += ["--king-buckets", ref["layout"]]
+        out = self.sh(cmd)
         m = SCALE_RE.search(out)
         if not m:
             raise RuntimeError(f"cannot parse scalecheck output: {out!r}")
@@ -1225,6 +1244,10 @@ class Auto:
             self.adopt(led, ref, self.a.adopt)
         self.ingest(led, ref)
         self.save_ledger(led)
+        # The legacy auto fine-tune recipe cannot train or ship a pairwise head.
+        if main["h1"]:
+            self.log("head net: ingestion complete, automatic fine-tuning disabled")
+            return
         fresh, use, total = self.plan(led)
         self.log(f"a: {fresh} new positions since the last attempt (threshold {self.a.threshold}); "
                  f"{total} positions in {len(use)} files since the last embedded net")
@@ -1258,6 +1281,8 @@ class Auto:
             except BaseException as e:  # die() raises SystemExit; keep looping past it too
                 self.log(f"ERROR: {type(e).__name__}: {e}\n{traceback.format_exc()}")
                 self.row(step="error", error=f"{type(e).__name__}: {e}")
+                if self.a.once or self.dry:
+                    raise
             if self.a.once or self.dry:
                 return
             time.sleep(self.a.interval)
