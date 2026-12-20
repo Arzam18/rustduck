@@ -247,7 +247,12 @@ pub(crate) const KING_LAYOUT: KingLayout = LAYOUT_KB16M_S4;
 /// 1,500 gen-15 datagen positions at 5,000 nodes and fitting the score ratio in
 /// win-probability space (18 Dec: this H1536 net 0.903). Re-measure whenever
 /// the embedded net changes. Search and eval never read it. 19 Dec: experts s4 net 0.921 -> 910.
-pub(crate) const LABEL_SCALE_1024: i32 = 911;
+/// 20 Dec: that fit was wrong for labels. Scored against one fixed net (trainer `scalecheck`,
+/// slope of label on net eval, 400k records each), raw experts-net datagen reads 1.045-1.049,
+/// the gen-15 reference D2073 1.030 and the 910-scaled batches 0.929: raw labels are already
+/// on the reference scale (within 1.5%) and 910 put them 10% low (the 19 Dec game test agreed:
+/// rescaled -14 +- 10 vs raw -3 +- 10). Neutral until a label-space measurement says otherwise.
+pub(crate) const LABEL_SCALE_1024: i32 = 1024;
 
 /// Feature blocks of 768 rows: king buckets x material bands.
 pub(crate) const fn layout_buckets(l: &KingLayout) -> usize {
