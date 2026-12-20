@@ -36,7 +36,9 @@ and `queue-check-request-origin` at 20:04. [Process review and search experiment
 **This session is working on (budget mode to 23 Dec: ~3% usage/day, no new agents, react and run queued jobs):**
 threat continuation (GPU, ends ~04:15) -> engine net + fixed-node games vs the shipped net on London/Warsaw (~07:00)
 -> no-threat control (GPU ~04:15-14:00) -> timed net gates for whichever passes -> 1/10 data screen (GPU from ~14:00);
-threat-mask cost trim on `threat-head` if the threat net holds up. Other agent: speed lane and queue fixes.
+threat-mask cost trim on `threat-head` if the threat net holds up. **Split (owner 20 Dec): this session maintains and
+runs the queue, the GPU/VPS jobs and the plan; Astra (Codex) takes development work: speed lane, queue fixes, and the
+search false-negative diagnostic if it wants it.**
 
 **Process-audit review (20 Dec evening; [audit](docs/archive/process-audit-2026-12-20.md)), decisions:**
 - **Threat attribution: adopted.** A win of the threat continuation over the shipped net mixes the threat gain with
@@ -53,8 +55,8 @@ threat-mask cost trim on `threat-head` if the threat net holds up. Other agent: 
   and the neutral label scale are in.
 - **Search: adopted.** The false-negative measurement (sampled reduced quiets at depth 6-12, paired replays, one extra
   full-depth probe, reversals per million extra nodes vs a uniform one-ply relaxation, held-out check) replaces the
-  "trace the 31 missed positions" step as the next tree-shape diagnostic. Agent job, **deferred to after the weekly
-  usage reset (23 Dec 19:00 UK)**: usage 88% on day 5 of 7, stop line ~97%.
+  "trace the 31 missed positions" step as the next tree-shape diagnostic. **Offered to Astra (Codex, full allowance)**;
+  this session's weekly usage is 88% on day 5, so it keeps to operations.
 - **Release 1.1: adopted.** Preselect the build and a 1,500-game ladder (half-width ~7.5, so it needs a point estimate
   of ~3708 for a lower bound >= 3700); one attempt per build, no re-checking the same build until it clears.
 - **Balanced short-clock cell: not run.** It would split book from clock, but no pending decision depends on it.
