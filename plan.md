@@ -56,8 +56,10 @@ search false-negative diagnostic if it wants it.**
 (fixed-node net games, screens' game legs, speed pairs, ad-hoc A/B), so nobody checks by hand whether a VPS is free.
 Hybrid: OpenBench schedules the five VPS only; CI acceptance stays on GitHub. **Server up on London (20 Dec 20:46; London stays, barking may be dropped)**, plain HTTP by IP and firewalled to our
 machines until HTTPS on a subdomain; workers plumstead, canada, barking and London (5 slots; cpu 5 for the server). **Self-test** (main vs main, 200 games,
-10+0.1 UHO): W42 L39 D119, 0 time losses, 0 crashes on all four boxes. **Validation run** (test 2, 21:40): main vs
-17-Dec main, 2,560 games, to compare with CI's +26.9 [19.5, 34.4]. Warsaw joins after the threat games. `openbench-make` queued
+10+0.1 UHO): W42 L39 D119, 0 time losses, 0 crashes on all four boxes. **Validation run** (test 4, 23:35): main vs
+17-Dec main, 2,560 games, to compare with CI's +26.9 [19.5, 34.4]. Tests 2-3 void: an old base needs the Makefile
+(branch `selfcheck-26314bb-ob` = 17 Dec + wrapper, bench 148168), and the three small boxes ran two clients each
+(8 games on 4 vCPU) until 23:33; one client per box now. Warsaw joins after the threat games. `openbench-make` queued
 (speedup lane): Makefile with `EXE=`/`EVALFILE=`, commands as arguments, a final `<nodes> nodes <nps> nps` bench line;
 bench unchanged. OpenBench also has datagen workloads (engine-side `genfens` openings); how its output is collected
 is undocumented, so check the client before moving our datagen. Validation: one branch through both systems, results
