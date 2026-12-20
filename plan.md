@@ -33,6 +33,28 @@ val vs the shipped net (val-g19 0.019015). Queue at the 20 Dec evening audit: `t
 `cut-fail-1024` and `fix-repetition-root-1220` pending. GitHub inbox confirmed for both speedups
 and `queue-check-request-origin` at 20:04. [Process review and search experiment](docs/archive/process-audit-2026-12-20.md).
 
+**Process-audit review (20 Dec evening; [audit](docs/archive/process-audit-2026-12-20.md)), decisions:**
+- **Threat attribution: adopted.** A win of the threat continuation over the shipped net mixes the threat gain with
+  extra training (the last plain continuation alone gained +12). The no-threat control (same init, seeds, data order,
+  schedule and QAT stage; `rd-thrctl-1221`) is queued on the GPU right after the threat run (~04:15 -> ~14:00, 21 Dec).
+  Ship whichever passes the timed gate; the control tells us what the threat inputs themselves are worth.
+- **Measure before optimising threats: done.** bench 16 counts: 3.76M static-eval requests, 48% served without the
+  net (40% eval cache, 8% TT-stored evals); the threat work already runs only on net evaluations. The planned
+  "skip on cache hits" trim is worth nothing and is dropped. Remaining threat-cost levers: the cheaper mask
+  (lower-value attackers only, probe +1.7-2.1%) and incremental attack maps.
+- **Data screen: adopted as specified** (1/10, neutral 5k-node VPS data replacing an equal number of positions in
+  the existing mix; matched updates, phase distribution and seeds; frozen validation; game-range overlap check),
+  replacing my 1/30 equal-pool design. GPU after the control (~14:00 21 Dec). Background datagen stays off until it
+  and the neutral label scale are in.
+- **Search: adopted.** The false-negative measurement (sampled reduced quiets at depth 6-12, paired replays, one extra
+  full-depth probe, reversals per million extra nodes vs a uniform one-ply relaxation, held-out check) replaces the
+  "trace the 31 missed positions" step as the next tree-shape diagnostic. Agent job, 21 Dec, if the weekly budget allows.
+- **Release 1.1: adopted.** Preselect the build and a 1,500-game ladder (half-width ~7.5, so it needs a point estimate
+  of ~3708 for a lower bound >= 3700); one attempt per build, no re-checking the same build until it clears.
+- **Balanced short-clock cell: not run.** It would split book from clock, but no pending decision depends on it.
+- **Speed:** count refresh chunk opportunities and redundant destination writes before any kernel change (the other
+  agent's lane).
+
 **Today's results:**
 - **Threat inputs, 1/30 (768 en-prise features into the head's L1, 32 wide):** val-g19 -0.55%; fixed 200k nodes vs
   the control **+12.5 +- 8** (2,000 games, London +9.4, Warsaw +15.7). Inference cost **+5.6% cycles/node** (30-pair
