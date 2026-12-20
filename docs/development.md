@@ -299,6 +299,15 @@ monthly, whichever comes first:
    Plot `tests/ladder-log.jsonl`. A flat or falling trend while SPRTs keep
    passing means STC gains aren't carrying over to 120+1. Investigate before
    adding more patches.
+   Expect a much smaller ladder move than the SPRT sum (transfer audit, 20 Dec 2026): our gains are
+   mostly "converts an advantage more often", and Elo scales with the share of decisive games (47% on
+   the UHO STC book, ~9% in self-play and ~29% against anchors at 120+1 on 8moves_v3). +34 of accepted
+   SPRT Elo showed as +3.5 +- 5.8 head-to-head at ladder conditions, all of it from the third of
+   openings already half a pawn or more off balance. So: (a) compare two builds' ladder strength with
+   `scripts/ci.py ladder-delta --old <sha> --new <sha>` (same seed, openings, colours and
+   anchors), never by subtracting two ladders, which differ by up to ~17 on the same engine and may use
+   different anchor sets; (b) a head-to-head at ladder conditions on the plain balanced book is nearly
+   blind; read it per opening balance or use unbalanced openings.
 2. **Progression check**: current `main` vs the champion from 5 patches ago at
    LTC. Read the Elo, not the verdict:
    ```bash
