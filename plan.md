@@ -541,6 +541,9 @@ Planned work that slipped in the past is kept here with a trigger, and re-checke
 | Packed net ingest | 20 Dec audit | Merged 13b4aa29. Cold and warm s4 ingest with the h1-32 trainer verified on temporary data. | Check layout and sizing when threat rows are added to the export. |
 | Speedup verification | 20 Dec audit | A missing main evalhash skips comparison in `eval_mismatch`. | Next queue change, reject missing hashes and unsuccessful engine exits on either side. Record tested and landed SHAs separately on replay. |
 | Speed lane | 20 Dec audit | Shared-clone requests went to a local origin. Both resubmitted to GitHub. Guard 582b5cf0 submitted. | Check the GitHub log after the next queue advance. |
+| Expert selection and refresh | 20 Dec audit | Direct material deltas +0.42% and quiet fast path −0.56% NPS on AVX2, both inconclusive (about ±1.3 points). Neither submitted. | Next speed profile, count refreshes spanning multiple four-row chunks and estimate redundant destination writes before changing kernels. |
+| Background datagen | 20 Dec audit | Disabled on GitHub. Failed dispatches can still advance the seed counter. | Before re-enabling, verify neutral generator headers and the data screen, gate dispatch on lane enablement and count completed artifacts. |
+| Search transfer | 20 Dec audit | UHO gains confirmed at two clocks. The balanced 120+1 comparison also changes the book. | If attribution will change search priorities, run the same pinned pair at short clock on balanced openings. Preselect the 1.1 ladder build and sample size before testing. |
 | More king buckets (16 mirrored) | 26 Nov | done (gen 13 shape) | - |
 | Wider head L1 (32) | 26 Nov | done (gen 13 shape) | - |
 | Threat inputs | 12 Nov | Reduced design in full training after +12.5 ±8 at fixed nodes. | Check timed strength and cycles/node after QAT. |
