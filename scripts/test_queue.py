@@ -25,6 +25,23 @@ _spec.loader.exec_module(q)
 BENCH = 634443
 
 
+class RequestOrigin(unittest.TestCase):
+    def test_local_or_split_remote_stops_before_fetch(self):
+        good = "https://github.com/dukky/rustduck.git"
+        for urls in (["../repo"], [good, "file:///tmp/shared"], [good, good + "\n../repo"],
+                     ["git@github.com:other/rustduck"]):
+            with mock.patch.object(q, "out", side_effect=urls), mock.patch.object(q, "sh") as sh:
+                with self.assertRaises(SystemExit):
+                    q.request({"add": "test:ltc"})
+                sh.assert_not_called()
+
+    def test_github_https_fetch_and_ssh_push(self):
+        with mock.patch.object(q, "out", side_effect=["https://github.com/dukky/rustduck.git",
+                                                     "git@github.com:dukky/rustduck.git"]) as out:
+            q.check_request_origin()
+            out.assert_called_with("git", "remote", "get-url", "--push", "--all", "origin")
+
+
 def git(*args, cwd):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
                           text=True).stdout.strip()

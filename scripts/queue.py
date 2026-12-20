@@ -270,9 +270,22 @@ def save_state(state, message):
         push_state()
 
 
+def check_request_origin():
+    """A shared scratch clone can have a local origin with its own queue-state."""
+    for flags in ((), ("--push",)):
+        urls = out("git", "remote", "get-url", *flags, "--all", "origin").splitlines()
+        if len(urls) != 1 or not re.fullmatch(
+            r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)dukky/rust(?:duck|fish)(?:\.git)?/?",
+            urls[0], re.IGNORECASE,
+        ):
+            raise SystemExit("Queue request stopped before writing. Check origin's fetch and push URLs "
+                             "or run queue.py in a checkout of github.com/dukky/rustduck.")
+
+
 def request(req):
     """Local helper: drop a request into queue-state's inbox and nudge the queue."""
     import tempfile
+    check_request_origin()
     tmp = tempfile.mkdtemp(prefix="queue-inbox-")
     sh("git", "fetch", "-q", "origin", STATE_BRANCH)
     sh("git", "worktree", "add", "-q", "--detach", tmp, f"origin/{STATE_BRANCH}")
