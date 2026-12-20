@@ -11,7 +11,7 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
-_Last updated: 2026-12-20 19:45 (UTC)._
+_Last updated: 2026-12-20 20:04 (UTC)._
 
 ## Status
 
@@ -30,7 +30,8 @@ _Last updated: 2026-12-20 19:45 (UTC)._
 rows = exact warm start; 3 x 8.54B samples at lr 2e-5 -> 1e-6, then the QAT stage; done ~04:00 UTC 21 Dec), then
 val vs the shipped net (val-g19 0.019015). Queue at the 20 Dec evening audit: `tt-start-1` rejected
 (H0, −2.47 [−6.18, +1.23], 8,704 games), `research-steer-shallower-10` running at LTC,
-`cut-fail-1024` pending. Neither speedup branch below appeared in queue.json or the inbox.
+`cut-fail-1024` and `fix-repetition-root-1220` pending. GitHub inbox confirmed for both speedups
+and `queue-check-request-origin` at 20:04. [Process review and search experiment](docs/archive/process-audit-2026-12-20.md).
 
 **Today's results:**
 - **Threat inputs, 1/30 (768 en-prise features into the head's L1, 32 wide):** val-g19 -0.55%; fixed 200k nodes vs
@@ -46,7 +47,7 @@ val vs the shipped net (val-g19 0.019015). Queue at the 20 Dec evening audit: `t
   1/30 had it backwards): 1/10 is the cheapest tier to trust for recipe questions.
 - **Label scale settled:** raw labels from every net are within 1.5% of the gen-15 reference; the 910 scale put them
   10% low (19 Dec game test agreed). Main at `392a96a7` still uses 911/1024. Verify the binary reports
-  1024/1024 before generating neutral data (`datagen-label-scale-neutral`). VPS data handed over: 275.4M
+  1024/1024 before generating neutral data (`datagen-label-scale-neutral`). All five deployed VPS binaries reported 1024/1024. The threat training list and validation sets predate label scaling. VPS data handed over: 275.4M
   positions on the desktop (`/mnt/e/vps-1220`, sha256-verified); 252M unscaled, 23M `-ls910` kept apart.
 - **NPS sweep:** `speed-slot-soa` +1.9-2.4% (three VPS, identical nodes and evalhash), branch available. Every other candidate flat
   or under 1%. Speed lane handed to another agent except threat-inference speed (this session, `threat-head`).
@@ -536,13 +537,14 @@ Planned work that slipped in the past is kept here with a trigger, and re-checke
 
 | Item | Origin | State | Trigger |
 |---|---|---|---|
-| Pre-root repetition | 20 Dec audit, 392a96a7 | At depth 7, `position fen 8/8/8/4q3/8/8/K1k5/8 b - - 0 1 moves e5e4 a2a1 e4e5` scores 0 after the forced Ka2, a second occurrence. Black has Qb2 mate. | Next correctness branch, test direct and upcoming repetition on occurrences two and three and across null moves. Gate the isolated fix separately from search heuristics. |
-| Packed net ingest | 20 Dec audit | Cold-cache `Auto.main_net` fails at `array.array` due to a shadowed import. Layout lookup and file sizing also lack the active s4 head. | Before auto ingest, share layout metadata with head_check, validate before caching and test cold and warm loads against the shipped net. |
+| Pre-root repetition | 20 Dec audit | Fresh branch `fix-repetition-root-1220` (ec7d2508) passes CI including forced Ka2, Qb2 mate on occurrence two and draw on three. | Await LTC. Keep the fixture open if the gate misses. |
+| Packed net ingest | 20 Dec audit | Merged 13b4aa29. Cold and warm s4 ingest with the h1-32 trainer verified on temporary data. | Check layout and sizing when threat rows are added to the export. |
 | Speedup verification | 20 Dec audit | A missing main evalhash skips comparison in `eval_mismatch`. | Next queue change, reject missing hashes and unsuccessful engine exits on either side. Record tested and landed SHAs separately on replay. |
-| Speed lane | 20 Dec audit | Two branches absent from live queue despite earlier notes. | At next queue pickup, reconcile branch and queue history before submitting either. |
+| Speed lane | 20 Dec audit | Shared-clone requests went to a local origin. Both resubmitted to GitHub. Guard 582b5cf0 submitted. | Check the GitHub log after the next queue advance. |
 | More king buckets (16 mirrored) | 26 Nov | done (gen 13 shape) | - |
 | Wider head L1 (32) | 26 Nov | done (gen 13 shape) | - |
-| Threat inputs | 12 Nov | parked 4 Dec for inference cost (-22% NPS on gen-13 shape); eval gain real (+58 at depth 9 on gen 8) | **experts verdict (18 Dec)**: then a speed probe of a reduced or int8 design; train only if cost <= ~8% NPS (see "Net feature backlog") |
+| Threat inputs | 12 Nov | Reduced design in full training after +12.5 ±8 at fixed nodes. | Check timed strength and cycles/node after QAT. |
+| Search reductions | 20 Dec | Two aggressive reductions lost about 16 Elo each. | Next diagnostic slot, sample reduced fail-lows and verify them at full depth as described in the process review. |
 | Clover per-node gauge | owner cadence 21 Nov | last 12 Dec: -45.9 at 200k nodes | after every net merge and every ~3 search merges |
 | `history-bonus-linear` 224*d | 20 Nov | rejected 5 Dec (+0.2 at the cap) | - |
 | Quiet SEE prune margin 20*d^2 | provenance audit 26 Nov | not run | with the post-release pruning work |
