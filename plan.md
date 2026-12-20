@@ -33,6 +33,10 @@ val vs the shipped net (val-g19 0.019015). Queue at the 20 Dec evening audit: `t
 `cut-fail-1024` and `fix-repetition-root-1220` pending. GitHub inbox confirmed for both speedups
 and `queue-check-request-origin` at 20:04. [Process review and search experiment](docs/archive/process-audit-2026-12-20.md).
 
+**Overnight chain (laptop, `thrchain.sh`):** threat run done (~04:15) -> nets relayed to London/Warsaw -> after the
+OpenBench validation run (or 05:30) both boxes leave OpenBench and play the threat net vs the shipped net, 1,000 games
+each at 200k nodes (threat-head build, bench 121535; shipped net loaded from file = embedded, bench identical).
+
 **This session is working on (budget mode to 23 Dec: ~3% usage/day, no new agents, react and run queued jobs):**
 threat continuation (GPU, ends ~04:15) -> engine net + fixed-node games vs the shipped net on London/Warsaw (~07:00)
 -> no-threat control (GPU ~04:15-14:00) -> timed net gates for whichever passes -> 1/10 data screen (GPU from ~14:00);
@@ -43,8 +47,9 @@ search false-negative diagnostic if it wants it.**
 **OpenBench trial (owner 20 Dec):** goal: a standard push-and-test process for work that is not on the CI queue
 (fixed-node net games, screens' game legs, speed pairs, ad-hoc A/B), so nobody checks by hand whether a VPS is free.
 Hybrid: OpenBench schedules the five VPS only; CI acceptance stays on GitHub. **Server up on London (20 Dec 20:46; London stays, barking may be dropped)**, plain HTTP by IP and firewalled to our
-machines until HTTPS on a subdomain; workers plumstead, canada, barking connected; Warsaw and London join after the
-21 Dec threat games (London leaves one vCPU to the server). `openbench-make` queued
+machines until HTTPS on a subdomain; workers plumstead, canada, barking and London (5 slots; cpu 5 for the server). **Self-test** (main vs main, 200 games,
+10+0.1 UHO): W42 L39 D119, 0 time losses, 0 crashes on all four boxes. **Validation run** (test 2, 21:40): main vs
+17-Dec main, 2,560 games, to compare with CI's +26.9 [19.5, 34.4]. Warsaw joins after the threat games. `openbench-make` queued
 (speedup lane): Makefile with `EXE=`/`EVALFILE=`, commands as arguments, a final `<nodes> nodes <nps> nps` bench line;
 bench unchanged. OpenBench also has datagen workloads (engine-side `genfens` openings); how its output is collected
 is undocumented, so check the client before moving our datagen. Validation: one branch through both systems, results
