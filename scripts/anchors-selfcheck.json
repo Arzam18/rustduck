@@ -6,7 +6,7 @@
       "ccrl": 3689,
       "ccrl_err": 0,
       "repo": "dukky/rustduck",
-      "ref": "26314bbdfe082a11bd6c1d51ef8b52dac7ec4fc9",
+      "ref": "selfcheck-26314bb",
       "kind": "cargo",
       "pkg": "rustduck",
       "bin": "rustduck",
