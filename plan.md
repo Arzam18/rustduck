@@ -13,8 +13,11 @@ detail to a new log file under `docs/archive/` rather than growing this one.
 
 [Search efficiency roadmap, 21 December](docs/search-roadmap-2026-12-21.md) covers tree work, throughput, and the Clover checkpoints.
 [First tree experiments](docs/archive/tree-work-2026-12-21.md) reproduce a delayed refutation in the rejected
-failed-cut branch and park two singular verification cost variants. Next: trace the three clear tactical regressions,
-seek a pre-probe guard that preserves the savings, then screen a surviving policy on OpenBench.
+failed-cut branch and park two singular verification cost variants.
+[Causal follow-up](docs/archive/cut-fail-causal-2026-12-21.md) recovered the baseline move by restoring one
+reduction in two of three tactical cases. The check/static-eval guard restores all three and saves 0.48% on
+64 ordinary roots at depth 14 and 4.51% in bench 17. OpenBench test 11 screens it over 1,536 paired games
+at 10+0.1 against frozen `6ec623e4`. After the match, check results and faults before deciding on an LTC gate.
 
 _Last updated: 2026-12-20 20:04 (UTC)._
 
