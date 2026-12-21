@@ -16,8 +16,14 @@ detail to a new log file under `docs/archive/` rather than growing this one.
 failed-cut branch and park two singular verification cost variants.
 [Causal follow-up](docs/archive/cut-fail-causal-2026-12-21.md) recovered the baseline move by restoring one
 reduction in two of three tactical cases. The check/static-eval guard restores all three and saves 0.48% on
-64 ordinary roots at depth 14 and 4.51% in bench 17. OpenBench test 11 screens it over 1,536 paired games
-at 10+0.1 against frozen `6ec623e4`. After the match, check results and faults before deciding on an LTC gate.
+64 ordinary roots at depth 14 and 4.51% in bench 17. OpenBench test 11 finished at **−0.23 Elo**
+(95% CI −9.12 to +8.67, 1,536 games, 364 W / 807 D / 365 L, zero crashes or time losses) at 10+0.1
+against frozen `6ec623e4`. Park the guard before LTC given the flat timed result and small
+ordinary-position node saving. For the next tree measurement, inspect where repeat singular
+extensions spend the remaining path budget and compare root decisions at matched nodes.
+[Deferred NNUE census](docs/archive/nnue-census-2026-12-21.md) found that about half of eligible
+intermediate checkpoints were reused. The unused class covers 3.3–3.5% of update passes on two
+workloads. Park combining these updates pending stronger profiling evidence.
 
 _Last updated: 2026-12-20 20:04 (UTC)._
 
