@@ -117,6 +117,14 @@ Reconstruct the longer clocks when its uploads arrive, then use that cohort
 to check stopping-loss transfer on independent openings before a live
 learned-policy match. [Dataset protocol](https://github.com/dukky/rustduck/blob/research/learned-tm-clock/docs/archive/tm-clock-gap-2026-12-21.md).
 
+**Clock-gap laptop holdout, 21 Dec.** The ladder-trained stopping policies
+tied the current rule at matched node spend in both 48-turn arms. The controlled
+odds increased clock exposure, but only one of 48 asymmetric turns had a
+lower-loss stopping point within a ±20% soft-budget sweep. Keep these openings
+as a holdout. Refitting is triggered by test 24's PGNs, with separate held-out
+opening pairs and a count of turns whose loss changes with budget. Use a later
+timed peer match to check transfer to a different engine's clock behavior.
+
 **OpenBench, 21 Dec 10:55 UTC.** Trials 12–15 were at 160–226 games each.
 Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
 
