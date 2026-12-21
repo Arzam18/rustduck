@@ -128,6 +128,8 @@ timed peer match to check transfer to a different engine's clock behavior.
 **OpenBench, 21 Dec 10:55 UTC.** Trials 12–15 were at 160–226 games each.
 Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
 
+**GPU trainer throughput (21 Dec, landed `715c322f`).** The full-size profile (experts shape, batch 32768) showed the kernels are not the limit: GPU busy was 9% of a 16 s timeline, and the run logged ~150k pos/s against ~1M pos/s the GPU can do. Cause: streaming decode on the host (`--loader-threads 0` in our scripts, 0 decoder threads). Measured on the same 1M positions: 0 threads 62k pos/s, 2 threads 110k, 4 threads 184k, **6 threads 270k** (8 threads 205k, while the desktop OpenBench worker was competing for CPU). Output is byte-identical across 0, 2, 4 and 6 threads. Landed as the trainer default (6). With 6 threads the GPU is busy 21% of the timeline; the built-in profiler (`NNUE_CUDA_PROF=1`) shows about 27 ms per batch in the GPU step and about 156 ms per batch overall, so the data producer is now the limit. Next: cut CPU contention with the desktop worker during long runs (owner decision), then speed the decoder.
+
 **What is running (08:30 UTC, 21 Dec):**
 - **Desktop GPU:** the no-threat control trainer, 100% GPU, 58% through (14.9B of 25.6B positions, ETA 11:31 UTC for the main stage). CPU use ~1.3 of 12 threads.
 - **Desktop CPU:** idle apart from the trainer. Built `thr-avx512-1221` (`2a0dcbe7`, AVX-512 native and x86-64-v3 targets) for the cost runs above. Scratch only.
