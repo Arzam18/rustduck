@@ -13,6 +13,50 @@ detail to a new log file under `docs/archive/` rather than growing this one.
 
 [Search efficiency roadmap, 21 December](docs/search-roadmap-2026-12-21.md) covers tree work, throughput, and the Clover checkpoints.
 
+### Search review for the coordinator (21 Dec, proposals only)
+
+**First priority: find out why Rustduck changes its mind late.** In the
+[search audit](docs/search-audit-2026-12-17.md), Rustduck dropped the mistaken move
+at a median 43k nodes versus 3.5k for Stockfish on 31 selected misses. Check how
+often this happens in ordinary games before generalising from those cases.
+
+1. Extend the [causal replay](docs/archive/cut-fail-causal-2026-12-21.md) to
+   positions where a better move emerges late and stays best on deeper checks.
+   Trace the first delayed reply through ordering, reductions, pruning, TT bounds
+   and re-searches. Change one decision at the same search prefix. Count earlier
+   recoveries **and new mistakes** at equal total nodes on held-out games,
+   including stable positions. Audit interactions that explain repeated failures.
+2. Check interrupted iterations cheaply. In `src/search.rs`, `search_root` can
+   return a provisional leader that the main loop discards on interruption.
+   Count timed turns where the incumbent was searched and a different move
+   completed a full-depth, in-window search before the stop. Check both moves
+   deeper, separating aspiration retries, bounds and mate scores. Measure how
+   often this could help before changing play. Keep clock allocation fixed.
+3. Test scaling against frozen Clover at 100k, 500k and 2M nodes per move,
+   subject to a cost check. Match openings, colours, builds, hash and hardware.
+   Estimate the change in relative Elo across budgets with paired uncertainty.
+   Parity at 100k leaves deeper scaling open. A widening deficit warrants deeper
+   traces, while sustained parity strengthens the case for throughput work.
+
+If reduction errors recur, sample reduced fail-lows as well as normal re-searches
+to learn which errors reach the root and what verification costs. Nominate at
+most two mechanisms from the evidence. Keep timed screens and GitHub LTC for
+search acceptance. No change to running work or queue priorities.
+
+**Coordinator's reading (21 Dec ~23:25 UTC; proposals by Codex, nothing started).**
+Item 3 first, item 1 second in a reduced form, item 2 closed.
+- *Item 3 (scaling vs Clover):* adopt. The pieces we have come from different builds: −4.5 ±8.8 at 100k nodes
+  (18 Dec), −45.9 at 200k (12 Dec, older net), −50.4 at 10+0.1 (19 Dec), −90 at 60+0.6 (13 Dec). One build at
+  100k, 500k and 2M nodes decides whether search or speed is the larger gap.
+- *Item 1 (late changes of mind):* the 31 positions were chosen because Rustduck went wrong there, so a later
+  switch than Stockfish's is partly built in. The 17 Dec trace of 59 positions could not isolate a mechanism (tree chaos), and
+  the guard derived from the 21 Dec causal replay was flat in play (OpenBench 11: 1,536 games, W364 D807 L365).
+  Needs a random-change control (how often does an arbitrary one-ply change also flip the move?) and a stop rule.
+- *Item 2 (interrupted iterations):* the code reading is right, but this was built and tested on 6 Dec
+  (`search-behind-partial-r`): +12.9 ±7.0 at 50k nodes, **−3.3 [−9.3, +2.7] at LTC** (2,664 games). Fixed-node
+  searches always stop mid-iteration (60 of 60 at 200k nodes, losing a median 19% of their nodes); of 120 timed
+  searches on the laptop (10 s and 1.2 s left, 0.1 s increment), none did.
+
 ### Next search and speed work
 
 - **Exact speed.** On the desktop, split `MovePicker::next` cycles between the first quiet scoring pass and repeated best-move selection on ordinary roots. Prototype the larger removable cost and check search parity and paired NPS. Retest the original AVX2 mask on a quiet AVX2-only VPS with more duplicate-main blocks when capacity opens.
