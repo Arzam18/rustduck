@@ -3108,6 +3108,58 @@ mod tests {
         "4k3/1P6/8/2pP4/8/8/6p1/4K3 w - c6 0 1",
     ];
 
+    /// `diff_rows` names exactly the rows `feature_ck` does, for random
+    /// placements (up to 32 pieces), both perspectives, buckets and mirrors.
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn diff_rows_matches_feature_ck() {
+        let net = Network::embedded();
+        assert!(net.ft_kind() != ROW_I16);
+        let mut seed = 77u64;
+        let mut next = || crate::tt::splitmix64(&mut seed);
+        let mut place = |n: usize| {
+            let mut bb: PieceBBs = Default::default();
+            let mut used = 0u64;
+            for _ in 0..n {
+                let sq = next() % 64;
+                if used >> sq & 1 == 0 {
+                    used |= 1 << sq;
+                    bb[(next() % 2) as usize][(next() % 6) as usize] |= 1 << sq;
+                }
+            }
+            bb
+        };
+        for t in 0..400 {
+            let (new, old) = (place(t % 60), place(t * 7 % 60));
+            for persp in [Color::White, Color::Black] {
+                let k = KingCtx { base: (t % KB) * 768, flip: if t % 2 == 0 { 0 } else { 7 } };
+                let (mut adds, mut subs) = (Vec::new(), Vec::new());
+                for c in 0..2 {
+                    for p in 0..6 {
+                        for sq in 0..64u8 {
+                            let (n, o) = (new[c][p] >> sq & 1, old[c][p] >> sq & 1);
+                            let row = <[i8; H]>::get(&net, feature_ck(persp, c, p, sq, k)) as *const [i8; H];
+                            if n > o {
+                                adds.push(row);
+                            } else if o > n {
+                                subs.push(row);
+                            }
+                        }
+                    }
+                }
+                let (a, na, s, ns) = diff_rows::<[i8; H]>(&net, persp, k, &new, &old);
+                let sorted = |r: &[&[i8; H]]| {
+                    let mut v: Vec<*const [i8; H]> = r.iter().map(|&x| x as *const _).collect();
+                    v.sort();
+                    v
+                };
+                adds.sort();
+                subs.sort();
+                assert_eq!((sorted(&a[..na]), sorted(&s[..ns])), (adds, subs), "case {t}");
+            }
+        }
+    }
+
     /// Hand-computed: one nonzero bias, one nonzero weight, empty-ish board.
     #[test]
     fn tiny_net_matches_formula() {
@@ -3491,6 +3543,42 @@ mod tests {
         }
         if L::L.mirror {
             assert!(flips > 100, "{flips}");
+        }
+    }
+
+    /// One ply that refreshes both perspectives, for every row kind: with
+    /// per-side bands only a capturing promotion that moves both sides'
+    /// material over a band edge does, too rare for random games to reach.
+    #[test]
+    fn promotion_capture_refreshes_both_perspectives() {
+        if !(Active::EXPERTS > 1 && Active::PER_SIDE) {
+            return;
+        }
+        let base = times4(Network::random_kb(47, 31, 100, KB));
+        for kind in [ROW_I16, ROW_I8, ROW_I8X4, ROW_PAIR32, ROW_I10] {
+            let net = Arc::new(base.with_ft_kind(kind).unwrap());
+            for (fen, promo) in [
+                ("r3k1n1/1P3ppp/8/8/8/8/5PPP/4K3 w - - 0 1", "b7a8q"),
+                ("4k3/5ppp/8/8/8/8/1p3PPP/R3K1N1 b - - 0 1", "b2a1q"),
+            ] {
+                let mut board = Board::new();
+                board.set_fen(fen);
+                let mut st = NnueState::<Active>::new(net.clone(), &board);
+                // Twice: from empty finny entries, then from filled ones.
+                for _ in 0..2 {
+                    let mv = crate::movegen::parse_uci_move(&mut board, promo).unwrap();
+                    st.push_move(&board, mv);
+                    let undo = board.make_move(mv);
+                    let top = st.top;
+                    assert_eq!(st.stack.get_mut()[top].refresh, [true; 2], "{fen}");
+                    let full = Accumulator::refresh_with::<Active>(&net, &board);
+                    let (stm, n) = (board.side_to_move, board.bb.occ_all().count_ones());
+                    assert_eq!(st.evaluate(stm, n), evaluate_acc(&net, &full, stm, n), "{} rows, {fen}", ft_kind_name(kind));
+                    assert!(st.current().v == full.v, "{} rows, {fen}", ft_kind_name(kind));
+                    board.undo_move(mv, undo);
+                    st.pop();
+                }
+            }
         }
     }
 
