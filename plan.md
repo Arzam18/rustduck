@@ -19,8 +19,12 @@ reduction in two of three tactical cases. The check/static-eval guard restores a
 64 ordinary roots at depth 14 and 4.51% in bench 17. OpenBench test 11 finished at **−0.23 Elo**
 (95% CI −9.12 to +8.67, 1,536 games, 364 W / 807 D / 365 L, zero crashes or time losses) at 10+0.1
 against frozen `6ec623e4`. Park the guard before LTC given the flat timed result and small
-ordinary-position node saving. For the next tree measurement, inspect where repeat singular
-extensions spend the remaining path budget and compare root decisions at matched nodes.
+ordinary-position node saving. [Repeat singular extensions](docs/archive/se-repeat-2026-12-21.md)
+keeps the extra ply for stronger verification verdicts, evasions and tactical TT moves. The guard
+saved 8.1% of depth-15 nodes on 40 held-out roots (95% position-bootstrap range −15.8% to +0.7%) and
+10.3% on bench 17. Equal-node move changes were mixed at 250k and balanced at 750k. **OpenBench 23**
+queues `search-se-repeat-cut` (`f8ec83a9` vs `890701ca`) for 3,072 games at 10+0.1, priority −1.
+Check the timed score and faults at completion before deciding on a CI LTC gate.
 [Deferred NNUE census](docs/archive/nnue-census-2026-12-21.md) found that about half of eligible
 intermediate checkpoints were reused. The unused class covers 3.3–3.5% of update passes on two
 workloads. Park combining these updates pending stronger profiling evidence.
