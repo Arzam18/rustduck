@@ -65,6 +65,14 @@ no gain; parked along with the exact SEE no-recapture shortcut (9b5cdf9f). [Spee
 ordinary step. The paired retry counts were 42→45, 90→94 and 105→112 at depths 9, 15 and 17.
 Depth-17 nodes grew 0.17%. Parked before SPRT. [Retry counts](docs/archive/search-speed-2026-12-21.md#aspiration-widening)
 
+**Laptop search screens, 21 Dec:** [game and timing results](docs/archive/quiet-check-picker-2026-12-21.md).
+The two-pawn quiet-check SEE allowance (178f0ef7) gave −5.43 ±33.17 Elo over 192 paired fixed-node games and
+grew the depth-15 tree 21.9%; parked. The exact capture-only picker (f43beba6) gave −0.31% and +0.64% NPS at
+depths 15 and 16, within the duplicate-main control; parked.
+Protecting early quiets after a strongly refuted null move (f2294ed6) gave 0.00 ±30.59 Elo over 192 paired
+fixed-node games and grew the depth-15 tree 6.4%; parked. Both strength screens were triage, with substantial
+sampling uncertainty. The next live pruning verdicts remain the corrected-static-eval and ProbCut candidates.
+
 **Overnight chain (laptop, `thrchain.sh`):** threat run done (~04:15) -> nets relayed to all five VPS (checksums
 checked) -> load check -> OpenBench test at priority 1: threat net vs shipped net, 2,000 games at 200k nodes, branch
 `threat-head-ob` (threat-head + Makefile, bench 121535), nets via EvalFile/ThreatFile options. Warsaw joined OpenBench
