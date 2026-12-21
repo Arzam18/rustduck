@@ -12,6 +12,9 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 detail to a new log file under `docs/archive/` rather than growing this one.
 
 [Search efficiency roadmap, 21 December](docs/search-roadmap-2026-12-21.md) covers tree work, throughput, and the Clover checkpoints.
+[First tree experiments](docs/archive/tree-work-2026-12-21.md) reproduce a delayed refutation in the rejected
+failed-cut branch and park two singular verification cost variants. Next: trace the three clear tactical regressions,
+seek a pre-probe guard that preserves the savings, then screen a surviving policy on OpenBench.
 
 _Last updated: 2026-12-20 20:04 (UTC)._
 
