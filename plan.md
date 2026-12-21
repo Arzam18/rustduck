@@ -30,6 +30,11 @@ tree policy.
 [Deferred NNUE census](docs/archive/nnue-census-2026-12-21.md) found that about half of eligible
 intermediate checkpoints were reused. The unused class covers 3.3–3.5% of update passes on two
 workloads. Park combining these updates pending stronger profiling evidence.
+[Exact AVX2 speed screen](docs/archive/avx2-chunk-masks-2026-12-21.md) preserved bench and eval hashes.
+Passing activation masks directly to L1 was +1.01% NPS with +0.90% in the duplicate-main control.
+Specializing the producer reduced its instruction overhead, with −0.87% NPS. Park both variants.
+Ordinary-root x86 profiles put `MovePicker::next` at 7–9% of samples. Next exact diagnostic splits
+that time between selecting scored moves and first-time quiet scoring.
 
 _Last updated: 2026-12-20 20:04 (UTC)._
 
