@@ -151,6 +151,15 @@ Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
 
 **GPU trainer throughput (21 Dec, landed `715c322f`).** The full-size profile (experts shape, batch 32768) showed the kernels are not the limit: GPU busy was 9% of a 16 s timeline, and the run logged ~150k pos/s against ~1M pos/s the GPU can do. Cause: streaming decode on the host (`--loader-threads 0` in our scripts, 0 decoder threads). Short 1M-position runs (start-up included) overstated the gain: 0 threads 62k, 6 threads 270k. **Steady state, 20M positions, full-size shape, trainer-reported rate: 0 threads 597k pos/s, 6 threads 965k pos/s (1.6x).** Nets byte-identical (sha256 match at 20M, and at 1M across 0/2/4/6 threads). Output is byte-identical across 0, 2, 4 and 6 threads. Landed as the trainer default (6). With 6 threads the GPU is busy 21% of the timeline (short run); the built-in profiler (`NNUE_CUDA_PROF=1`) shows about 27 ms per batch in the GPU step and about 156 ms per batch overall, so the data producer is now the limit. Next: cut CPU contention with the desktop worker during long runs (owner decision), then speed the decoder.
 
+**GPU trainer, end of 21 Dec session (handoff).**
+- *Full-size profile (experts shape, batch 32768, nvprof, short run):* `backward_ft` 21% (7.6 ms/batch), `forward2_half` 18%, `head_forward_g` 16%, host-to-device copies 15%, `adam_ft_r` 15%. The kernel work from 17 Dec (`aa269aa1`) is already on main.
+- *Copy overlap:* async uploads exist on a copy stream, but the timeline shows almost no overlap. The GPU was idle waiting for host data, so the real limit was the data producer, not the copies. Root cause of the non-overlap not found.
+- *Loader threads:* `715c322f` (default 6) was reverted by `8c83980e` (default back to 1). The steady-state gain was not shown: production runs already log about 0.98M pos/s at 0 threads. Output was byte-identical across thread counts. Nothing from it is on main.
+- *Occupancy of `backward_ft`:* not measured. nvprof's occupancy and register metrics fail on this WSL/GPU setup ("internal profiling error"). Needs another route (for example Nsight Compute, if it can be installed on the desktop).
+- *Newer GPUs (3090/4090/5090):* extrapolated only, from bandwidth and FP32 specs. Needs one measured run on a rented card.
+- *Training data:* the VPS batches are on the desktop's E drive in `/mnt/e/vps-1220/ovh-vps-2026-12-19` (164M positions) and `ovh-vps-2026-12-20` (67M). Also on the gateway at `/home/duk/datagen`. That's about 231M positions: enough for a 1/30-scale data screen (10% replacement ≈ 230M), not for 1/10 (≈ 680M).
+- *Open decisions:* whether to run the 1/30 data screen; which kernel to attack first once occupancy is known.
+
 **What is running (08:30 UTC, 21 Dec):**
 - **Desktop GPU:** the no-threat control trainer, 100% GPU, 58% through (14.9B of 25.6B positions, ETA 11:31 UTC for the main stage). CPU use ~1.3 of 12 threads.
 - **Desktop CPU:** idle apart from the trainer. Built `thr-avx512-1221` (`2a0dcbe7`, AVX-512 native and x86-64-v3 targets) for the cost runs above. Scratch only.
