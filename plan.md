@@ -48,6 +48,10 @@ Item 3 first, item 1 second in a reduced form, item 2 closed.
 - *Item 3 (scaling vs Clover):* adopt. The pieces we have come from different builds: −4.5 ±8.8 at 100k nodes
   (18 Dec), −45.9 at 200k (12 Dec, older net), −50.4 at 10+0.1 (19 Dec), −90 at 60+0.6 (13 Dec). One build at
   100k, 500k and 2M nodes decides whether search or speed is the larger gap.
+  **Running since 23:26 UTC** (owner), all on `297cb887` (engine `8d19b950`), Hash 256, 1 thread, UHO: 100k nodes, 1,600 games
+  (run 50924580758); 500k, 1,200 (50924605461); 2M, 1,000 (50924629200). Openings are random per run, not matched. Read, fixed in
+  advance: the 2M minus 100k difference, in Elo and in normalised Elo (draws rise with depth and shrink Elo gaps). Interval wholly
+  below 0: we fall behind with depth, deeper traces next. Interval above −20: throughput first. Otherwise unresolved.
 - *Item 1 (late changes of mind):* the 31 positions were chosen because Rustduck went wrong there, so a later
   switch than Stockfish's is partly built in. The 17 Dec trace of 59 positions could not isolate a mechanism (tree chaos), and
   the guard derived from the 21 Dec causal replay was flat in play (OpenBench 11: 1,536 games, W364 D807 L365).
