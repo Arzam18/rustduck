@@ -64,6 +64,8 @@ Threat-mask probe (earlier, desktop, identical tree): en-prise mask both sides +
 
 **Next when the control lands (~13:35 UTC):** head-to-head threat vs control on OpenBench at 200k fixed nodes, ~6,000 games, to separate threats from extra training. The control vs shipped (200k nodes) follows, to size the training gain. CI result stays the acceptance decision.
 
+**Hash trial (21 Dec, owner question: is 16 MB too small?).** CI SPRT modes use Hash 16 (stc, stcm, nonreg, net-gate) and 64 (ltc, verify, ladder); the engine default and CCRL's ask are 256. Trial on OpenBench, base `trial-base-main` (6ce7ffa6, engine identical to the queue's recorded main 1a383062, bench 121535): tests 12–15, 2,000 games each at 10+0.1, Hash 16 and 256 for both sides: `search-improving-static` (CI STC −3.1 at 16 MB) and `threat-net-ci` (CI pending). Queued behind test 11 (other agent's failed-cut screen). **Adopt 256 for STC only if both candidates keep their sign and rough size at 256 MB**; if a verdict flips, keep 16 and move only the ladder. Not measured yet: NPS cost of the larger table (needs a fixed-time check on the VPS).
+
 **What is running (08:30 UTC, 21 Dec):**
 - **Desktop GPU:** the no-threat control trainer, 100% GPU, 58% through (14.9B of 25.6B positions, ETA 11:31 UTC for the main stage). CPU use ~1.3 of 12 threads.
 - **Desktop CPU:** idle apart from the trainer. Built `thr-avx512-1221` (`2a0dcbe7`, AVX-512 native and x86-64-v3 targets) for the cost runs above. Scratch only.
