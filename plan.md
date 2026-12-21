@@ -106,8 +106,8 @@ Threat-mask probe (earlier, desktop, identical tree): en-prise mask both sides +
 11:48 UTC with `TmOpponentClockPct=25`. The bench stayed at 121535.
 [Final CI wave](https://github.com/dukky/rustduck/actions/runs/50790605852).
 OpenBench test **22** compares that landed commit with exact parent `fb62d10c` for
-400 games at 40 moves in 60 seconds, zero increment, Hash 64 and one thread. It is
-queued behind existing workloads with verbose PGN retention enabled. Test **16**
+400 games at 40 moves in 60 seconds, zero increment, Hash 256 and one thread. It is
+approved with verbose PGN retention. Test **16**
 was stopped at zero games because fastchess ignores unadvertised UCI overrides;
 using the two pinned commits exercises the actual default behavior. Read the
 40/60 result and clock exposure before deciding whether to test complication bias.
@@ -121,8 +121,8 @@ now uses the actual opening position to group games and accounts for the runner'
 initial increment and each side's clock-period resets. Test 22's retained PGNs can provide a second repeating-clock sample.
 [Earlier protocol and results](https://github.com/dukky/rustduck/blob/research/learned-tm-clock/docs/archive/tm-clock-2026-12-21.md).
 
-**Learned time management: PAUSED (owner, 21 Dec). Handoff for the next agent.** Offline research only: no engine code, no OpenBench or CI tests queued for it. The shipped clock rule is the 25% opponent-clock term (`tm-opponent-clock-ci`, merged `8d19b950`, +5.5 Elo [+1.5, +9.5] STC). Learned models are competing against that, not against the basic rule.
-- *Codex (21 Dec, laptop CPU), sessions in `~/.codex/sessions/2026/12/21/rollout-2026-12-21T09-50-06-01a29802-*.jsonl`:* three input sets on the 599-position Clover holdout: 14 current-search and clock inputs, 30 with whole-game summaries, 110 with an ordered window of the last eight moves. Whole-game summaries helped slightly; the eight-move window got noisier as the net grew. No reliable gain. Stopped at the usage limit. Its later-game holdout was saved as `clock-history-holdout-2026-12-21.tar.gz` but holds the same 328 positions from 12 openings, so it was never expanded. Its script edits (`--test-traces`, normalisation) were never committed; the branch fit script (`research/learned-tm-clock` b6037521) lacks them.
+**Learned time management: interim 21 Dec handoff, superseded by the closing result below.** Offline research only. The shipped clock rule is the 25% opponent-clock term (`tm-opponent-clock-ci`, merged `8d19b950`, +5.5 Elo [+1.5, +9.5] STC). Learned models are competing against that, not against the basic rule.
+- *Early history screen (21 Dec, laptop CPU):* compared 14 current-search and clock inputs, 30 with whole-game summaries, and 110 with the last eight moves. Whole-game summaries improved the point estimate slightly. The ordered sequence increased prediction error. The 328-turn later-game holdout has 12 independent openings. [Archived code and results](https://github.com/dukky/rustduck/blob/34aaf2b2/docs/archive/tm-clock-history-2026-12-21.md).
 - *Re-run this session* (branch fit script, `--target loss`, Codex's traces): ladder set, 798 usable positions, 161 held out: current rule 0.001654; 25% rule 0.001623 (CI vs current [−0.000106, 0]); tiny net, own clock 0.001338 (−19% vs current, CI [−0.000927, 0], spend 0.925 vs 0.924); tiny net with opponent clock 0.001376 (CI [−0.000892, +0.000092], spend 0.941). Later-game set, 328 positions, 64 held out: every model identical to the current rule, zero changed decisions.
 - *Read:* the tiny net's point gain over the 25% rule is not tested (intervals were against the current rule). The opponent clock is not shown to help or hurt; the data has too few large clock gaps to test it (ply-30 gap median 7.6% of the clock; 25% rule median shift about 1.8% on the ladder set, 4.9% on the later-game set), and extra inputs on 476 training positions add noise.
 - *To resume, all of:* (1) a designed timed set with large clock gaps (for example one side on a shorter clock), independent openings; (2) a holdout of at least ~1,000 test positions across at least 50 openings; (3) the tiny net against the 25% rule, with its own interval; (4) if it clears (3), implement it as a time rule on a branch and screen at STC. Kill if no model's interval excludes zero against the 25% rule.
@@ -134,19 +134,28 @@ increment. The archive holds **5,708 exact-clock turns**, **80,092 completed
 iterations**, and **96 separate deeper reference traces**. The 25% rule's
 median soft shift was 2.51% in the equal arm and 9.38% in the asymmetric arm.
 All retained clocks agreed with the PGNs. There were four time forfeits in
-total and no crashes. **OpenBench test 24** is queued for 240 games at 60s vs
-30s without increment, identical pinned `fb62d10c`, with verbose PGNs.
-Reconstruct the longer clocks when its uploads arrive, then use that cohort
-to check stopping-loss transfer on independent openings before a live
-learned-policy match. [Dataset protocol](https://github.com/dukky/rustduck/blob/research/learned-tm-clock/docs/archive/tm-clock-gap-2026-12-21.md).
+total and no crashes. **OpenBench test 24**, the proposed 60s vs 30s dataset, was stopped at zero
+games when the later 200k-node study closed the offline line. [Dataset protocol](https://github.com/dukky/rustduck/blob/research/learned-tm-clock/docs/archive/tm-clock-gap-2026-12-21.md).
 
 **Clock-gap laptop holdout, 21 Dec.** The ladder-trained stopping policies
 tied the current rule at matched node spend in both 48-turn arms. The controlled
 odds increased clock exposure, but only one of 48 asymmetric turns had a
 lower-loss stopping point within a ±20% soft-budget sweep. Keep these openings
-as a holdout. Refitting is triggered by test 24's PGNs, with separate held-out
-opening pairs and a count of turns whose loss changes with budget. Use a later
-timed peer match to check transfer to a different engine's clock behavior.
+as an archived holdout. The replacement work tunes the existing rule on game
+results through OpenBench tune 26.
+
+**Learned time history screen, 21 Dec.** Added per-side whole-game move and clock
+summaries and an ordered eight-half-move input. Compared 14, 30 and 110 inputs
+with linear fits and nets of 8, 24 and 48 hidden units. On Clover, the history
+summary gave a small gain over current inputs; the ordered version worsened
+prediction error. The 30-input, 24-unit near-stop fit reduced replay loss by
+7.7% on 328 later laptop turns at matched spend with seed 7. Across three
+seeds the gain was 1.7–7.7% there and −4.1% to +7.1% on Clover. Cross-opening
+budget calibration reduced the laptop gain to 1.7%, with a confidence interval
+crossing zero. Keep the 14-input, 8-unit control and the 30-input, 24-unit
+candidate sizes as historical results. The subsequent larger 200k-node replay
+superseded this screen and closed the offline line.
+[History fits and later holdout](https://github.com/dukky/rustduck/blob/research/learned-tm-clock/docs/archive/tm-clock-history-2026-12-21.md).
 
 **OpenBench, 21 Dec 10:55 UTC.** Trials 12–15 were at 160–226 games each.
 Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
