@@ -12,6 +12,13 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 detail to a new log file under `docs/archive/` rather than growing this one.
 
 [Search efficiency roadmap, 21 December](docs/search-roadmap-2026-12-21.md) covers tree work, throughput, and the Clover checkpoints.
+
+### Next search and speed work
+
+- **Exact speed.** On the desktop, split `MovePicker::next` cycles between the first quiet scoring pass and repeated best-move selection on ordinary roots. Prototype the larger removable cost and check search parity and paired NPS. Retest the original AVX2 mask on a quiet AVX2-only VPS with more duplicate-main blocks when capacity opens.
+- **Tree.** Read OpenBench **#23** and its fault counts first. If the guarded repeat-extension policy shows a credible timed gain, send `search-se-repeat-cut` to CI LTC. If it is flat or loses, record the result and use the remaining 250k-node tactical miss to decide which path-budget idea is worth another replay.
+- **General search.** Trace persistent Clover misses from the original root to find where Rustduck first delays a strong reply. Check move ordering and re-search decisions on the same search prefix, then use fresh positions at equal nodes and timed games to screen a focused change. Repeat the frozen equal-time Clover match after a verified search stack or a material net change.
+
 [First tree experiments](docs/archive/tree-work-2026-12-21.md) reproduce a delayed refutation in the rejected
 failed-cut branch and park two singular verification cost variants.
 [Causal follow-up](docs/archive/cut-fail-causal-2026-12-21.md) recovered the baseline move by restoring one
