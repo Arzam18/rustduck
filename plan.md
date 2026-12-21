@@ -45,7 +45,7 @@ duplicate-main blocks and judge the measured gain against the control spread bef
 Ordinary-root x86 profiles put `MovePicker::next` at 7–9% of samples. Next exact diagnostic splits
 that time between selecting scored moves and first-time quiet scoring.
 
-_Last updated: 2026-12-20 20:04 (UTC)._
+_Last updated: 2026-12-21 15:40 (UTC)._
 
 ## Status
 
@@ -160,11 +160,11 @@ Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
 - *Training data:* the VPS batches are on the desktop's E drive in `/mnt/e/vps-1220/ovh-vps-2026-12-19` (164M positions) and `ovh-vps-2026-12-20` (67M). Also on the gateway at `/home/duk/datagen`. That's about 231M positions: enough for a 1/30-scale data screen (10% replacement ≈ 230M), not for 1/10 (≈ 680M).
 - *Open decisions:* whether to run the 1/30 data screen; which kernel to attack first once occupancy is known.
 
-**What is running (08:30 UTC, 21 Dec):**
-- **Desktop GPU:** the no-threat control trainer, 100% GPU, 58% through (14.9B of 25.6B positions, ETA 11:31 UTC for the main stage). CPU use ~1.3 of 12 threads.
-- **Desktop CPU:** idle apart from the trainer. Built `thr-avx512-1221` (`2a0dcbe7`, AVX-512 native and x86-64-v3 targets) for the cost runs above. Scratch only.
-- **OpenBench (London, five VPS):** idle. Tests 1–9 all finished; no test is queued or running.
-- **CI:** `main` at 12f11fa7. The `fix-repetition-root-1220` queue waves ran to wave 6 (last at 07:05, all success); I have not confirmed the final verdict or a merge into `main`. The threat net is not queued on CI.
+**What is running (15:40 UTC, 21 Dec; replaces the 08:30 list):**
+- **CI:** `control-net-ci:stc` (no-threat longer-training net vs main `e1563f73`, bench 111499) at wave 3; after 2 waves −2.24 Elo, 1,088 games, LLR −0.82. A hand-dispatched CCRL ladder on `7f6288d4` (14:36) is waiting for runners. Last queue ladder: 3688.5 [3676.8, 3700.2] on `8d19b950` (600 games).
+- **OpenBench (five VPS + desktop worker):** running tests 17–19 (threat net). Read so far, Elo with 95% interval: threat vs control **+7.5 [−0.5, +15.6]** at 200k nodes (18, 3,322 games) but **−3.9 [−11.4, +3.5]** at 10+0.1 (19, 3,994 games); threat vs main +4.6 [−3.2, +12.4] at 200k (17). Hash trial: threat vs main 10+0.1 +7.2 [−3.3, +17.8] at Hash 16 (13, 1,920 games) and −3.9 [−14.2, +6.3] at Hash 256 (15); `search-improving-static` at Hash 256 −1.9 [−12.4, +8.7] (14). The fixed-node gain again does not show in timed play. Waiting: 20, 21 (control vs main, 200k and 10+0.1), 22 (opponent clock 40/60), 23 (`search-se-repeat-cut`), 24 (clock-gap PGNs).
+- **Desktop GPU:** idle (control trainer finished). **Desktop disk: 7 GB free on / (98%)**, below the 20 GB rule: `~/rustduck-data` 148 GB, `~/agent-runs` 58 GB. Needs a clean-up of named scratch files before the next training job.
+- **Desktop CPU:** an OpenBench worker (threat vs control games), load ~6 of 12.
 
 **Open decisions:**
 1. **Threat net on CI:** do not gate until the cost is cut below 4% and the control result is in. Options: a cheaper design (fewer features, int8 rows, or a smaller accumulator), or drop the threat inputs. Owner decision.
