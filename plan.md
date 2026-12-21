@@ -79,10 +79,29 @@ Threat-mask probe (earlier, desktop, identical tree): en-prise mask both sides +
 - **Adjudication dominates.** No game ended in mate: all 4,025 decisive results are win adjudications (eval threshold), 3,578 games are normal draws. The test measures which engine reaches the threshold first, not checkmate play. Same settings on fixed-node OpenBench tests.
 - **Likely cause to test: hash and time control.** The fixed-node tests used Hash 64, STC uses 16. Hash trial tests 12–15 (threat vs main, Hash 16 and 256, 2,000 games each, running) will show whether 256 MB restores the gain. A fixed-node test at Hash 16 would isolate hash from time control.
 
-**Queued 21 Dec (late).** (1) OpenBench **test 17**: threat net vs main, fixed 200k nodes, **Hash 16**, 4,000 games (the hash-versus-time-control check; the timed gap is in the paragraph above). (2) CI **`tm-opponent-clock-ci:stc`** (61e6a3df): the other agent's opponent-clock soft-budget term (`TmOpponentClockPct`, default 25), code only from `research/tm-opponent-clock` f3b1a627; tests, perft, selftest pass; bench unchanged 121535, so no bench trailer. The learned-TM candidate (`research/learned-tm-clock`, b6037521) is an offline screen (fit and collect scripts, a `tmlog` feature for logging only): no engine model to gate yet.
+**Timed opponent-clock rule, 21 Dec.** CI `tm-opponent-clock-ci:stc` passed H1 at
+10+0.1 with **+5.48 Elo [1.50, 9.47]** after **6,336 games**, landing as `8d19b950` at
+11:48 UTC with `TmOpponentClockPct=25`. The bench stayed at 121535.
+[Final CI wave](https://github.com/dukky/rustduck/actions/runs/50790605852).
+OpenBench test **22** compares that landed commit with exact parent `fb62d10c` for
+400 games at 40 moves in 60 seconds, zero increment, Hash 64 and one thread. It is
+queued behind existing workloads with verbose PGN retention enabled. Test **16**
+was stopped at zero games because fastchess ignores unadvertised UCI overrides;
+using the two pinned commits exercises the actual default behavior. Read the
+40/60 result and clock exposure before deciding whether to test complication bias.
 
-**Status, 21 Dec 10:55 UTC.** CI `tm-opponent-clock-ci:stc` running (dispatched 10:50; queue estimate ~26 runner-hours). OpenBench trials 12–15 at 160–226 games each, too early to read (threat net: Hash 16 28–31, Hash 256 54–44; search-improving-static: 16 45–44, 256 49–53). Test 17 (fixed-node Hash 16) just started.
-**Learned time management: not ready to gate.** The screen (docs/archive/tm-clock-2026-12-21.md) gives −12.3% stopping-loss on two held-out positions; its bootstrap interval runs from −0.0040 to 0.0000, so it includes zero, and no engine model exists. Clock gaps in our 8,648 STC games are small (reconstructed at ply 30: median 7.6% of the clock, p90 19%, 0.1% above 40%), so those games cannot test a clock-gap term. A replication needs a timed set with designed large gaps (e.g. one side on a shorter clock), independent openings and matched node spend. The write-up's own verdict: replication candidate.
+**Learned time management, 21 Dec.** The independent Clover 10+0.1 replay held
+out 599 positions after fitting on the 120+1 ladder. At matched mean node spend,
+the stopping-loss tiny net with both clocks reduced estimated move loss **7.7%**,
+with an absolute interval of **−0.002070 to +0.000230**. The own-clock-only net
+was close and the linear fit was flat. The models remain offline. The extractor
+now uses the actual opening position to group games and accounts for the runner's
+initial increment and each side's clock-period resets. Test 22's retained PGNs are
+the next no-increment sample. Preselect an asymmetric-clock replication on fresh
+openings if test 22 still has small clock gaps. [Protocol and results](https://github.com/dukky/rustduck/blob/research/learned-tm-clock/docs/archive/tm-clock-2026-12-21.md).
+
+**OpenBench, 21 Dec 10:55 UTC.** Trials 12–15 were at 160–226 games each.
+Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
 
 **What is running (08:30 UTC, 21 Dec):**
 - **Desktop GPU:** the no-threat control trainer, 100% GPU, 58% through (14.9B of 25.6B positions, ETA 11:31 UTC for the main stage). CPU use ~1.3 of 12 threads.
@@ -458,8 +477,8 @@ management. A direction to look into later, not a queued experiment.
    error is predictable at all.
 
 6. **Opponent clock as an input (19 Dec, The Scavenging live game)** — UCI gives both clocks in every
-   `go` (`wtime/btime`, `winc/binc`); `src/search.rs` parses both, but `clock_limits` only gets **our**
-   `(time_left, inc)` and the opponent's numbers are dropped. Rarely used by others: Dog (Folkert van
+   `go` (`wtime/btime`, `winc/binc`). The 21 Dec clock rule uses both pairs to adjust the soft budget.
+   Rarely used by others: Dog (Folkert van
    Heusden) adds half of `(own - opp)` to the allocation (+17 Elo claimed over 3,281 g vs 2 opponents,
    40/12+0.2); Joker adapts time use to the opponent's; Stockfish ignores it. Cheap pieces, in order:
    (a) a parametric term in `clock_limits` (e.g. `k * (own - opp)`, or a threshold on the opponent's
