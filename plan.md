@@ -73,6 +73,8 @@ Threat-mask probe (earlier, desktop, identical tree): en-prise mask both sides +
 - **Adjudication dominates.** No game ended in mate: all 4,025 decisive results are win adjudications (eval threshold), 3,578 games are normal draws. The test measures which engine reaches the threshold first, not checkmate play. Same settings on fixed-node OpenBench tests.
 - **Likely cause to test: hash and time control.** The fixed-node tests used Hash 64, STC uses 16. Hash trial tests 12–15 (threat vs main, Hash 16 and 256, 2,000 games each, running) will show whether 256 MB restores the gain. A fixed-node test at Hash 16 would isolate hash from time control.
 
+**Queued 21 Dec (late).** (1) OpenBench **test 17**: threat net vs main, fixed 200k nodes, **Hash 16**, 4,000 games (the hash-versus-time-control check; the timed gap is in the paragraph above). (2) CI **`tm-opponent-clock-ci:stc`** (61e6a3df): the other agent's opponent-clock soft-budget term (`TmOpponentClockPct`, default 25), code only from `research/tm-opponent-clock` f3b1a627; tests, perft, selftest pass; bench unchanged 121535, so no bench trailer. The learned-TM candidate (`research/learned-tm-clock`, b6037521) is an offline screen (fit and collect scripts, a `tmlog` feature for logging only): no engine model to gate yet.
+
 **What is running (08:30 UTC, 21 Dec):**
 - **Desktop GPU:** the no-threat control trainer, 100% GPU, 58% through (14.9B of 25.6B positions, ETA 11:31 UTC for the main stage). CPU use ~1.3 of 12 threads.
 - **Desktop CPU:** idle apart from the trainer. Built `thr-avx512-1221` (`2a0dcbe7`, AVX-512 native and x86-64-v3 targets) for the cost runs above. Scratch only.
