@@ -102,9 +102,20 @@ the stopping-loss tiny net with both clocks reduced estimated move loss **7.7%**
 with an absolute interval of **−0.002070 to +0.000230**. The own-clock-only net
 was close and the linear fit was flat. The models remain offline. The extractor
 now uses the actual opening position to group games and accounts for the runner's
-initial increment and each side's clock-period resets. Test 22's retained PGNs are
-the next no-increment sample. Preselect an asymmetric-clock replication on fresh
-openings if test 22 still has small clock gaps. [Protocol and results](https://github.com/dukky/rustduck/blob/research/learned-tm-clock/docs/archive/tm-clock-2026-12-21.md).
+initial increment and each side's clock-period resets. Test 22's retained PGNs can provide a second repeating-clock sample.
+[Earlier protocol and results](https://github.com/dukky/rustduck/blob/research/learned-tm-clock/docs/archive/tm-clock-2026-12-21.md).
+
+**Controlled clock-gap data, 21 Dec.** Generated 48 CPU games on 12 fresh,
+color-paired openings, using the same engine at 6s vs 6s and 8s vs 4s, no
+increment. The archive holds **5,708 exact-clock turns**, **80,092 completed
+iterations**, and **96 separate deeper reference traces**. The 25% rule's
+median soft shift was 2.51% in the equal arm and 9.38% in the asymmetric arm.
+All retained clocks agreed with the PGNs. There were four time forfeits in
+total and no crashes. **OpenBench test 24** is queued for 240 games at 60s vs
+30s without increment, identical pinned `fb62d10c`, with verbose PGNs.
+Reconstruct the longer clocks when its uploads arrive, then use that cohort
+to check stopping-loss transfer on independent openings before a live
+learned-policy match. [Dataset protocol](https://github.com/dukky/rustduck/blob/research/learned-tm-clock/docs/archive/tm-clock-gap-2026-12-21.md).
 
 **OpenBench, 21 Dec 10:55 UTC.** Trials 12–15 were at 160–226 games each.
 Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
