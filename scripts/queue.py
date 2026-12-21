@@ -709,7 +709,7 @@ def parse_adds(spec, expect=None):
 # otherwise dominate the mean.
 PRIOR_P, PRIOR_GAIN, PSEUDO, GAIN_CAP = 0.25, 5.0, 3, 30.0
 PRIOR_HOURS = {"stc": 1.0, "stcm": 1.0, "verify": 4.0, "ltc": 4.0, "nonreg": 1.5, "ltc-gainer": 3.0,
-               "net-gate": 0.3}
+               "net-gate": 0.3, "ltc-nonreg": 4.0}
 SCHEDULED = ("ladder", "ltc-check")  # measurement: never reordered
 BURST_MODE = "datagen-burst"
 MAX_PASSED_OVER = 3

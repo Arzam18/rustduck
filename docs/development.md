@@ -136,6 +136,8 @@ against the current `main`, so a stale base can't happen.
 - Modes (bounds and wave sizes in `scripts/queue-settings.json`): `stc`
   (gainer `[0, 5]`), `nonreg` (`[-5, 0]`), `ltc-gainer` (`[0, 10]` at
   60+0.6), `ltc-check` (`[-5, 0]` at 60+0.6, queued by the queue itself),
+  `ltc-nonreg` (`[-3, 0]` at 60+0.6: correctness fixes with a regression test or fixture; they must
+  not lose, they need not gain; owner 21 Dec),
   `net-gate` (`[0, 10]` at 5+0.05, up to 5 waves, for same-shape nets;
   new shapes or king layouts go `stc`), `ladder`, `speedup` (no SPRT; merges only if bench nodes equal
   `main`'s and the `evalhash` command gives the same hash as a `main` build:

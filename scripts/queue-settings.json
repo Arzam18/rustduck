@@ -110,6 +110,16 @@
       "rounds_per_shard": 8,
       "max_rounds_per_shard": 16,
       "max_waves": 4
+    },
+    "ltc-nonreg": {
+      "tc": "60+0.6",
+      "hash": 256,
+      "elo0": -3,
+      "elo1": 0,
+      "shards": 18,
+      "rounds_per_shard": 6,
+      "max_rounds_per_shard": 32,
+      "max_waves": 10
     }
   },
   "lanes": {
