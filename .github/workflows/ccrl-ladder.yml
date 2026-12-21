@@ -383,7 +383,7 @@ jobs:
           engines/fastchess \
             -engine cmd="engines/$TESTED" name="$TESTED" "${ownbook[@]}" "${rf_tb[@]}" \
             -engine cmd="engines/$NAME" name="$NAME" $OPTIONS "${anchor_tb[@]}" \
-            -each proto=uci tc="$TC" option.Hash=64 \
+            -each proto=uci tc="$TC" option.Hash=256 \
             -rounds "$ROUNDS" -repeat \
             -concurrency "$(nproc)" \
             -openings file="$BOOK" format=pgn order=random \

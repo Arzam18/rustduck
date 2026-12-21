@@ -22,7 +22,7 @@
   "modes": {
     "stc": {
       "tc": "10+0.1",
-      "hash": 16,
+      "hash": 256,
       "elo0": 0,
       "elo1": 5,
       "shards": 18,
@@ -32,7 +32,7 @@
     },
     "stcm": {
       "tc": "10+0.1",
-      "hash": 16,
+      "hash": 256,
       "elo0": 0,
       "elo1": 3,
       "shards": 18,
@@ -42,7 +42,7 @@
     },
     "verify": {
       "tc": "60+0.6",
-      "hash": 64,
+      "hash": 256,
       "elo0": 0,
       "elo1": 3,
       "shards": 18,
@@ -52,7 +52,7 @@
     },
     "ltc": {
       "tc": "60+0.6",
-      "hash": 64,
+      "hash": 256,
       "elo0": 0,
       "elo1": 5,
       "shards": 18,
@@ -62,7 +62,7 @@
     },
     "nonreg": {
       "tc": "10+0.1",
-      "hash": 16,
+      "hash": 256,
       "elo0": -5,
       "elo1": 0,
       "shards": 18,
@@ -72,7 +72,7 @@
     },
     "ltc-gainer": {
       "tc": "60+0.6",
-      "hash": 64,
+      "hash": 256,
       "elo0": 0,
       "elo1": 10,
       "shards": 18,
@@ -82,7 +82,7 @@
     },
     "ltc-gainer-tb": {
       "tc": "60+0.6",
-      "hash": 64,
+      "hash": 256,
       "elo0": 0,
       "elo1": 10,
       "shards": 18,
@@ -93,7 +93,7 @@
     },
     "ltc-check": {
       "tc": "60+0.6",
-      "hash": 64,
+      "hash": 256,
       "elo0": -5,
       "elo1": 0,
       "shards": 18,
@@ -103,7 +103,7 @@
     },
     "net-gate": {
       "tc": "5+0.05",
-      "hash": 16,
+      "hash": 256,
       "elo0": 0,
       "elo1": 10,
       "shards": 18,
