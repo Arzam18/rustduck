@@ -13,6 +13,29 @@ detail to a new log file under `docs/archive/` rather than growing this one.
 
 [Search efficiency roadmap, 21 December](docs/search-roadmap-2026-12-21.md) covers tree work, throughput, and the Clover checkpoints.
 
+### Net review for the coordinator (21 Dec, proposals only)
+
+Please review the [full Codex net review, reproduced verbatim](docs/archive/net-review-2026-12-21.md)
+alongside the results of `len15` and `sub102`. The three priorities are queen-aware
+expert routing with the same 64 blocks, training a temporary head to predict
+en-prise pieces, and sharing weights across king locations and material bands
+during training. The upside ranges in section 2 are speculative. No GPU time
+or tests have been scheduled by this review.
+
+**Coordinator's reading (21 Dec ~23:55 UTC; nothing started).** Facts checked against the code and records; adopt all three, in the
+order hierarchical sharing, queen-aware routing, en-prise target.
+- *Against "the choice of partition matters":* at 1/30, two bands (+6.6/+6.8), four total-material bands (+6.6/+6.1) and s4 seed 1
+  (+6.4) all gave the same gain; only s4 seed 2 (+21.3) stood out. Having bands paid, which bands is unproven. So size it first,
+  offline and free: how often each band mixes queen and no-queen positions, and the shipped net's error in each group.
+- *Weight sharing:* today one shared 768-row block serves all 64 blocks (`--factorise`). Adding a king-level and a band-level
+  part changes only the trainer and folds away at export. Training cost must be measured (FT Adam is already 5.1 of 17.1 ms).
+- *En-prise target:* gate with a probe on the shipped net. If it already predicts the mask well, there is little to teach; the FT is
+  a sum over pieces and may be unable to express blocked lines at all.
+- *Scale:* 1/30 ranked width correctly (+32.9 vs +32 at full scale) but got a recipe question (lambda) wrong: routing at 1/30, sharing and
+  the extra target at 1/10. Two seeds each, held-out loss first (seed gap ~0.00003), then 2,000 games, which resolve only about
+  +/-8 Elo, so gains near the low end of the review's ranges will not show in one match.
+- *Left for later:* pawn inputs, head selection, per-band king buckets, narrower nets with more bands. A full s4 run is ~21 h.
+
 ### Search review for the coordinator (21 Dec, proposals only)
 
 **First priority: find out why Rustduck changes its mind late.** In the
