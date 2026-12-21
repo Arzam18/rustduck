@@ -132,6 +132,13 @@ measurements, so the tree track remains necessary.
 | GitHub acceptance | One focused tree candidate at a time. Use the standing LTC gate for changes that alter pruning or reductions, with STC as an optional screen. Exact speed changes use the existing speedup lane after the project parity and performance checks. Keep correctness repairs as their own branch with their regression fixture. |
 | Clover checkpoint | After a small stack of verified search changes, or a material net change, repeat the frozen equal-time peer match. Publish the elapsed throughput, fixed-node result, and equal-time result together. Depth curves help explain the result. |
 
+Keep one tree policy in the timed discovery stage while an earlier screen can still inform the
+next choice. Use the wait for diagnostics or exact speed work. A fixed-depth node saving nominates
+a policy for screening. The matched-clock result, its uncertainty, and unresolved tactical misses
+determine whether to spend the LTC lane. If timed evidence stays flat or unclear, record what the
+test ruled out before choosing another policy. Promote exact speed changes separately when both
+search parity and a repeatable throughput gain are demonstrated.
+
 The first deliverable is a paired replay summary with saved nodes,
 newly missed replies, root impact, and the known-negative control.
 The parallel deliverable is a current CPU profile and a ceiling

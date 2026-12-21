@@ -24,7 +24,9 @@ keeps the extra ply for stronger verification verdicts, evasions and tactical TT
 saved 8.1% of depth-15 nodes on 40 held-out roots (95% position-bootstrap range −15.8% to +0.7%) and
 10.3% on bench 17. Equal-node move changes were mixed at 250k and balanced at 750k. **OpenBench 23**
 queues `search-se-repeat-cut` (`f8ec83a9` vs `890701ca`) for 3,072 games at 10+0.1, priority −1.
-Check the timed score and faults at completion before deciding on a CI LTC gate.
+GitHub correctness CI passed. Check the timed score and faults at completion before deciding on a
+CI LTC gate. Use the wait for diagnostics and exact throughput work so the result can guide the next
+tree policy.
 [Deferred NNUE census](docs/archive/nnue-census-2026-12-21.md) found that about half of eligible
 intermediate checkpoints were reused. The unused class covers 3.3–3.5% of update passes on two
 workloads. Park combining these updates pending stronger profiling evidence.
