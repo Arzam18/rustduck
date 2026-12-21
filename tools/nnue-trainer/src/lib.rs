@@ -2402,7 +2402,7 @@ fn cmd_train(args: &[String], gpu: Option<&MakeBackend>) {
     let (mut lambda_end, mut wdl_skip) = (None::<f32>, 0.0f32);
     // Streaming loader (`stream.rs`): packed files, directories, manifests,
     // or any data with `--shuffle-buffer`.
-    let (mut shuffle_buffer, mut loader_threads, mut stride) = (None::<usize>, 1usize, 1u64);
+    let (mut shuffle_buffer, mut loader_threads, mut stride) = (None::<usize>, 6usize, 1u64);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let mut v = || it.next().unwrap_or_else(|| panic!("missing value for {a}")).clone();
