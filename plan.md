@@ -53,6 +53,14 @@ refreshes span multiple chunks and 37% of row lookups are padding. Two exact var
 screened at +0.08% and +0.32% NPS with roughly ±5 and ±4 percentage points of uncertainty under concurrent
 games. Both are parked. Use an idle host if a future combined change warrants a precise retest.
 
+**Search and speed, 21 Dec:** `lmr-close-retry` rejected at STC, −2.73 [−6.56, +1.09] over 8,648 games.
+`search-improving-static` is in STC. `search-probcut-tt-capture:stc` (731eff2f) is queued. At the current ProbCut
+verification depth it can reuse a lower or exact capture bound that already clears the ProbCut window, returning
+the threshold. Bench 120977 vs 121535, both eval hashes match; games decide strength. `speed-lmp-unscored-quiets`
+(26cddb63) skips scoring non-exempt quiets if the fixed late-move limit has closed before quiet scoring. Default
+and depth-15 bench, both eval hashes, and tuned search traces agree. **Trigger:** when a VPS is idle, run paired
+native AVX2 bench timing against the same main revision. Submit via the speedup lane only if the gain confirms.
+
 **Overnight chain (laptop, `thrchain.sh`):** threat run done (~04:15) -> nets relayed to all five VPS (checksums
 checked) -> load check -> OpenBench test at priority 1: threat net vs shipped net, 2,000 games at 200k nodes, branch
 `threat-head-ob` (threat-head + Makefile, bench 121535), nets via EvalFile/ThreatFile options. Warsaw joined OpenBench
