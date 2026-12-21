@@ -11,6 +11,8 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
+[Search efficiency roadmap, 21 December](docs/search-roadmap-2026-12-21.md) covers tree work, throughput, and the Clover checkpoints.
+
 _Last updated: 2026-12-20 20:04 (UTC)._
 
 ## Status
