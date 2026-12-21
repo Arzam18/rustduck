@@ -73,10 +73,12 @@ Protecting early quiets after a strongly refuted null move (f2294ed6) gave 0.00 
 fixed-node games and grew the depth-15 tree 6.4%; parked. Both strength screens were triage, with substantial
 sampling uncertainty. The next live pruning verdicts remain the corrected-static-eval and ProbCut candidates.
 
-**Overnight chain (laptop, `thrchain.sh`):** threat run done (~04:15) -> nets relayed to all five VPS (checksums
-checked) -> load check -> OpenBench test at priority 1: threat net vs shipped net, 2,000 games at 200k nodes, branch
-`threat-head-ob` (threat-head + Makefile, bench 121535), nets via EvalFile/ThreatFile options. Warsaw joined OpenBench
-(6 slots) 23:50. No-threat control due ~13:35.
+**Threat net, full scale (21 Dec):** thrcont-1220 (threat rows + continuation) beats the shipped net on val by
+0.33-0.39% (g19 0.018952 vs 0.019015). OpenBench, 200k nodes vs shipped: test 8 +4.9 [-3.3, 13.1] (2,000), test 9
++11.0 [5.3, 16.7] (4,004); combined **+9.0 [4.3, 13.7]** over 6,004 games. Engine and trainer agree on a trained
+threat net (mean 0.25 cp, max 0.52). Attribution: the no-threat control (same recipe, ~13:35) says how much is
+threats vs extra training. OpenBench vs CI: validation +18.7 [11.3, 26.1] vs CI +26.9; search-improving-static
+-5.2 [-10.9, 0.5] vs CI -3.1 [-8.6, 2.4]; cluster ~2,300-2,500 STC games/h (~70-80% of CI).
 
 **This session is working on (budget mode to 23 Dec: ~3% usage/day, no new agents, react and run queued jobs):**
 threat continuation (GPU, ends ~04:15) -> engine net + fixed-node games vs the shipped net on London/Warsaw (~07:00)
