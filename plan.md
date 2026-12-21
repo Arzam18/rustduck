@@ -58,8 +58,12 @@ games. Both are parked. Use an idle host if a future combined change warrants a 
 verification depth it can reuse a lower or exact capture bound that already clears the ProbCut window, returning
 the threshold. Bench 120977 vs 121535, both eval hashes match; games decide strength. `speed-lmp-unscored-quiets`
 (26cddb63) skips scoring non-exempt quiets if the fixed late-move limit has closed before quiet scoring. Default
-and depth-15 bench, both eval hashes, and tuned search traces agree. **Trigger:** when a VPS is idle, run paired
-native AVX2 bench timing against the same main revision. Submit via the speedup lane only if the gain confirms.
+and depth-15 bench, both eval hashes, and tuned search traces agree. Pinned desktop timings with AVX2 forced showed
+no gain; parked along with the exact SEE no-recapture shortcut (9b5cdf9f). [Speed screens and counters](docs/archive/search-speed-2026-12-21.md)
+
+**Aspiration, 21 Dec:** the fail-soft bound-step prototype (c5441025) widens the failed edge by at most twice the
+ordinary step. The paired retry counts were 42→45, 90→94 and 105→112 at depths 9, 15 and 17.
+Depth-17 nodes grew 0.17%. Parked before SPRT. [Retry counts](docs/archive/search-speed-2026-12-21.md#aspiration-widening)
 
 **Overnight chain (laptop, `thrchain.sh`):** threat run done (~04:15) -> nets relayed to all five VPS (checksums
 checked) -> load check -> OpenBench test at priority 1: threat net vs shipped net, 2,000 games at 200k nodes, branch
