@@ -66,6 +66,13 @@ Threat-mask probe (earlier, desktop, identical tree): en-prise mask both sides +
 
 **Hash trial (21 Dec, owner question: is 16 MB too small?).** CI SPRT modes use Hash 16 (stc, stcm, nonreg, net-gate) and 64 (ltc, verify, ladder); the engine default and CCRL's ask are 256. Trial on OpenBench, base `trial-base-main` (6ce7ffa6, engine identical to the queue's recorded main 1a383062, bench 121535): tests 12–15, 2,000 games each at 10+0.1, Hash 16 and 256 for both sides: `search-improving-static` (CI STC −3.1 at 16 MB) and `threat-net-ci` (CI pending). Queued behind test 11 (other agent's failed-cut screen). **Adopt 256 for STC only if both candidates keep their sign and rough size at 256 MB**; if a verdict flips, keep 16 and move only the ladder. Not measured yet: NPS cost of the larger table (needs a fixed-time check on the VPS).
 
+**Threat net, CI STC result (21 Dec 10:36 UTC): rejected (H0).** `threat-net-ci` vs main, 10+0.1, 8,648 games: **Elo −0.44 [−4.22, +3.33]**, W2007 D4623 L2018 (queue run `q-threat-net-ci-1221-0917`, 5 waves). The fixed-node result (+9.0 [4.3, 13.7], 6,004 games, Hash 64) and the timed result differ by 9.4 Elo (z ≈ 3.1), so the fixed-node gain did not transfer to timed play. Analysis of the 8,648 PGNs (scratchpad `analyse_threat.py`, `analyse3.py`, `analyse4.py`):
+- **Speed is not the cause.** Mean depth per own move after ply 16 is 17.07 (threat) vs 17.08 (main); depth by time bucket is identical in every bucket. The ~1.3% search-cost is far too small to show up.
+- **Eval calibration is not the cause.** Outcome by the engine's own eval at ply 30 is almost identical for threat and main (e.g. +1 to +2: 21% vs 22% wins; −1 to 0: 8% vs 9%).
+- **Not wave drift or openings.** Wave Elo ranges −7 to +4 (noise); 7,943 distinct 8-ply openings, so no opening-level signal is visible.
+- **Adjudication dominates.** No game ended in mate: all 4,025 decisive results are win adjudications (eval threshold), 3,578 games are normal draws. The test measures which engine reaches the threshold first, not checkmate play. Same settings on fixed-node OpenBench tests.
+- **Likely cause to test: hash and time control.** The fixed-node tests used Hash 64, STC uses 16. Hash trial tests 12–15 (threat vs main, Hash 16 and 256, 2,000 games each, running) will show whether 256 MB restores the gain. A fixed-node test at Hash 16 would isolate hash from time control.
+
 **What is running (08:30 UTC, 21 Dec):**
 - **Desktop GPU:** the no-threat control trainer, 100% GPU, 58% through (14.9B of 25.6B positions, ETA 11:31 UTC for the main stage). CPU use ~1.3 of 12 threads.
 - **Desktop CPU:** idle apart from the trainer. Built `thr-avx512-1221` (`2a0dcbe7`, AVX-512 native and x86-64-v3 targets) for the cost runs above. Scratch only.
