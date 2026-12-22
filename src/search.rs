@@ -1125,7 +1125,8 @@ pub(crate) fn is_repetition(rep_stack: &[u64], key: u64, halfmove_clock: u32) ->
 fn upcoming_repetition(board: &Board, rep_stack: &[u64], key: u64, search: &Search, ply: usize) -> bool {
     let max_back = rep_stack.len() - 1 - search.null_idx;
     crate::cycle::upcoming_repetition(board, rep_stack, key, max_back)
-        && search.excluded[ply]
+        // Quiescence has no ply cap, so `ply` can pass the end of the array.
+        && search.excluded.get(ply).copied().flatten()
             .is_none_or(|mv| crate::cycle::upcoming_repetition_except(board, rep_stack, key, max_back, mv))
 }
 
@@ -4105,6 +4106,26 @@ mod tests {
             assert!(matches!(tt.next(&board, &engine), Some((m, Stage::Tt)) if m == sacrifice));
             let mut all = pick(&mut board, None, false).unwrap();
             assert!(std::iter::from_fn(|| all.next(&board, &engine)).any(|(m, s)| m == sacrifice && s == Stage::BadCapture));
+        }).unwrap().join().unwrap();
+    }
+
+    #[test]
+    fn upcoming_repetition_is_safe_beyond_the_ply_arrays() {
+        thread::Builder::new().stack_size(8 * 1024 * 1024).spawn(|| {
+            let engine = EngineState::new();
+            let mut board = Board::new();
+            let mut stack = vec![board_hash(&board, &engine.zobrist)];
+            for uci in ["g1f3", "g8f6", "f3g1"] {
+                let mv = parse_uci_move(&mut board, uci).unwrap();
+                board.make_move(mv);
+                stack.push(board_hash(&board, &engine.zobrist));
+            }
+            let key = *stack.last().unwrap();
+            let search = Search::new(None);
+            // Quiescence reaches these plies through long runs of checks.
+            for ply in [3, MAX_PLY - 1, MAX_PLY, MAX_PLY + 40] {
+                assert!(upcoming_repetition(&board, &stack, key, &search, ply), "ply {ply}");
+            }
         }).unwrap().join().unwrap();
     }
 

@@ -759,7 +759,8 @@ mod tests {
         thread::Builder::new().stack_size(8 * 1024 * 1024).spawn(|| {
             let mut engine = EngineState::new();
             let mut board = Board::new();
-            handle_position("position startpos moves e2e4 e7e4 d2d4", &mut board, &mut engine);
+            // e7e5 is legal after e2e4: skipping the illegal e7e4 would play it.
+            handle_position("position startpos moves e2e4 e7e4 e7e5", &mut board, &mut engine);
             let after_illegal = board_hash(&board, &engine.zobrist);
             assert_eq!(engine.position_history.len(), 2);
             handle_position("position startpos moves e2e4", &mut board, &mut engine);
