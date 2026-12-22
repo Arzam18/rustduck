@@ -4,8 +4,9 @@ name: Agent job
 # self-play. Not an acceptance test: nothing is logged and nothing calls the queue.
 # Runs one bash script from a branch of this repository, once per shard. The script gets
 # SHARD (0-based) and SHARDS in its environment and must write its results to out/.
-# Inputs: ref, script, shards (1-32, at most 6 at once), label. Results: artifacts shard-N.
+# Inputs: ref, script, shards (1-32, at most 4 at once), label. Results: artifacts shard-N.
 #
+# Never restore or save a cache in a script: the Syzygy cache is shared with sprt.yml and the ladder.
 # Logs and artifacts are public. No timing measurements: runner CPUs differ and are shared.
 
 run-name: "Agent job ${{ inputs.label || inputs.script }} (${{ inputs.ref }}, ${{ inputs.shards }} shards)"
@@ -20,7 +21,7 @@ on:
         description: "Path of a bash script in that ref"
         required: true
       shards:
-        description: "Number of runners' worth of work (1-32); at most 6 run at once"
+        description: "Number of runners' worth of work (1-32); at most 4 run at once"
         default: "4"
       label:
         description: "Short name shown in the run list"
@@ -46,10 +47,10 @@ jobs:
   run:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 4
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
