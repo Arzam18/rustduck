@@ -86,8 +86,7 @@ struct Bucket {
 }
 
 struct TransTableInner {
-    buckets: crate::hugemem::HugeBuf<Bucket>,
-    mask: usize,
+    buckets: crate::hugemem::HashTable<Bucket>,
     current_age: AtomicU8,
 }
 
@@ -178,15 +177,14 @@ impl TransTable {
         Self {
             inner: Arc::new(TransTableInner {
                 // SAFETY: a Bucket is atomics only; all-zero = Bucket::default().
-                buckets: unsafe { crate::hugemem::HugeBuf::zeroed(n) },
-                mask: n - 1,
+                buckets: unsafe { crate::hugemem::HashTable::zeroed(n) },
                 current_age: AtomicU8::new(0),
             }),
         }
     }
 
     pub(crate) fn clear(&mut self) {
-        for bucket in self.inner.buckets.iter() {
+        for bucket in self.inner.buckets.all() {
             for slot in bucket.slots.iter() {
                 slot.key.store(0, Ordering::Relaxed);
                 slot.data.store(0, Ordering::Relaxed);
@@ -204,7 +202,7 @@ impl TransTable {
 
     #[inline]
     fn bucket(&self, key: u64) -> &Bucket {
-        &self.inner.buckets[key as usize & self.inner.mask]
+        self.inner.buckets.at(key)
     }
 
     /// Hint the CPU to start loading `key`'s bucket so the child node's
@@ -583,7 +581,7 @@ mod tests {
     #[test]
     fn bucket_keeps_deep_entries_and_evicts_old_searches() {
         let mut tt = TransTable::new(1);
-        let buckets = tt.inner.mask as u64 + 1;
+        let buckets = tt.inner.buckets.all().len() as u64;
         // Five keys mapping to the same bucket.
         let keys: Vec<u64> = (1..=5u64).map(|i| 7 + i * buckets).collect();
         for (i, k) in keys[..4].iter().enumerate() {

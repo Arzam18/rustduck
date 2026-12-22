@@ -128,6 +128,47 @@ impl<T> std::ops::DerefMut for HugeBuf<T> {
     }
 }
 
+/// A `HugeBuf` indexed by the low bits of a hash key. The length is a power
+/// of two and never changes, so lookups need no bounds check.
+pub(crate) struct HashTable<T> {
+    buf: HugeBuf<T>,
+    mask: usize,
+}
+
+impl<T> HashTable<T> {
+    /// `len` zeroed elements; `len` must be a power of two.
+    ///
+    /// # Safety
+    /// The all-zero bit pattern must be a valid `T`.
+    pub(crate) unsafe fn zeroed(len: usize) -> Self {
+        assert!(len.is_power_of_two());
+        // SAFETY: passed on to the caller.
+        Self { buf: unsafe { HugeBuf::zeroed(len) }, mask: len - 1 }
+    }
+
+    /// The element `key` maps to.
+    #[inline(always)]
+    pub(crate) fn at(&self, key: u64) -> &T {
+        // SAFETY: `mask` is `buf.len() - 1` (`zeroed`; both fields are
+        // private and never change), so the masked index is in bounds.
+        unsafe { self.buf.get_unchecked(key as usize & self.mask) }
+    }
+
+    #[inline(always)]
+    pub(crate) fn at_mut(&mut self, key: u64) -> &mut T {
+        // SAFETY: as in `at`.
+        unsafe { self.buf.get_unchecked_mut(key as usize & self.mask) }
+    }
+
+    pub(crate) fn all(&self) -> &[T] {
+        &self.buf
+    }
+
+    pub(crate) fn all_mut(&mut self) -> &mut [T] {
+        &mut self.buf
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn advise_huge(ptr: *mut u8, bytes: usize) {
     extern "C" {

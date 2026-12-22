@@ -11,7 +11,6 @@ use crate::Board;
 
 const EVAL_CACHE_BITS: u32 = 22;
 const EVAL_CACHE_SIZE: usize = 1 << EVAL_CACHE_BITS;
-const EVAL_CACHE_MASK: usize = EVAL_CACHE_SIZE - 1;
 
 /// One slot in 8 bytes: bit 63 = occupied, then the key's high
 /// 64 - EVAL_CACHE_BITS bits (the low bits are the slot index, so index and
@@ -44,7 +43,7 @@ pub(crate) struct EvalCache {
     /// miss the TLB. At 8 MB, 8.4% of NNUE evals in 12M-node searches
     /// recomputed a position evicted earlier in the same search; at 32 MB
     /// 3.6% (docs/research-2026-12-12-eval-less.md).
-    entries: crate::hugemem::HugeBuf<Entry>,
+    entries: crate::hugemem::HashTable<Entry>,
     /// Pawn-structure memo consulted on eval-cache misses (exact; see eval.rs).
     pawns: PawnTable,
 }
@@ -52,11 +51,11 @@ pub(crate) struct EvalCache {
 impl EvalCache {
     pub(crate) fn new() -> Self {
         // SAFETY: the all-zero `Entry` is `Entry::EMPTY`.
-        Self { entries: unsafe { crate::hugemem::HugeBuf::zeroed(EVAL_CACHE_SIZE) }, pawns: PawnTable::new() }
+        Self { entries: unsafe { crate::hugemem::HashTable::zeroed(EVAL_CACHE_SIZE) }, pawns: PawnTable::new() }
     }
 
     pub(crate) fn clear(&mut self) {
-        self.entries.fill(Entry::EMPTY);
+        self.entries.all_mut().fill(Entry::EMPTY);
         self.pawns.clear();
     }
 
@@ -64,7 +63,7 @@ impl EvalCache {
     /// is made, so the child's probe does not stall). A pure hint.
     #[inline(always)]
     pub(crate) fn prefetch(&self, key: u64) {
-        let ptr = &self.entries[key as usize & EVAL_CACHE_MASK] as *const Entry;
+        let ptr = self.entries.at(key) as *const Entry;
         #[cfg(target_arch = "aarch64")]
         // SAFETY: PRFM is a hint; it never faults or writes memory.
         unsafe {
@@ -82,7 +81,7 @@ impl EvalCache {
     /// `key` must be the zobrist key of `board` (as maintained by search).
     #[inline(always)]
     pub(crate) fn eval(&mut self, board: &Board, key: u64) -> i32 {
-        match self.entries[key as usize & EVAL_CACHE_MASK].get(key) {
+        match self.entries.at(key).get(key) {
             Some(eval) => eval,
             None => self.miss(board, key),
         }
@@ -101,7 +100,7 @@ impl EvalCache {
             None => eval_for_side_cached(board, &mut self.pawns),
         };
         if let Ok(e) = i16::try_from(eval) {
-            self.entries[key as usize & EVAL_CACHE_MASK] = Entry(Entry::tag(key) | e as u16 as u64);
+            *self.entries.at_mut(key) = Entry(Entry::tag(key) | e as u16 as u64);
         }
         eval
     }
