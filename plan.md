@@ -68,6 +68,9 @@ the arm starts by itself when `cte-s2` ends (~12:33). Tool fixes are on c1a2e8a4
 no class of extensions is clearly wasted. Its policy screen could not even see a known −47 loser: do not reuse it for small changes. **Blind 100k-500k study, interim:** cannot reproduce a scaling deficit outside games
 (move agreement gains 100k to 500k: ours +0.039, Clover +0.050, ±0.037); 21 ±14 Elo in games is at most a one-off step below 500k. Suspects under test on GitHub: late-move reductions too timid at high depth, history terms that grow with search length, saturated capture history.
 
+**OpenBench trial, both controls right (22 Dec 12:10 UTC).** Control 2, `cut-fail-1024` (known loss): H0 at 2,502 games, −2.9 [−9.8, +4.0]. Control 1 (known gain) passed at 500 games. **Adaptive LMR
+rejected:** H0 at 1,970 games, −4.6 [−12.6, +3.4]; its fixed-node +2.3 did not carry over, and no better signal was found. The sealed forecast for it was 13%. Reopen only with a new signal that adds to the inputs LMR already uses.
+
 ### Follow-up on search and nets (22 Dec, recommendations for review)
 
 - **Late switches.** At `research/late-switch` (68622541) the census reaches 2M
