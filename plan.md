@@ -464,6 +464,7 @@ threat rows gain (0.00044), but the frozen shipped net shows none (+2.0 ±1.0e-5
 trained; the limit was about 2% on either path. Borderline: reopen if the lookup gets cheaper, or after a bigger GPU makes a 1/10 arm cheap. Data: `~/rustduck-data/ne-pawn-1222`.
 **`revisit-cheap-margins` (665561a1): parked, 22 Dec 14:55 UTC.** The refitted table is level at 100k fixed nodes against its base 023654fd: −1.2 ±8.8 over 1,796 games (laptop), and it costs about 2-3% cycles, so
 timed play should be slightly negative. No OpenBench screen. Reopen only with a table that adds information the net and correction history lack.
+**`revisit-qs-caphist` (84ee2931): rejected on OpenBench #48, 22 Dec 15:39 UTC.** Capture history also ordering quiescence and ProbCut captures: −3.7 [−11.1, +3.8] at 10+0.1, 2,264 games, SPRT [0, 10] accepted H0. Closed.
 **Table-cutoff ideas and data probes: 22 Dec 15:20 UTC (`ideas2-diag` a2154c0e, run 51066943809, 100k fixed nodes, rule fixed first: below 0 is dead).** `search-near-table-cut-r1` (accept a table bound up to 4 plies too
 shallow with a 100 cp margin): **rejected, −10.6 [−16.8, −4.5]**, 3,660 games; it made 5x fewer wrong verdicts per node saved than its control yet lost as much (−9.6), so such verdict counts do not predict Elo.
 `search-child-tt-cut-r1` (cut through a child's table entry): **dead by the rule, −0.9 [−8.6, +6.8]**, 2,316 games; a gain up to about +7 is not excluded. Also dead on diagnostics: history penalty by evidence
