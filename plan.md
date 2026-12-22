@@ -29,7 +29,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 | Null-move verification | – | closed (entry below) | – |
 | Stalemate fix `corr-stalemate-1222-r2` (the repetition fix is closed) | reviewer | review | non-regression gate |
 | PGO release build `pgo-release-1222` | reviewer | review | dry run of the release workflow, merge |
-| Neuron order refit in `netloop.py` `layout-refit-1222` d0ee6cda | merge queue | speedup lane | – |
+| Speed run 3 (six agents) | speed agents, one reviewer | their wins | speedup lane, one at a time |
 | Profile, shared net copy, BOLT, `MovePicker::next` split | – | done: nothing to nominate | – |
 | Cheaper final layers | – | closed for now (entry below) | – |
 | Queen routing `q4`: 4,000 games (OpenBench 62), seed 2 | coordinator | games ~18:30, training tonight | rule in the entry below |
@@ -522,6 +522,9 @@ on warsaw (AVX2) and −2.7 to −3.7% on six GitHub CPU types, both paths. `pgo
 **Null-move verification: closed without games, 22 Dec 19:42 UTC (`revisit-nmp-verify` 76daa26f, reviewed).** The code is right this time, and it overturns 0.2-0.3% of null cutoffs from depth 10; a 3M-node search calls the overturned
 cutoff wrong in 31 of 50 (games) and 24 of 50 (endgames), against 4 and 2 of 50 confirmed ones. But those positions are mostly decided already: where the best move changed (148 of 1,200) it was better in 25 and worse in 36, no
 zugzwang that main misses was found, and endgames cost +3 to +4% nodes. Expected about −1 Elo, 3% chance to pass.
+**Speed run 3 (owner, 22 Dec 20:25 UTC): six agents on exact speed**, one standing reviewer, wins merged one at a time through the speedup lane. *Merged 21:00 UTC:* a move's NNUE feature changes packed into two words (414bfd73):
+cycles per node −1.46 ±0.89% AVX-512, −2.21 ±0.44% AVX2, instructions −3.8 / −3.0%; found by the agent that read the code without our history. *In review:* the handcrafted evaluation's sums are no longer updated while a net is
+attached (AVX-512 −1.9 ±1.4%, instructions −2.0 / −1.6%). *Being timed:* a rewritten move picker. The net layouts q4 and l5 conflict in `push_move`: a resolution is saved in `~/rustduck-data/q4-games`.
 **Fresh speed profile, 22 Dec 19:50 UTC (f2e38ed5, desktop; AVX-512 / AVX2): nothing to nominate.** 2050 / 2385 cycles per node; instruction delivery loses 30 / 27% of the CPU's slots (why PGO helps). Net 47 / 50%, `negamax` 14 /
 13.5%, `MovePicker::next` 7.5 / 6.9% (first quiet scoring 3.7 / 3.7, repeated selection 3.2 / 2.6). *One shared net copy between processes* (`speed-prof` 9a69b37b, Linux): 1 engine +0.7 / +0.3% (slower), 2 −0.8 / −0.7%, 4 −2.1 /
 −2.8%, 6 −3.8 / −5.1%; fails the pre-set rule, **parked**: it only pays when four or more engines run at once. *BOLT on top of PGO:* +0.1 ±1.3 / −1.9 ±1.7%, closed. *Branch-free move selection* and *heap on 2 MB pages:* no gain, closed.
