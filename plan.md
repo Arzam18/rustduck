@@ -38,6 +38,11 @@ order hierarchical sharing, queen-aware routing, en-prise target.
   time, ready first runs first), not MCTS's. New from the 1/10 chain, loss only (games pending, tests 41 and 42): 1.5x training
   (`len15`) val-g19 0.019369 vs 0.019463; a third of the unique data at equal training (`sub102`) **0.019835, worse by 0.00037**,
   about as much as dropping WDL-skip (−13 Elo).
+- **En-prise target: probe gate passed (22 Dec 00:50 UTC, held-out half of val-g19).** The shipped net knows little of the mask (best probe
+  R2 0.48), yet a transformer layer of the same shape can learn it almost exactly (R2 0.998, blocked lines 0.996), so it is learnable but
+  missing. In the full-size threat net the true mask is worth −0.000072 ±0.000019 loss, and the learned mask keeps 99% of that.
+  Untested: the cost of sharing neurons with the eval. 1/10 arm `tt-s1` (loss weight 0.02) after n1's arm, ~05:00-07:30 UTC, against
+  the shared control `ctl-s1`.
 - **Queen-aware routing: dropped at sizing (22 Dec 00:20 UTC; `nets-queen-routing`, `docs/archive/queen-routing-2026-12-21.md`).** Only
   11.3% of perspectives would change expert (the lowest band never faces a queen, the top one always does), and no held-out gain
   showed. The proxy also missed bands known to help, so this is no support, not proof. **By-product:** 14 of the 64 blocks (bands 2 and
