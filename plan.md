@@ -41,8 +41,10 @@ order hierarchical sharing, queen-aware routing, en-prise target.
 - **En-prise target: probe gate passed (22 Dec 00:50 UTC, held-out half of val-g19).** The shipped net knows little of the mask (best probe
   R2 0.48), yet a transformer layer of the same shape can learn it almost exactly (R2 0.998, blocked lines 0.996), so it is learnable but
   missing. In the full-size threat net the true mask is worth −0.000072 ±0.000019 loss, and the learned mask keeps 99% of that.
-  Untested: the cost of sharing neurons with the eval. 1/10 arm `tt-s1` (loss weight 0.02) after n1's arm, ~05:00-07:30 UTC, against
-  the shared control `ctl-s1`.
+  **Closed (22 Dec 05:12 UTC):** the 1/10 arm `tt-s1` (weight 0.02) learned the mask (R2 0.94) but val-g19 loss got worse, **0.019909 vs
+  0.019353** for the control (+0.00056, ~18x the seed gap; T80 March agrees). The mask takes width the eval needs: 256 neurons give 70% of it, 512
+  give 95%. By the rule fixed beforehand no second seed and no games. One seed, one weight. Branch `nets-threat-target`,
+  `docs/archive/threat-target-2026-12-21.md`. Reopen only with a way to add the mask without taking width.
 - **1/10 calibration games (22 Dec 03:40 UTC, 200k nodes, 2,000 games each vs `l05`):** 1.5x training (`len15`) **+18.1 [+9.9, +26.3]**; a third of
   the unique data at equal training (`sub102`) **−19.5 [−27.8, −11.2]**. Loss had ranked both correctly. At full scale the answers are
   smaller: longer training +12 (20 Dec) then −4 (21 Dec), 3x unique T80 +5.3 ±3.9. So 1/10 gets the direction of data and length questions right but
