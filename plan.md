@@ -35,10 +35,11 @@ make layout refitting routine, and bring forward the timed MCTS tactical probe. 
 | Layout refit routine | **Adopted**: a step of the net pipeline, after the `sp-layers` review. |
 | Baseline, layout, PGO, both; unseen positions; AVX2 and AVX-512 | **Adopted** as the check before the one speed gate. |
 | Rounding, then one sharing retry | **Already planned.** 86% of the export loss is the output layer at scale 64, so a finer output scale comes first; quantisation-aware tuning only if that stalls. |
-| Combined match nominates only | **Adopted.** Slowdowns A and B: the finished single tests (1,004 and 1,002 games) read −92.4 ±10.3 and −77.5 ±11.1; the earlier −101 / −69 was partial. Either switch alone runs the same code (0.6 extra work, `src/search.rs:569` on the combo branch), so the true sizes are equal. The 14.9 ±15.2 gap (p = 0.054) is borderline chance, or a small bias between the two sides of a test (A slowed the dev side, B the base side). If the blocks show the same sign, test the engine against itself before using the method. |
+| Combined match nominates only | **Closed, 22 Dec 16:25 UTC: the calibration failed** (entry below). |
 | MCTS tactical probe next | **Adopted**: fix the time overrun, review, then a timed match, ahead of other new MCTS work. Batch and thread jobs already running finish. |
 | MCTS threads: equal total simulations first | **Adopted**, after the memory-growth fix. |
 | MCTS mixing rule by position type | **Later**, after the equal-weight comparison (question 8); judged by games only. |
+| Rustduck root challengers | **Pilot complete** ([run 51103178951](https://github.com/dukky/engine-learning/actions/runs/51103178951), 80 ms/move, 16 games each). Runner-up vs plain Rustduck 1–15–0. p1b vs runner-up 1–13–2. MCTS nominee vs runner-up 0–14–2. Reciprocal Rustduck verification vs MCTS alone 11–5–0. No time or illegal-move losses. Before a strength claim, test the reciprocal arm against full-budget Rustduck, the all-Rustduck shortlist and ordinary MCTS. For model-first search, measure shortlist coverage with p1b before scaling. |
 | Look for a 20% cheaper evaluation | **Not as a search for narrower nets**: `sp-shape` found none likely to pay at equal time. The open part is the layers after the transformer (12-16% of cycles): a cheaper head such as H1 = 16 is unmeasured; time it on CPU first. |
 
 ### Coordinator handoff, 22 Dec (Codex and Sol)
@@ -456,6 +457,11 @@ Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
 **King buckets `kb64-l5`, seed 1: PASSED the 1/10 screen, 22 Dec 14:52 UTC.** val-g19 **0.019296** against 0.019353 for `ctl-s1` (pass line 0.019323); T80 March 0.023767 against 0.023776, almost level, so
 expect less than the headline. Ahead at every epoch on val-g13. Next: seed 2 with its own control `ctl-s2` (tonight's queue, if the owner gives the desktop), the two-seed mean must be <= −0.000030; then
 2,000 fixed-node games, a timed screen, and only then a full-size run, which is the owner's decision. `q4-s1` (queen routing) started 14:52, due about 17:10.
+**Combined match (several switches in one match): calibration FAILED, 22 Dec 16:25 UTC; closed (OpenBench 49-60, 7,226 games, `combo-factorial-1222`).** Alone / combined Elo: slowdown −92.4 / −79.8, singular
+off −49.5 / −30.7, no PV cutoffs +35.9 / +11.8, second slowdown removed +77.5 / +75.1. Every sign is right and so is the rough order, but the sizes disagree (joint p < 0.001; PV cutoffs by 3.6 standard
+errors). The pre-written rule makes a fail final, so `batch-1` is not played. The two identical slowdowns agree in the combined match, so the earlier gap was not a bias between sides. Likely cause, not shown: a
+change is worth a different amount when others are switched too (PV cutoffs with singular extensions off), which this design cannot separate. Errors of 12-24 Elo rule it out for +2 changes with such large
+partners; small changes may interact less, but that is untested. Use instead: single screens, and stacks played as one change.
 **King-bucket games, rule fixed 22 Dec 16:00 UTC before the first game.** `l5-s1` against `ctl-s1`, 4,000 games at 100k fixed nodes, Hash 256, on OpenBench behind the combined test (`games-kb64-l5-1222` cf60a817 against
 c1a2e8a4; same code, only the layout constant and the net differ; both match the trainer to 0.25 cp on 2,000 positions). Resolves about ±6 Elo; the loss gain suggests ~+5. Brought forward from after seed 2 because
 OpenBench is free; it does not replace seed 2. Upper bound below 0: stop, no seed 2. Otherwise seed 2 runs as planned and the two results are read together. One seed: seed noise is part of any difference.
