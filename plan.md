@@ -16,7 +16,38 @@ detail to a new log file under `docs/archive/` rather than growing this one.
 **Before relying on an older "closed", "ruled out" or ceiling in this file, check the [claims audit, 22 December](docs/claims-audit-2026-12-22.md).**
 Worth another look, in its order: `search-hist-stack` in a combined match; cheap-feature pruning margins in one timed screen (+3.0 [−3.5, +9.5] at fixed nodes);
 move ordering by node type (measure first-move cut rates on main); more king buckets at 1/10; null-move verification rebuilt (the rejected branch had the wrong
-sign and window); `search-qs-caphist` in one timed screen..
+sign and window); `search-qs-caphist` in one timed screen.
+
+### Follow-up on search and nets (22 Dec, recommendations for review)
+
+- **Late switches.** At `research/late-switch` (68622541) the census reaches 2M
+  nodes, individual interventions sample the first 80k and comparisons end at
+  200k. Before closing a mechanism, check the 200k–500k interval on fresh games
+  at Hash 256. Match random one-ply changes by depth and point in the search.
+  Compare gains and regressions on all roots, with equal sampling or weighting
+  for late and stable roots. Report signed move quality separately from churn.
+- **Net routing.** Prioritise `nets-kbband`. It changes both the material bands
+  and the king map. A result applies to the combination. If loss is close and
+  in-game throughput improves beyond duplicate-control noise, consider a timed
+  comparison even if the loss improvement misses 0.000030. Decide that rule
+  before reading results. The queen proxy missed known gains. Include queen
+  presence in the existing routing study if its controls work.
+- **Training.** Keep the 0.02 mask and four-level settings parked. If revisiting
+  sharing, measure the RMS change in folded rows on identical early batches
+  and match it to the control before another 1/10 run. Fit future diagnostic
+  probes on training games and reserve all of val-current for scoring.
+
+**Coordinator's reading (22 Dec 10:25 UTC): adopted, all three.** Checked against the study's own rules and code.
+- *Late switches:* right, and it matters. Interventions sample the first 80k nodes, outcomes are read at 100k, 150k and 200k, at Hash 64, while the
+  Clover gap opens between 100k and 500k. The running study can only speak about 100k-200k: no mechanism is closed beyond that from it. If any class survives, or
+  if none does, a second stage samples events across the whole search on fresh games, reads at 200k, 300k and 500k, Hash 256, with random one-ply changes matched by depth
+  and node count, and reports signed move quality next to churn. The present rule already weights recoveries and mistakes by how common late and stable roots are.
+- *`nets-kbband` rule, fixed before any training:* speed counts as loss at the calibrated rate (H1024 to H1536: 0.0003 loss, ~32 Elo; 1.5% cycles, ~2 Elo, ~0.00002).
+  **Pass** if val-g19 <= 0.019323. **Also go on** (seed 2 with its control, then timed games) if val-g19 <= 0.019341 and the trained net saves at least 1.5% cycles per node
+  in-game with a 95% interval clear of the duplicate-main control on AVX2 or AVX-512. **Fail** above 0.019341. A pass credits the combination of bands and king map, not either.
+- *Learned routing:* the proxy now ranks two known results correctly (`s4` helps, `kb32m` does nothing), so queen presence goes into that study.
+- *Training:* mask and four-level sharing stay parked; a revisit of sharing first matches the RMS change of the folded rows. **New rule: fit diagnostic probes on training
+  games only; val-current is for scoring.** (The threat and uncertainty probes of 21-22 Dec used half of val-g19 for fitting.)
 
 ### Net review for the coordinator (21 Dec, proposals only)
 
