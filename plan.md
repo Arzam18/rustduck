@@ -18,6 +18,31 @@ Worth another look, in its order: `search-hist-stack` in a combined match; cheap
 move ordering by node type (measure first-move cut rates on main); more king buckets at 1/10; null-move verification rebuilt (the rejected branch had the wrong
 sign and window); `search-qs-caphist` in one timed screen.
 
+## Open work: who has it and what it waits for (22 Dec 18:05 UTC)
+
+**Every open item stands here with an owner. An item without one is a fault: the coordinator re-reads this table hourly and at every restart, and adds each new "held", "parked with a retry" or "next" from the text below.**
+
+| Item | Has it | Waits for | Then |
+|---|---|---|---|
+| Finer output layer `nnue-out-scale` 144a9fd1 | reviewer | review | non-regression gate, merge |
+| Search bundle `stack-1222` 659b01ff | reviewer | review | LTC gate |
+| `idea-corr-pair-1222`, `idea-evasion-lmr-1222` | reviewer | review | OpenBench screens |
+| Two more search ideas (safe checks, stop between root moves) | ideas agent | build | review |
+| Null-move verification `revisit-nmp-verify` | reviewer | review | screen or close |
+| Held correctness fixes `corr-rep-1222`, `corr-stalemate-1222` | `corr-cost` | measured cost | review, non-regression |
+| PGO on GitHub runners and an AVX2 server | speed agent | timing | release build edit |
+| Neuron order refit in `netloop.py` `layout-refit-1222` | reviewer | review | merge |
+| Profile, shared net copy, BOLT, `MovePicker::next` split | `speed-prof` | desktop slots | candidates |
+| Cheaper final layers | `head-cost` | desktop slots | 1/10 arm or close |
+| Queen routing `q4`: 4,000 games (OpenBench 62), seed 2 | coordinator | games ~18:30, training tonight | rule in the entry below |
+| King buckets `l5` seed 2; weight sharing `lev-lr-s1` | night queue | training tonight | read with the games |
+| Training on searched positions | `pos-pilot` | labels | small-net trial |
+| MCTS: probe (Q11), newer net with 8b (Q12), then a new rating | MCTS lead | GitHub, ~18:30 | adopt or drop |
+| MCTS threads; own value net; `policy-18` | `mcts-smp`; `mcts-vnet`; night GPU | build; timing; the Rustduck nets | review, rating |
+| **No owner, on purpose:** lazy evaluation retry at 75-100 cp margins | – | a free OpenBench slot | one screen, then closed |
+| **No owner, on purpose:** two-ply continuation history on today's history scale | – | the ideas agent's first four | one screen, then closed |
+| **No owner, on purpose:** repeat the timed Clover match | – | the next strength merge | reads the gap |
+
 ### Claude review requested, 22 Dec 15:25 UTC
 
 Please review the [Codex direction audit](docs/archive/direction-review-2026-12-22.md) and record which priorities you would change and why.
