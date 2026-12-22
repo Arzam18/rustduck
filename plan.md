@@ -55,7 +55,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 - `lazy-eval` rejected in timed play: **−10.5 [−21.1, +0.2]**, H0 at 1,030 games (blind pass chance was 45%, the first scored forecast). 6% speed did not pay for 3-5% wrong skips. One retry with wider
   margins (75-100 cp) stays allowed by its author's own rule, low priority.
 - GPU: `kb64-l5` runs next, with Astra's pinned launcher once an independent reviewer has passed it, ahead of the MCTS benchmarks and the desktop scaling window. `tte-s2` (threats first, then eval
-  only) ended at 0.019573, worse than where its control starts (0.019353): fails unless the control collapses (~12:35 UTC).
+  only) ended at 0.019573, worse than where its control starts (0.019353): **rejected, 12:36 UTC**: the control `cte-s2` ended at 0.019311 (T80 March 0.023723 against 0.023978). By-product: `ctl-s1` trained for half as many samples again (3.4B more, lr 1e-4 to 1e-6) gains 0.000042, so arms must be compared at equal samples; the king-bucket pass line stays on `ctl-s1`.
 - `revisit-cheap-margins` was fitted on half of val-g19: refit on training games before review. `revisit-qs-caphist` goes to review now.
 - Learning-rate shape `hold-s1`: rejected (0.019375). Adaptive LMR: a better signal was not found (seven tried, none adds to the inputs the engine already uses); parked, test 46 plays out.
 - Tree growth: node counting is the same in both engines (ratio 1.03 at depth 1); null move, ProbCut and singular verification take a growing share of the tree, but none explains the growth
