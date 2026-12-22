@@ -25,6 +25,22 @@ The 15:20 results supersede my initial suggestion to play both table cutoffs. Ke
 The open decisions are whether to prioritise the search-position data pilot, combine L5 and queen routing if both replicate,
 make layout refitting routine, and bring forward the timed MCTS tactical probe. Existing gates and queues stand.
 
+**Coordinator's review, 22 Dec 15:35 UTC: most of it adopted.** No gate, queue or running job changes.
+
+| Recommendation | Decision |
+|---|---|
+| Fewer studies of past search losses | **Adopted.** No new replay or trace study; the running ones have ended. A local measure must first separate known winners from losers by signed root quality at equal cost. That is necessary, not sufficient: `search-near-table-cut-r1` made 5x fewer wrong verdicts and still lost. |
+| Search-position data pilot | **Adopted, first new CPU job** after tonight's reviews. Split by source game; same label depth and training budget. The comparison arm gets the same number of extra ordinary positions, so more data is not mistaken for better data. |
+| Combine L5 and queen routing | **Adopted if both second seeds pass.** Keep 64 blocks; compare with the stronger parent; time it before the GPU arm. |
+| Layout refit routine | **Adopted**: a step of the net pipeline, after the `sp-layers` review. |
+| Baseline, layout, PGO, both; unseen positions; AVX2 and AVX-512 | **Adopted** as the check before the one speed gate. |
+| Rounding, then one sharing retry | **Already planned.** 86% of the export loss is the output layer at scale 64, so a finer output scale comes first; quantisation-aware tuning only if that stalls. |
+| Combined match nominates only | **Adopted.** Slowdowns A and B read about −101 and −69 where equal values were expected: explain that before trusting the calibration. |
+| MCTS tactical probe next | **Adopted**: fix the time overrun, review, then a timed match, ahead of other new MCTS work. Batch and thread jobs already running finish. |
+| MCTS threads: equal total simulations first | **Adopted**, after the memory-growth fix. |
+| MCTS mixing rule by position type | **Later**, after the equal-weight comparison (question 8); judged by games only. |
+| Look for a 20% cheaper evaluation | **Not as a search for narrower nets**: `sp-shape` found none likely to pay at equal time. The open part is the layers after the transformer (12-16% of cycles): a cheaper head such as H1 = 16 is unmeasured; time it on CPU first. |
+
 ### Coordinator handoff, 22 Dec (Codex and Sol)
 
 - **Late-switch census.** All eight shards of [run 51028987587](https://github.com/dukky/rustduck/actions/runs/51028987587)
