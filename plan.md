@@ -456,6 +456,9 @@ Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
 **King buckets `kb64-l5`, seed 1: PASSED the 1/10 screen, 22 Dec 14:52 UTC.** val-g19 **0.019296** against 0.019353 for `ctl-s1` (pass line 0.019323); T80 March 0.023767 against 0.023776, almost level, so
 expect less than the headline. Ahead at every epoch on val-g13. Next: seed 2 with its own control `ctl-s2` (tonight's queue, if the owner gives the desktop), the two-seed mean must be <= −0.000030; then
 2,000 fixed-node games, a timed screen, and only then a full-size run, which is the owner's decision. `q4-s1` (queen routing) started 14:52, due about 17:10.
+**King-bucket games, rule fixed 22 Dec 16:00 UTC before the first game.** `l5-s1` against `ctl-s1`, 4,000 games at 100k fixed nodes, Hash 256, on OpenBench behind the combined test (`games-kb64-l5-1222` cf60a817 against
+c1a2e8a4; same code, only the layout constant and the net differ; both match the trainer to 0.25 cp on 2,000 positions). Resolves about ±6 Elo; the loss gain suggests ~+5. Brought forward from after seed 2 because
+OpenBench is free; it does not replace seed 2. Upper bound below 0: stop, no seed 2. Otherwise seed 2 runs as planned and the two results are read together. One seed: seed noise is part of any difference.
 **Speed, 22 Dec 14:25 UTC (`sp-layers`, 4ef4bcdf, exact, bench 121535):** the neuron order that groups co-active inputs still dated from the 14 Dec net; refitting it cuts non-zero chunks from 93.7 to 76.1 of
 384 and cycles per node by 0.95% [0.69, 1.17] on AVX-512 and 1.00% [0.78, 1.22] on AVX2: under the 1.5% bar alone, so it is bundled. PGO on top adds ~2%, but was trained on the timed workload: retime on
 other positions. **Refit the order at every net change.** Closed: reusing the parent's sums, skipping zero second-layer inputs, prefetching first-layer weights. Next: review, then layout + PGO as one speed gate.
