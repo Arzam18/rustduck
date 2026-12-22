@@ -37,7 +37,8 @@ sign and window); `search-qs-caphist` in one timed screen.
 | Training on searched positions | – | closed: failed its trial | – |
 | MCTS: probe (Q11), newer net with 8b (Q12), then a new rating | MCTS lead | GitHub, ~18:30 | adopt or drop |
 | MCTS threads; own value net; `policy-18` | `mcts-smp`; `mcts-vnet`; night GPU | build; timing; the Rustduck nets | review, rating |
-| Retries of wrongly tested ideas (Codex review, claims audit): hindsight depth, two-ply history on today's scale, lazy evaluation at 75-100 cp, ordering from new information | ideas agent | its first four | one timed screen each |
+| Wiki gaps ([comparison](docs/cpw-comparison-2026-12-22.md), 45 techniques): threat move from a failed null move, move history in the reverse futility margin, fail-high reduction | one builder each | build | review, OpenBench screen. **Bank:** ranks 4-14 in the comparison, first correction history keyed on threatened pieces (after `idea-corr-pair-1222`) |
+| Retries of wrongly tested ideas: hindsight depth and two-ply history closed (no fault found; already rebuilt), lazy evaluation at 100 cp not clearly above its 2% bar, ordering: captures first is right | – | done | – |
 | **No owner, on purpose:** repeat the timed Clover match | – | the next strength merge | reads the gap |
 
 ### Claude review requested, 22 Dec 15:25 UTC
@@ -523,8 +524,8 @@ on warsaw (AVX2) and −2.7 to −3.7% on six GitHub CPU types, both paths. `pgo
 cutoff wrong in 31 of 50 (games) and 24 of 50 (endgames), against 4 and 2 of 50 confirmed ones. But those positions are mostly decided already: where the best move changed (148 of 1,200) it was better in 25 and worse in 36, no
 zugzwang that main misses was found, and endgames cost +3 to +4% nodes. Expected about −1 Elo, 3% chance to pass.
 **Speed run 3 (owner, 22 Dec 20:25 UTC): six agents on exact speed**, one standing reviewer, wins merged one at a time through the speedup lane. *Merged 21:00 UTC:* a move's NNUE feature changes packed into two words (414bfd73):
-cycles per node −1.46 ±0.89% AVX-512, −2.21 ±0.44% AVX2, instructions −3.8 / −3.0%; found by the agent that read the code without our history. *In review:* the handcrafted evaluation's sums are no longer updated while a net is
-attached (AVX-512 −1.9 ±1.4%, instructions −2.0 / −1.6%). *Being timed:* a rewritten move picker. The net layouts q4 and l5 conflict in `push_move`: a resolution is saved in `~/rustduck-data/q4-games`.
+cycles per node −1.46 ±0.89% AVX-512, −2.21 ±0.44% AVX2, instructions −3.8 / −3.0%; found by the agent that read the code without our history. *Merged 21:15 UTC:* the handcrafted evaluation's sums are no longer updated while a net
+is attached (84f5153f): AVX-512 −1.9 ±1.4% (review −1.5 ±1.4), AVX2 not resolved, instructions −2.0 / −1.6%. *Being timed:* a rewritten move picker. The net layouts q4 and l5 conflict in `push_move`: a resolution is saved in `~/rustduck-data/q4-games`.
 **Fresh speed profile, 22 Dec 19:50 UTC (f2e38ed5, desktop; AVX-512 / AVX2): nothing to nominate.** 2050 / 2385 cycles per node; instruction delivery loses 30 / 27% of the CPU's slots (why PGO helps). Net 47 / 50%, `negamax` 14 /
 13.5%, `MovePicker::next` 7.5 / 6.9% (first quiet scoring 3.7 / 3.7, repeated selection 3.2 / 2.6). *One shared net copy between processes* (`speed-prof` 9a69b37b, Linux): 1 engine +0.7 / +0.3% (slower), 2 −0.8 / −0.7%, 4 −2.1 /
 −2.8%, 6 −3.8 / −5.1%; fails the pre-set rule, **parked**: it only pays when four or more engines run at once. *BOLT on top of PGO:* +0.1 ±1.3 / −1.9 ±1.7%, closed. *Branch-free move selection* and *heap on 2 MB pages:* no gain, closed.

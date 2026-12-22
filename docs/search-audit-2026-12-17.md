@@ -88,7 +88,7 @@ the queue in early November.
 | lmr-protect-linear | linear protection term | 26 Nov | STC | -2.2 | 4,992 | rejected; LTC rerun deferred |
 | tree-lmr-all-node | one more ply at expected all-nodes | 26 Nov | LTC | -6.4 [-13.8, 0.9] | 2,160 | rejected (+10.1 at fixed nodes) |
 | spsa-dir-lmrbase | LMR table base 500 -> 600 | 4 Dec | LTC | +2.3 [-1.1, 5.8] cap | 9,576 | rejected (positive estimate) |
-| search-behind-partial-r | partial reduction for moves behind at root | 6 Dec | LTC | -3.3 | 2,664 | rejected (+12.9 at 50k nodes) |
+| search-behind-partial-r | use the result of an unfinished iteration (wording corrected 22 Dec) | 6 Dec | LTC | -3.3 | 2,664 | rejected (+12.9 at 50k nodes) |
 | search-depth-caplmr | capture LMR by depth | 6 Dec | stcm | -4.1 | 4,032 | rejected |
 | lmr-root-close / lmr-root-pv | less reduction for root moves close to best / PV moves 2-4 | 14-15 Dec | stcm | -4.3; -0.8 | 6,336; 17,856 | rejected |
 | screen arms | extra late reduction; history protection | 14 Dec | fixed | -2.1; -2.3 (control +4.9) | 2,000 each | closed |
