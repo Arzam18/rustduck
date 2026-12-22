@@ -20,8 +20,6 @@ sign and window); `search-qs-caphist` in one timed screen.
 
 ## Open work: who has it and what it waits for (22 Dec 18:05 UTC)
 
-**Every open item stands here with an owner. An item without one is a fault: the coordinator re-reads this table hourly and at every restart, and adds each new "held", "parked with a retry" or "next" from the text below.**
-
 | Item | Has it | Waits for | Then |
 |---|---|---|---|
 | Finer output layer `nnue-out-scale` 144a9fd1 | reviewer | review | non-regression gate, merge |
