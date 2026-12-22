@@ -9,6 +9,7 @@ mod eval_params;
 mod hugemem;
 mod movegen;
 mod nnue;
+mod picklist;
 mod psqt;
 mod search;
 mod syzygy;

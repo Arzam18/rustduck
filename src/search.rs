@@ -1,3 +1,6 @@
+use crate::picklist::{take_best, Scored, PICK_CAP};
+#[cfg(target_arch = "x86_64")]
+use crate::picklist::QuietInputs;
 use super::*;
 use crate::movegen::{threat_maps, CheckInfo, ThreatMaps};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
@@ -719,10 +722,10 @@ struct PickerBufs {
     // need a malus, so a cutoff move never enters either list.
     quiets_tried: Vec<Move>,
     captures_tried: Vec<Move>,
-    good_captures: Vec<(Move, i32)>,
-    priority_quiets: Vec<(Move, i32)>,
-    quiets: Vec<(Move, i32)>,
-    bad_captures: Vec<(Move, i32)>,
+    good_captures: Vec<Scored>,
+    priority_quiets: Vec<Scored>,
+    quiets: Vec<Scored>,
+    bad_captures: Vec<Scored>,
     /// Quiet moves in generation order, scored when the quiet stage starts.
     unscored_quiets: Vec<Move>,
 }
@@ -740,14 +743,11 @@ impl PickerBufs {
     }
 }
 
-/// Capacity every picker list is reserved to.
-const PICK_CAP: usize = 256;
-
 /// Append `e0` to `v0` if `to0`, else `e1` to `v1`, without a branch on
 /// `to0`: both values are written into spare capacity and only one length
 /// moves. Same contents as the branchy push.
 #[inline(always)]
-fn push_either(v0: &mut Vec<(Move, i32)>, v1: &mut Vec<(Move, i32)>, to0: bool, e0: (Move, i32), e1: (Move, i32)) {
+fn push_either(v0: &mut Vec<Scored>, v1: &mut Vec<Scored>, to0: bool, e0: Scored, e1: Scored) {
     let (n0, n1) = (v0.len(), v1.len());
     assert!(n0 < v0.capacity() && n1 < v1.capacity());
     // SAFETY: both slots are inside the capacity (checked above), and the
@@ -805,7 +805,8 @@ impl Drop for MovePicker {
 
 impl MovePicker {
     /// A picker over the moves the caller generated into `moves` (`captures_only`
-    /// as given to the generator). It is returned by value, not as an `Option`,
+    /// as given to the generator); only the tactical ones are left there.
+    /// It is returned by value, not as an `Option`,
     /// so that it is built where it stays: moving it out of an `Option` reads
     /// fields that were just written one by one back with wide loads, which
     /// stalls on the store buffer.
@@ -818,7 +819,7 @@ impl MovePicker {
         killers: &[Option<Move>; 2],
         pawn_slot: Option<usize>,
         captures_only: bool,
-        moves: &[Move],
+        moves: &mut Vec<Move>,
     ) -> Self {
         let mut bufs = PICKER_BUF_POOL
             .with(|pool| pool.borrow_mut().pop())
@@ -849,31 +850,42 @@ impl MovePicker {
             pawn_slot,
         };
 
+        let b = &mut **picker.bufs;
+        // Captures and queen promotions stay in `moves`, ordinary quiets
+        // go to their own list, both in generation order.
+        let them = board.bb.occ[color_index(side.opposite())];
+        if crate::emit::split_tactical(moves, &mut b.unscored_quiets, them, tt_move) {
+            picker.tt_move = tt_move;
+        }
+        // Per mover, the victims a capture-only node need not look at: with a
+        // pawn guarding a victim worth over a pawn less than the mover, the
+        // exchange loses whatever follows.
+        let mut lost = [0u64; 8];
+        if captures_only {
+            let guarded = crate::movegen::pawn_attacks(board, side.opposite());
+            let v = &board.bb.pieces[color_index(side.opposite())];
+            lost[1] = guarded & v[0];
+            lost[2] = lost[1];
+            lost[3] = guarded & (v[0] | v[1] | v[2]);
+            lost[4] = guarded & (v[0] | v[1] | v[2] | v[3]);
+        }
         for mv in moves.iter().copied() {
-            if Some(mv) == tt_move {
-                cold_path();
-                picker.tt_move = Some(mv);
+            if (lost[mover_kind(board, mv)] >> mv.to()) & 1 != 0 {
+                debug_assert!(see(board, mv) < 0);
                 continue;
             }
-
             // Queen promotions are tactical: ordered (and pruned) with the
             // captures by SEE, never treated as quiets.
-            if is_tactical_move(board, mv) {
-                let see_score = see(board, mv);
-                // Both capture-only callers discard the entire losing stage.
-                // TT moves above still use the caller's own SEE threshold.
-                if captures_only && see_score < 0 {
-                    continue;
-                }
-                let score = capture_stage_score_from_see(board, mv, see_score)
-                    + if captures_only { 0 } else { capture_history_score(engine, side, board, mv) / crate::tunables::capture_history_div() };
-                let e = (mv, score);
-                let b = &mut **picker.bufs;
-                push_either(&mut b.good_captures, &mut b.bad_captures, see_score >= 0, e, e);
+            let see_score = see(board, mv);
+            // Both capture-only callers discard the entire losing stage.
+            // TT moves above still use the caller's own SEE threshold.
+            if captures_only && see_score < 0 {
                 continue;
             }
-
-            picker.bufs.unscored_quiets.push(mv);
+            let score = capture_stage_score_from_see(board, mv, see_score)
+                + if captures_only { 0 } else { capture_history_score(engine, side, board, mv) / crate::tunables::capture_history_div() };
+            let e = Scored::new(mv, score);
+            push_either(&mut b.good_captures, &mut b.bad_captures, see_score >= 0, e, e);
         }
 
         picker
@@ -883,45 +895,95 @@ impl MovePicker {
     /// earlier stages' searches). The scores are `quiet_stage_score` /
     /// `is_priority_quiet` with each history table read once per move.
     fn score_quiets(&mut self, board: &Board, engine: &EngineState) {
+        self.score_quiets_with(board, engine, crate::emit::vector_lists());
+    }
+
+    /// `score_quiets`, with the vector kernel if `vector` (and x86-64).
+    #[inline(always)]
+    fn score_quiets_with(&mut self, board: &Board, engine: &EngineState, vector: bool) {
+        #[cfg(not(target_arch = "x86_64"))]
+        let _ = vector;
         let side = board.side_to_move;
         let (threats, maps, threatened) = (self.threats, &self.maps, self.threatened);
         let escape = engine.search_params.threat_escape_bonus;
         let (killers, counter_move, pawn_slot) = (self.killers, self.counter_move, self.pawn_slot);
         let side_hist = &engine.history[color_index(side)];
-        let cont_row = cont_row(board, self.prev_move).map(|r| &engine.continuation_history[r]);
-        let b = &mut **self.bufs;
-        for mv in b.unscored_quiets.iter().copied() {
+        let row = cont_row(board, self.prev_move);
+        let cont_row = row.map(|r| &engine.continuation_history[r]);
+        // Squares a lesser enemy piece attacks, by mover (none for pawns and
+        // the king; `threatened` holds none of those either).
+        let lesser = [0, maps.pawn, maps.pawn, maps.minor, maps.rook, 0, 0, 0];
+        let PickerBufs { priority_quiets, quiets, unscored_quiets, .. } = &mut **self.bufs;
+        #[cfg(target_arch = "x86_64")]
+        if pawn_slot.is_none() && vector {
+            // What the scalar loop below adds for promotions and castling.
+            let value = |kind| piece_value(kind) - piece_value(PieceType::Pawn);
+            let plain = -piece_value(PieceType::Pawn);
+            let raw = |m: Option<Move>| m.map_or(0, Move::raw);
+            let inputs = QuietInputs {
+                hist: side_hist,
+                cont: row.map(|r| (&engine.continuation_history, r)),
+                pieces: &board.bb.pieces[color_index(side)],
+                threats,
+                threatened,
+                lesser,
+                escape,
+                refutations: [(raw(killers[0]), 30_000), (raw(counter_move), 20_000), (raw(killers[1]), 10_000)],
+                kind_bonus: [plain, value(PieceType::Knight), value(PieceType::Bishop), value(PieceType::Rook), value(PieceType::Queen), plain, plain + 10, plain],
+            };
+            // SAFETY: `vector_lists` covers the features, and quiets are moves
+            // of the side to move's pieces.
+            unsafe { crate::picklist::avx512::score(&inputs, unscored_quiets, priority_quiets, quiets) };
+            unscored_quiets.clear();
+            return;
+        }
+        priority_quiets.clear();
+        quiets.clear();
+        let (first, second) = (priority_quiets.spare_capacity_mut(), quiets.spare_capacity_mut());
+        let (mut n_first, mut n_second) = (0, 0);
+        for mv in unscored_quiets.drain(..) {
+            let (from, to, kind) = (mv.from() as usize, mv.to() as usize, mover_kind(board, mv));
             let (tf, tt) = threat_slot(threats, mv);
-            let h = side_hist[tf][tt][mv.from() as usize][mv.to() as usize] as i32;
-            let ch = cont_row.map(|row| row[mover_kind(board, mv)][mv.to() as usize] as i32).unwrap_or(0);
+            let h = side_hist[tf][tt][from][to] as i32;
+            let ch = cont_row.map_or(0, |row| row[kind][to] as i32);
             let is_k0 = Some(mv) == killers[0];
             let is_k1 = Some(mv) == killers[1];
             let is_counter = Some(mv) == counter_move;
-            let mut score = h + ch;
+            // A pawn less for all but promotions: it matters in `score.max(h)`.
+            let mut score = h + ch - piece_value(PieceType::Pawn);
             if pawn_slot.is_some() {
                 score += pawn_history_score(engine, board, pawn_slot, mv) * crate::tunables::pawn_hist_order_pct() / 100;
             }
-            if is_k0 {
+            let refutation = is_k0 | is_k1 | is_counter;
+            // One rarely taken branch for everything that is not an ordinary move.
+            if refutation | (mv.raw() & 0x7000 != 0) {
                 cold_path();
-                score += 30_000;
-            } else if is_counter {
-                cold_path();
-                score += 20_000;
-            } else if is_k1 {
-                cold_path();
-                score += 10_000;
+                if is_k0 {
+                    score += 30_000;
+                } else if is_counter {
+                    score += 20_000;
+                } else if is_k1 {
+                    score += 10_000;
+                }
+                if mv.is_castle() {
+                    score += 10;
+                }
+                score += mv.promotion().map_or(0, piece_value);
             }
-            if mv.is_castle() {
-                cold_path();
-                score += 10;
-            }
-            score += mv.promotion()
-                .map(piece_value)
-                .unwrap_or(0)
-                .saturating_sub(piece_value(PieceType::Pawn));
-            let esc = threat_escape_bonus(board, maps, threatened, mv, escape);
-            let priority = is_k0 | is_k1 | is_counter | (h > 0) | (ch > 0);
-            push_either(&mut b.priority_quiets, &mut b.quiets, priority, (mv, score + esc), (mv, score.max(h) + esc));
+            // As `threat_escape_bonus`, without a branch.
+            let esc = escape * ((threatened >> from) & !(lesser[kind] >> to) & 1) as i32;
+            debug_assert_eq!(esc, threat_escape_bonus(board, maps, threatened, mv, escape));
+            let priority = refutation | (h > 0) | (ch > 0);
+            // Both lists get the entry; only one length moves.
+            first[n_first].write(Scored::new(mv, score + esc));
+            second[n_second].write(Scored::new(mv, score.max(h) + esc));
+            n_first += priority as usize;
+            n_second += !priority as usize;
+        }
+        // SAFETY: every slot below the two counts was written above.
+        unsafe {
+            priority_quiets.set_len(n_first);
+            quiets.set_len(n_second);
         }
     }
 
@@ -940,14 +1002,14 @@ impl MovePicker {
             let mut kept = 0;
             let mut order = [0u8; PICK_CAP];
             for i in 0..list.len() {
-                if keep(list[i].0) {
+                if keep(list[i].mv()) {
                     order[kept] = i as u8;
                     kept += 1;
                 }
             }
             let kept = &order[..kept];
             let tie = kept.iter().enumerate().any(|(n, &a)| {
-                kept[..n].iter().any(|&b| list[a as usize].1 == list[b as usize].1)
+                kept[..n].iter().any(|&b| list[a as usize].score() == list[b as usize].score())
             });
             if !tie {
                 for (n, &i) in kept.iter().enumerate() {
@@ -966,18 +1028,17 @@ impl MovePicker {
             }
         }
 
-        if let Some(mv) = take_best_scored(&mut self.bufs.good_captures) {
+        if let Some(mv) = take_best(&mut self.bufs.good_captures) {
             return Some((mv, Stage::GoodCapture));
         }
         if !self.bufs.unscored_quiets.is_empty() {
             self.score_quiets(board, engine);
-            self.bufs.unscored_quiets.clear();
         }
-        take_best_scored(&mut self.bufs.priority_quiets)
+        take_best(&mut self.bufs.priority_quiets)
             .map(|mv| (mv, Stage::PriorityQuiet))
-            .or_else(|| take_best_scored(&mut self.bufs.quiets).map(|mv| (mv, Stage::Quiet)))
+            .or_else(|| take_best(&mut self.bufs.quiets).map(|mv| (mv, Stage::Quiet)))
             .or_else(|| {
-                take_best_scored(&mut self.bufs.bad_captures).map(|mv| (mv, Stage::BadCapture))
+                take_best(&mut self.bufs.bad_captures).map(|mv| (mv, Stage::BadCapture))
             })
     }
 }
@@ -998,22 +1059,6 @@ fn prefetched_child_key(early: u64, key: u64, board: &Board, mv: Move, undo: Und
         debug_assert_eq!(early, child_hash(key, board, mv, undo, &engine.zobrist));
         early
     }
-}
-
-fn take_best_scored(moves: &mut Vec<(Move, i32)>) -> Option<Move> {
-    if moves.is_empty() {
-        return None;
-    }
-
-    let mut best_idx = 0usize;
-    let mut best_score = moves[0].1;
-    for (idx, &(_, score)) in moves.iter().enumerate().skip(1) {
-        if score > best_score {
-            best_score = score;
-            best_idx = idx;
-        }
-    }
-    Some(moves.swap_remove(best_idx).0)
 }
 
 const DARK_SQUARES: u64 = 0x55AA_55AA_55AA_55AA;
@@ -2112,7 +2157,7 @@ fn negamax_body(
                 &[None, None],
                 None,
                 true,
-                &search.move_buf,
+                &mut search.move_buf,
             );
             while let Some((mv, _)) = picker.next(board, engine) {
                 if !see_ge(board, mv, see_threshold) {
@@ -2193,7 +2238,7 @@ fn negamax_body(
         &killers,
         pawn_slot,
         false,
-        &search.move_buf,
+        &mut search.move_buf,
     );
 
     let threats = picker.threats;
@@ -2872,7 +2917,7 @@ fn quiescence(
         &[None, None],
         None,
         !in_check,
-        &search.move_buf,
+        &mut search.move_buf,
     );
 
     while let Some((mv, stage)) = picker.next(board, engine) {
@@ -4128,6 +4173,60 @@ mod tests {
         assert_eq!(see_of("8/8/4k3/3p4/8/4N3/B7/4K3 w - - 0 1", "e3d5"), 100);
     }
 
+    /// Quiet lists from the vector kernel equal the scalar loop's, on random
+    /// walks with random histories, killers and previous moves.
+    #[test]
+    fn vector_quiet_scores_match_scalar() {
+        // The engine state is too large for a test thread's stack.
+        let run = thread::Builder::new().stack_size(64 << 20).spawn(vector_quiet_scores_match_scalar_body);
+        run.unwrap().join().unwrap();
+    }
+
+    fn vector_quiet_scores_match_scalar_body() {
+        if !crate::emit::vector_lists() {
+            return;
+        }
+        let (mut board, mut engine) = (Board::new(), EngineState::new());
+        let mut seed = 3u64;
+        let mut rnd = move || crate::tt::splitmix64(&mut seed);
+        // Half the entries zero or negative: both lists get used.
+        for h in engine.history.as_flattened_mut().as_flattened_mut().as_flattened_mut().as_flattened_mut() {
+            *h = [0, (rnd() % 32_769) as i32 as i16, -16_384][(rnd() % 3) as usize].clamp(-16_384, 16_384);
+        }
+        for h in engine.continuation_history.as_flattened_mut().as_flattened_mut() {
+            *h = [0, -((rnd() % 16_385) as i16), 16_384][(rnd() % 3) as usize];
+        }
+        let (mut buf, mut scored) = (Vec::new(), 0);
+        for fen in crate::uci::BENCH_FENS {
+            for _ in 0..6 {
+                board.set_fen(fen);
+                let mut prev = None;
+                for _ in 0..60 {
+                    let mut legal = Vec::new();
+                    board.generate_legal_moves(false, &mut legal);
+                    if legal.is_empty() {
+                        break;
+                    }
+                    let mut pick = || (rnd() % 2 == 0).then(|| legal[rnd() as usize % legal.len()]);
+                    let (tt, counter, killers) = (pick(), pick(), [pick(), pick()]);
+                    let [a, b] = [true, false].map(|vector| {
+                        board.generate_legal_moves(false, &mut buf);
+                        let mut p = MovePicker::new(&board, &engine, tt, counter, prev, &killers, None, false, &mut buf);
+                        p.score_quiets_with(&board, &engine, vector);
+                        let raw = |v: &[Scored]| v.iter().map(|e| (e.mv().raw(), e.score())).collect::<Vec<_>>();
+                        (raw(&p.bufs.priority_quiets), raw(&p.bufs.quiets), p.bufs.unscored_quiets.len())
+                    });
+                    assert_eq!(a, b, "{fen}");
+                    scored += a.0.len() + a.1.len();
+                    let mv = legal[rnd() as usize % legal.len()];
+                    board.make_move(mv);
+                    prev = Some(mv);
+                }
+            }
+        }
+        assert!(scored > 50_000, "{scored}");
+    }
+
     #[test]
     fn capture_only_picker_skips_losers_but_preserves_tt_and_full_search() {
         thread::Builder::new().stack_size(8 * 1024 * 1024).spawn(|| {
@@ -4140,7 +4239,7 @@ mod tests {
             let mut pick = |board: &mut Board, tt, captures_only| {
                 board.generate_legal_moves(captures_only, &mut buf);
                 assert!(!buf.is_empty());
-                MovePicker::new(board, &engine, tt, None, None, &[None, None], None, captures_only, &buf)
+                MovePicker::new(board, &engine, tt, None, None, &[None, None], None, captures_only, &mut buf)
             };
             let mut captures = pick(&mut board, None, true);
             assert!(captures.next(&board, &engine).is_none());

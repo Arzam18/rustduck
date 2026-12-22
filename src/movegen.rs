@@ -623,22 +623,26 @@ impl ThreatMaps {
     }
 }
 
+/// Squares attacked by `by`'s pawns.
+#[inline(always)]
+pub(crate) fn pawn_attacks(board: &Board, by: Color) -> u64 {
+    let p = board.bb.pieces[color_index(by)][0];
+    if by == Color::White {
+        ((p << 7) & NOT_H_FILE) | ((p << 9) & NOT_A_FILE)
+    } else {
+        ((p >> 9) & NOT_H_FILE) | ((p >> 7) & NOT_A_FILE)
+    }
+}
+
 pub(crate) fn threat_maps(board: &Board, by: Color) -> ThreatMaps {
     use crate::bitboard::{bishop_attacks, rook_attacks, KING_ATTACKS, KNIGHT_ATTACKS};
 
-    const NOT_A_FILE: u64 = 0xfefe_fefe_fefe_fefe;
-    const NOT_H_FILE: u64 = 0x7f7f_7f7f_7f7f_7f7f;
     let c = color_index(by);
     let bb = &board.bb;
     let occ = bb.occ_all();
     let p = bb.pieces[c];
 
-    let pawn = if by == Color::White {
-        ((p[0] << 7) & NOT_H_FILE) | ((p[0] << 9) & NOT_A_FILE)
-    } else {
-        ((p[0] >> 9) & NOT_H_FILE) | ((p[0] >> 7) & NOT_A_FILE)
-    };
-
+    let pawn = pawn_attacks(board, by);
     let mut minor = pawn;
     let mut b = p[1];
     while b != 0 {

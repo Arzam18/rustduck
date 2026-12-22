@@ -9,6 +9,8 @@
 //! Kernels may write past the moves they produce: callers guarantee
 //! `MAX_EMIT_SLACK` writable `u16` slots beyond the last move.
 
+use crate::Move;
+
 /// Extra `u16` slots a kernel may write past its last move.
 pub(crate) const MAX_EMIT_SLACK: usize = 32;
 
@@ -52,6 +54,70 @@ pub(crate) unsafe fn write_scalar(dst: *mut u16, mut targets: u64, base: u16, wi
         n += 1;
     }
     n
+}
+
+/// Whether the picker's lists are built with the AVX-512 kernels here.
+#[inline(always)]
+pub(crate) fn vector_lists() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    return avx512::available();
+    #[cfg(not(target_arch = "x86_64"))]
+    false
+}
+
+/// Move the ordinary quiets of `moves` to `quiets` (cleared first) and keep
+/// the tactical moves (captures by `them`, the opponent's pieces, en passant
+/// and queen promotions), both in order. `skip` goes to neither list; returns
+/// whether it was found.
+#[inline]
+pub(crate) fn split_tactical(moves: &mut Vec<Move>, quiets: &mut Vec<Move>, them: u64, skip: Option<Move>) -> bool {
+    moves.reserve(MAX_EMIT_SLACK);
+    quiets.clear();
+    quiets.reserve(moves.len() + MAX_EMIT_SLACK);
+    let skip = skip.map_or(0, Move::raw);
+    let n = moves.len();
+    let (src, dst) = (moves.as_mut_ptr() as *mut u16, quiets.as_mut_ptr() as *mut u16);
+    // SAFETY: `Move` is `repr(transparent)` over a u16; `src` holds `n` moves
+    // and, like `dst`, has room for `n + MAX_EMIT_SLACK`. Below the counts
+    // they return (together at most `n`) both kernels leave moves read from
+    // `src`; the AVX-512 one runs only where the CPU has its features.
+    unsafe {
+        #[cfg(target_arch = "x86_64")]
+        let (tactical, quiet) = if avx512::available() {
+            avx512::split(src, dst, n, them, skip)
+        } else {
+            split_scalar(src, dst, n, them, skip)
+        };
+        #[cfg(not(target_arch = "x86_64"))]
+        let (tactical, quiet) = split_scalar(src, dst, n, them, skip);
+        moves.set_len(tactical);
+        quiets.set_len(quiet);
+        tactical + quiet < n
+    }
+}
+
+/// The kernel of `split_tactical`, without a branch per move: every move is
+/// written to both lists and only the right length grows.
+///
+/// # Safety
+/// `src` must hold `n` moves and `dst` have room for `n`.
+#[inline]
+unsafe fn split_scalar(src: *mut u16, dst: *mut u16, n: usize, them: u64, skip: u16) -> (usize, usize) {
+    let (mut tactical, mut quiet) = (0, 0);
+    for i in 0..n {
+        // SAFETY: both counts are at most `i < n`.
+        unsafe {
+            let m = *src.add(i);
+            let kind = (m >> 12) & 7;
+            let t = ((them >> ((m >> 6) & 63)) & 1 != 0) | (kind == 4) | (kind == 5);
+            let keep = m != skip;
+            *src.add(tactical) = m;
+            *dst.add(quiet) = m;
+            tactical += (t & keep) as usize;
+            quiet += (!t & keep) as usize;
+        }
+    }
+    (tactical, quiet)
 }
 
 #[cfg(target_arch = "x86_64")]
@@ -107,6 +173,47 @@ pub(crate) mod avx512 {
             unsafe { _mm512_storeu_si512(dst.add(n_lo) as *mut _, _mm512_maskz_compress_epi16(hi, v_hi)) };
         }
         n_lo + hi.count_ones() as usize
+    }
+
+    /// `split_scalar`, 32 moves at a time.
+    ///
+    /// # Safety
+    /// The CPU must support avx512f, avx512bw and avx512vbmi2 (`available()`),
+    /// `src` must hold `n` moves with 32 more slots allocated, and `dst` have
+    /// room for `n + 32`.
+    #[target_feature(enable = "avx512f,avx512bw,avx512vbmi2")]
+    pub(crate) unsafe fn split(src: *mut u16, dst: *mut u16, n: usize, them: u64, skip: u16) -> (usize, usize) {
+        let word = |i: u64| _mm512_set1_epi16(((them >> (16 * i)) & 0xffff) as i16);
+        let (w0, w1, w2, w3) = (word(0), word(1), word(2), word(3));
+        let (one, low) = (_mm512_set1_epi16(1), _mm512_set1_epi16(15));
+        let (kinds, bit6, bit7) = (_mm512_set1_epi16(0x7000), _mm512_set1_epi16(1 << 10), _mm512_set1_epi16(1 << 11));
+        let (mut tactical, mut quiet, mut i) = (0, 0, 0);
+        while i < n {
+            // SAFETY: reads and writes stay within the slack stated above, and
+            // the write to `src` ends at or before `i + 32`, already read.
+            unsafe {
+                let live = if n - i >= 32 { u32::MAX } else { (1u32 << (n - i)) - 1 };
+                let m = _mm512_loadu_si512(src.add(i) as *const _);
+                // Bit of the destination square: `to / 16` picks the word.
+                let bit = _mm512_sllv_epi16(one, _mm512_and_si512(_mm512_srli_epi16::<6>(m), low));
+                let (hi, top) = (_mm512_test_epi16_mask(m, bit6), _mm512_test_epi16_mask(m, bit7));
+                let lower = _mm512_mask_blend_epi16(hi, w0, w1);
+                let upper = _mm512_mask_blend_epi16(hi, w2, w3);
+                let capture = _mm512_test_epi16_mask(bit, _mm512_mask_blend_epi16(top, lower, upper));
+                let kind = _mm512_and_si512(m, kinds);
+                let special = _mm512_cmpeq_epi16_mask(kind, _mm512_set1_epi16(0x4000))
+                    | _mm512_cmpeq_epi16_mask(kind, _mm512_set1_epi16(0x5000));
+                let keep = live & _mm512_cmpneq_epi16_mask(m, _mm512_set1_epi16(skip as i16));
+                let t = (capture | special) & keep;
+                let q = keep & !t;
+                _mm512_storeu_si512(dst.add(quiet) as *mut _, _mm512_maskz_compress_epi16(q, m));
+                _mm512_storeu_si512(src.add(tactical) as *mut _, _mm512_maskz_compress_epi16(t, m));
+                tactical += t.count_ones() as usize;
+                quiet += q.count_ones() as usize;
+            }
+            i += 32;
+        }
+        (tactical, quiet)
     }
 }
 
@@ -164,5 +271,46 @@ pub(crate) mod neon {
             }
         }
         n
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn split_matches_a_plain_filter() {
+        let mut seed = 5u64;
+        for n in 0..219usize {
+            for round in 0..8 {
+                let them = crate::tt::splitmix64(&mut seed) & crate::tt::splitmix64(&mut seed);
+                let all: Vec<u16> = (0..n)
+                    .map(|_| {
+                        let r = crate::tt::splitmix64(&mut seed);
+                        let kind = if r >> 40 & 7 == 0 { (r >> 20) as u16 % 7 } else { 0 };
+                        0x8000 | kind << 12 | (r as u16 & 0xfff)
+                    })
+                    .collect();
+                let skip = match round {
+                    0 => None,
+                    1 => Some(0x8000 | 0x6fff),
+                    _ => all.get(crate::tt::splitmix64(&mut seed) as usize % n.max(1)).copied(),
+                };
+                let tactical = |m: &u16| them >> (m >> 6 & 63) & 1 != 0 || matches!(m >> 12 & 7, 4 | 5);
+                let kept: Vec<u16> = all.iter().copied().filter(|&m| Some(m) != skip).collect();
+                let (want_t, want_q): (Vec<u16>, Vec<u16>) = kept.iter().partition(|m| tactical(m));
+
+                let mut moves: Vec<Move> = all.iter().map(|&m| Move::from_raw(m)).collect();
+                let mut quiets = Vec::new();
+                let found = split_tactical(&mut moves, &mut quiets, them, skip.map(Move::from_raw));
+                let raw = |v: &[Move]| v.iter().map(|m| m.raw()).collect::<Vec<_>>();
+                assert_eq!((raw(&moves), raw(&quiets), found), (want_t.clone(), want_q.clone(), kept.len() < n));
+
+                let (mut src, mut dst) = (all.clone(), vec![0u16; n]);
+                // SAFETY: both hold `n` slots.
+                let (t, q) = unsafe { split_scalar(src.as_mut_ptr(), dst.as_mut_ptr(), n, them, skip.unwrap_or(0)) };
+                assert_eq!((&src[..t], &dst[..q]), (&want_t[..], &want_q[..]));
+            }
+        }
     }
 }
