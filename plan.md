@@ -122,6 +122,9 @@ rejected, parked and unresolved experiments. The decisions above stand pending r
 
 - *Full review ([archive](docs/archive/search-net-review-2026-12-22.md)), adopted:* GPU order is the threats-first pair (already queued, starts now), then `nets-kbband`, then **one retry of weight sharing with
   matched update sizes** (measure the RMS change of folded rows over identical early batches first; ahead of any second learning-rate variant). If `kb64-l5` loses, try the present four bands with
+  **Queen routing reopened, 22 Dec (`ne-heads`):** in 128-wide side-by-side nets that reproduce the order the games gave (s4 +149, e4 +105, e2 +61, kb32m −3, x1e-6 val-g19 loss), the hand-set table
+  `q4` (facing no queen: material 0-7 / 8+; facing one: 9-27 / 28+) beats s4 by +50 ±31 and +53 ±31 on two seeds, T80 March and val-g13 agree. A learned table (+10, −8) and output heads by
+  material on top of s4 (+16 ±106, −34 ±93) are rejected. 1/10 arm on `nets-queen-bands` (a804a4ca, in review): pass at val-g19 <= 0.019323, fail above 0.019353 (control `ctl-s1`), then seed 2.
   redistributed king buckets before closing the idea. **Verdict words from now on:** *rejected* (a sensitive, controlled test was clearly negative), *parked* (the next step is not worth its cost), *unresolved*
   (confounded, or the diagnostic failed its own calibration). By that standard queen routing is unresolved, weight sharing unresolved, narrower nets with more experts parked, the threat mask at 0.02 rejected.
   Null-move verification: rebuilt today; in 250 sampled positions at most 0.3% of null cutoffs from depth 7 were wrong and it caught up to a third, so expect little.
