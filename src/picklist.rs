@@ -4,9 +4,12 @@
 
 use crate::Move;
 
-/// Capacity every picker list is reserved to. No legal position has more
-/// than 218 moves, so a whole vector may be stored at any list's end.
+/// Most moves a picker list can hold: the generator's own limit. Illegal
+/// positions can come close to it, legal ones have at most 218 moves.
 pub(crate) const PICK_CAP: usize = 256;
+
+/// Capacity of the scored lists: a whole vector may be stored at the end.
+pub(crate) const SCORED_CAP: usize = PICK_CAP + 8;
 
 /// A move and its ordering score in one word, the score on top.
 #[derive(Copy, Clone, PartialEq, Eq)]

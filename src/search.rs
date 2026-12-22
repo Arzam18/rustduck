@@ -1,4 +1,4 @@
-use crate::picklist::{take_best, Scored, PICK_CAP};
+use crate::picklist::{take_best, Scored, PICK_CAP, SCORED_CAP};
 #[cfg(target_arch = "x86_64")]
 use crate::picklist::QuietInputs;
 use super::*;
@@ -731,12 +731,12 @@ struct PickerBufs {
 }
 
 impl PickerBufs {
-    /// Empty all lists and make room for any position's moves (no legal
-    /// position has more than 218), so `push_either` never reallocates.
+    /// Empty all lists and make room for as many moves as the generator can
+    /// write, so `push_either` never reallocates.
     fn clear(&mut self) {
         for v in [&mut self.good_captures, &mut self.priority_quiets, &mut self.quiets, &mut self.bad_captures] {
             v.clear();
-            v.reserve(PICK_CAP);
+            v.reserve(SCORED_CAP);
         }
         self.unscored_quiets.clear();
         self.unscored_quiets.reserve(PICK_CAP);
@@ -4504,5 +4504,34 @@ mod tests {
         let (rook_see, rook_score) = capture_see_and_score(fen, 0, 32);
         assert_eq!((knight_see, rook_see), (-220, -400));
         assert!(knight_score > rook_score, "{knight_score} vs {rook_score}");
+    }
+
+    /// An illegal position with 249 quiets, more than any legal one: it is
+    /// searched below the root, where the picker orders the moves.
+    #[test]
+    fn search_survives_more_quiets_than_any_legal_position_has() {
+        thread::Builder::new().stack_size(64 << 20).spawn(|| {
+            let (mut board, mut engine) = (Board::new(), EngineState::new());
+            board.set_fen("1QQQQQQ1/Q6Q/Q6Q/Q6Q/3Q4/1Q5Q/NNQ3Q1/kN2QQK1 w - - 0 1");
+            let mut moves = Vec::new();
+            board.generate_legal_moves(false, &mut moves);
+            assert_eq!(moves.len(), 249);
+            let maps = node_threat_maps(&board, &engine.search_params);
+            for vector in [crate::emit::vector_lists(), false] {
+                let mut left = moves.clone();
+                let mut picker = MovePicker::new(&board, &engine, None, None, None, &[None, None], None, Some(maps), &mut left);
+                assert_eq!(picker.bufs.unscored_quiets.len(), 249);
+                picker.score_quiets_with(&board, &engine, vector);
+                assert_eq!(std::iter::from_fn(|| picker.next(&board, &engine)).count(), 249);
+            }
+            let key = board_hash(&board, &engine.zobrist);
+            let mut search = Search::new(None);
+            let score = negamax(
+                &mut board, 1, -INF, INF, 1, &mut search, &mut engine,
+                &mut vec![key], key, None, false, None, false,
+            );
+            // White mates at once, which ends the search early.
+            assert_eq!(score, MATE_SCORE - 2, "{} nodes", search.nodes);
+        }).unwrap().join().unwrap();
     }
 }
