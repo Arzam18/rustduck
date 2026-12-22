@@ -412,7 +412,7 @@ fn gen_pawns_setwise<const V: u8>(
 /// the test over the real occupancy (and the old repeat of the destination
 /// test with the king lifted is not needed). Out of line: rarely productive.
 #[inline(never)]
-fn gen_castling<const V: u8>(board: &Board, sq: u8, base: u8, k_bit: u8, q_bit: u8, occ_no_king: u64, sink: &mut MoveSink<V>) {
+fn gen_castling<const V: u8>(board: &Board, st: &LegalState, sq: u8, base: u8, k_bit: u8, q_bit: u8, occ_no_king: u64, sink: &mut MoveSink<V>) {
     let us = board.side_to_move;
     let c = color_index(us);
     let enemy = us.opposite();
@@ -420,7 +420,10 @@ fn gen_castling<const V: u8>(board: &Board, sq: u8, base: u8, k_bit: u8, q_bit: 
     let occ = bb.occ_all();
     let rights = board.castling;
     let rook = bb.pieces[c][3];
-    let safe = |to: u8| !is_square_attacked_occ(board, to, enemy, occ_no_king);
+    let safe = |to: u8| match st.enemy_attacks {
+        Some(attacked) => (attacked >> to) & 1 == 0,
+        None => !is_square_attacked_occ(board, to, enemy, occ_no_king),
+    };
     if rights & k_bit != 0
         && rook & (1u64 << (base + 7)) != 0
         && occ & (0b0110_0000u64 << base) == 0
@@ -455,11 +458,17 @@ fn gen_king_moves<const V: u8>(board: &Board, captures_only: bool, st: &LegalSta
     let enemy = us.opposite();
     let occ_no_king = bb.occ_all() & !kings;
     let mut targets = KING_ATTACKS[sq as usize] & target_mask;
-    while targets != 0 {
-        let to = targets.trailing_zeros() as u8;
-        targets &= targets - 1;
-        if !is_square_attacked_occ(board, to, enemy, occ_no_king) {
-            sink.push(Move::new(sq, to, None, false, false));
+    if let Some(attacked) = st.enemy_attacks {
+        // Not in check, so no slider sees through the king's square and the
+        // attacks over the real occupancy are those with the king lifted.
+        emit_from(sink, sq, targets & !attacked);
+    } else {
+        while targets != 0 {
+            let to = targets.trailing_zeros() as u8;
+            targets &= targets - 1;
+            if !is_square_attacked_occ(board, to, enemy, occ_no_king) {
+                sink.push(Move::new(sq, to, None, false, false));
+            }
         }
     }
     // Castling never leaves check (the check test replaces an attack test
@@ -469,7 +478,7 @@ fn gen_king_moves<const V: u8>(board: &Board, captures_only: bool, st: &LegalSta
     }
     let (base, k_bit, q_bit) = if us == Color::White { (0u8, 1u8, 2u8) } else { (56, 4, 8) };
     if board.castling & (k_bit | q_bit) != 0 && sq == base + 4 {
-        gen_castling(board, sq, base, k_bit, q_bit, occ_no_king, sink);
+        gen_castling(board, st, sq, base, k_bit, q_bit, occ_no_king, sink);
     }
 }
 

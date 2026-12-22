@@ -804,10 +804,10 @@ impl Drop for MovePicker {
 }
 
 impl MovePicker {
-    /// A picker over the moves the caller generated into `moves` (`captures_only`
-    /// as given to the generator); only the tactical ones are left there.
-    /// It is returned by value, not as an `Option`,
-    /// so that it is built where it stays: moving it out of an `Option` reads
+    /// A picker over the moves the caller generated into `moves`: all of them,
+    /// with the node's `node_threat_maps`, or captures only (`None`). Only the
+    /// tactical ones are left there. The picker is returned by value, not as an
+    /// `Option`, so that it is built where it stays: moving it out of an `Option` reads
     /// fields that were just written one by one back with wide loads, which
     /// stalls on the store buffer.
     fn new(
@@ -818,22 +818,18 @@ impl MovePicker {
         prev_move: Option<Move>,
         killers: &[Option<Move>; 2],
         pawn_slot: Option<usize>,
-        captures_only: bool,
+        maps: Option<ThreatMaps>,
         moves: &mut Vec<Move>,
     ) -> Self {
+        let captures_only = maps.is_none();
+        let maps = maps.unwrap_or_default();
+        let params = &engine.search_params;
         let mut bufs = PICKER_BUF_POOL
             .with(|pool| pool.borrow_mut().pop())
             .unwrap_or_default();
         bufs.clear();
 
         let side = board.side_to_move;
-        let params = &engine.search_params;
-        // Only nodes that generated quiets need the threat maps.
-        let maps = if captures_only {
-            ThreatMaps::default()
-        } else {
-            node_threat_maps(board, params)
-        };
         let threats = history_threats(&maps, params);
         let escape = params.threat_escape_bonus;
         let threatened = threatened_pieces(board, &maps, escape);
@@ -2156,7 +2152,7 @@ fn negamax_body(
                 None,
                 &[None, None],
                 None,
-                true,
+                None,
                 &mut search.move_buf,
             );
             while let Some((mv, _)) = picker.next(board, engine) {
@@ -2221,7 +2217,10 @@ fn negamax_body(
     let counter_move = counter_move_for(engine, board.side_to_move, prev_move);
     let killers = search.killers[ply];
     let pawn_slot = pawn_slot(board);
-    board.generate_legal_moves(false, &mut search.move_buf);
+    // All enemy attacks together also settle the king's moves in the generator
+    // (an empty map means none was computed: the threat features are off).
+    let maps = node_threat_maps(board, &engine.search_params);
+    board.generate_legal_moves_with(false, (maps.all != 0).then_some(maps.all), &mut search.move_buf);
     if search.move_buf.is_empty() {
         cold_path();
         if in_check {
@@ -2237,7 +2236,7 @@ fn negamax_body(
         prev_move,
         &killers,
         pawn_slot,
-        false,
+        Some(maps),
         &mut search.move_buf,
     );
 
@@ -2916,7 +2915,7 @@ fn quiescence(
         None,
         &[None, None],
         None,
-        !in_check,
+        in_check.then(|| node_threat_maps(board, &engine.search_params)),
         &mut search.move_buf,
     );
 
@@ -4211,7 +4210,7 @@ mod tests {
                     let (tt, counter, killers) = (pick(), pick(), [pick(), pick()]);
                     let [a, b] = [true, false].map(|vector| {
                         board.generate_legal_moves(false, &mut buf);
-                        let mut p = MovePicker::new(&board, &engine, tt, counter, prev, &killers, None, false, &mut buf);
+                        let mut p = MovePicker::new(&board, &engine, tt, counter, prev, &killers, None, Some(node_threat_maps(&board, &engine.search_params)), &mut buf);
                         p.score_quiets_with(&board, &engine, vector);
                         let raw = |v: &[Scored]| v.iter().map(|e| (e.mv().raw(), e.score())).collect::<Vec<_>>();
                         (raw(&p.bufs.priority_quiets), raw(&p.bufs.quiets), p.bufs.unscored_quiets.len())
@@ -4239,7 +4238,7 @@ mod tests {
             let mut pick = |board: &mut Board, tt, captures_only| {
                 board.generate_legal_moves(captures_only, &mut buf);
                 assert!(!buf.is_empty());
-                MovePicker::new(board, &engine, tt, None, None, &[None, None], None, captures_only, &mut buf)
+                MovePicker::new(board, &engine, tt, None, None, &[None, None], None, (!captures_only).then(|| node_threat_maps(board, &engine.search_params)), &mut buf)
             };
             let mut captures = pick(&mut board, None, true);
             assert!(captures.next(&board, &engine).is_none());

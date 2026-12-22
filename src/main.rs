@@ -407,6 +407,9 @@ struct LegalState {
     evasion_mask: u64,
     pinned: u64,
     pin_rays: [u64; 8],
+    /// Every square the opponent attacks, if the caller has it at hand and
+    /// the king is not in check: it then decides all king moves at once.
+    enemy_attacks: Option<u64>,
 }
 
 impl LegalState {
@@ -660,6 +663,7 @@ impl Board {
             evasion_mask: u64::MAX,
             pinned: 0,
             pin_rays: [0; 8],
+            enemy_attacks: None,
         };
         let Some(king_sq) = self.king_square(color) else {
             return st;
@@ -974,8 +978,18 @@ impl Board {
     /// `captures_only` is the quiescence move set: captures (with every
     /// promotion piece) plus non-capturing queen promotions.
     fn generate_legal_moves(&mut self, captures_only: bool, buf: &mut Vec<Move>) {
+        self.generate_legal_moves_with(captures_only, None, buf);
+    }
+
+    /// `generate_legal_moves` for a caller that already has every square the
+    /// opponent attacks (`ThreatMaps::all`). Same moves, same order.
+    #[inline]
+    fn generate_legal_moves_with(&mut self, captures_only: bool, enemy_attacks: Option<u64>, buf: &mut Vec<Move>) {
         let side = self.side_to_move;
-        let st = self.legal_state(side);
+        let mut st = self.legal_state(side);
+        if st.check_count == 0 {
+            st.enemy_attacks = enemy_attacks;
+        }
         // En passant is the one case the pin/check masks cannot decide
         // (both pawns leave the rank), so it keeps the make/undo test, run
         // up front for the at most two candidate pawns.
@@ -1609,6 +1623,11 @@ mod legal_filter_tests {
             a.sort_unstable();
             b.sort_unstable();
             assert_eq!(a, b, "captures_only={captures_only} {ctx}");
+            // The same list, order included, from the enemy attack map.
+            let attacks = movegen::threat_maps(board, board.side_to_move.opposite()).all;
+            let mut mapped = Vec::new();
+            board.generate_legal_moves_with(captures_only, Some(attacks), &mut mapped);
+            assert!(mapped == fused, "attack map, captures_only={captures_only} {ctx}");
         }
     }
 
