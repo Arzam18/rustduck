@@ -59,7 +59,11 @@ sign and window); `search-qs-caphist` in one timed screen.
 - `revisit-cheap-margins` was fitted on half of val-g19: refit on training games before review. `revisit-qs-caphist` goes to review now.
 - Learning-rate shape `hold-s1`: rejected (0.019375). Adaptive LMR: a better signal was not found (seven tried, none adds to the inputs the engine already uses); parked, test 46 plays out.
 - Tree growth: node counting is the same in both engines (ratio 1.03 at depth 1); null move, ProbCut and singular verification take a growing share of the tree, but none explains the growth
-  (null move 14.8% to 23.0% of nodes from depth 13-14 to 18-19). Candidate `nmp-retry-shallow` (−3.6% nodes) needs a move-quality test first.
+  (null move 14.8% to 23.0% of nodes from depth 13-14 to 18-19). Candidate `nmp-retry-shallow`: **closed 22 Dec, about 12:55 UTC** (rule fixed beforehand; 12,000 openings, depth 17,
+  run 51050689555): −3.2% nodes, but no better than cutting the same share at random (expected score −0.006% ±0.072 between them; the test cannot separate even the random cut from main, so it does
+  not show such cuts are free). ProbCut that reduces more with depth saves nothing. Growth per ply 1.465 against Clover's 1.360 at depths 14-18 (43 positions) is real, not a counting difference, but
+  switching off null move, ProbCut or singular extensions never lowers it. Stop looking for node savings there; late-move reductions and check extensions untested as a cause. **Keep the matched
+  random-cut control for every 'fewer nodes' idea.** Data: `~/rustduck-data/tr-growth-1222`.
 - Fresh ideas, first two: average the weights of existing successive nets: **rejected 22 Dec** (the nets share a basin, but averaging gains only 0.000002-0.000015 in float and rounding a mix to the engine's i8 grid costs more: 0.000051-0.000075 against 0.000036-0.000050 for our nets; **by-product: exporting the shipped net to that grid costs ~0.00004 loss, roughly 4 Elo by the usual conversion, worth a look at finer rounding**); a per-search narrowed net: **rejected 22 Dec** offline (107 game roots: dropping never-fired neurons frees only 12.9% of width and still errs by 3.3 cp on average, 2.3% above 30 cp; even hindsight fails; the 21% came from random moves near the root).
 
 **Update 12:15 UTC.** `nets-kbband` 19050a9e and Astra's launcher passed two reviews (engine and trainer agree on every king square and material value; the trainer binaries rebuild byte for byte);
