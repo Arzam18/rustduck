@@ -44,8 +44,8 @@ make layout refitting routine, and bring forward the timed MCTS tactical probe. 
 
 **Coordinator's reading, 22 Dec 17:40 UTC: a side question, not a new direction.** The verified hybrid beat its MCTS control 11-5-0 (16 games; that control ran without tree reuse, endgame conversion or today's two adopted
 changes) but lost to plain Rustduck by about −125 Elo [−209, −53] (32 games). Rustduck had only the last 40% of each move there, which costs it roughly 100-145 Elo by itself, so these games are consistent with MCTS adding
-nothing to Rustduck's choice. Decisive cheap test: the hybrid against Rustduck given only the verifier's share of the time. If the hybrid is not clearly ahead, stop; if it is, play it against plain Rustduck at full time
-(the MCTS head would prove little: Rustduck at 40% time probably beats it alone). Queued behind the native tactical probe (question 11). Model-first shortlists: parked (1.5 points from 32 games).
+nothing to Rustduck's choice. **Closed by the owner, 17:40 UTC:** MCTS is to be strong as its own engine,
+"perhaps getting a little help from Rustduck", so a design in which Rustduck picks the move is not wanted even if MCTS adds a little. The planned test is dropped. Rustduck's NNUE stays as help at the leaves. Model-first shortlists: parked (1.5 points from 32 games).
 
 **Handoff to the MCTS coordinator.** Treat the external Rustduck verifier as
 an MCTS-side candidate. It improved on the pilot's MCTS control (11–5–0),
