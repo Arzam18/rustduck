@@ -329,6 +329,49 @@ def missing_record(args):
                            ("--trainer-desc", args.trainer_desc)) if not v]
 
 
+def signature(engine):
+    """Bench nodes and both eval hashes: what a change of neuron order must not alter."""
+    out = subprocess.run([str(engine)], input="bench\nevalhash\nquit\n", capture_output=True, text=True, check=True).stdout
+    sig = re.findall(r"^(Nodes searched|Eval hash|NNUE eval hash)\s*:\s*(\S+)", out, re.M)
+    if len(sig) != 3:
+        die(f"no bench/evalhash signature from {engine}")
+    return sig
+
+
+def refit_layout(wt, engine, name):
+    """Refit src/nnue_layout.rs (which neuron pairs share a chunk of four; speed only) to the
+    net embedded in `wt` and rebuild. The new order is taken if it saves 2 nonzero chunks on
+    held-out games (about 0.2% of the time; less is within the difference between `datagen`
+    and search positions). Returns a line for the commit message."""
+    before = signature(engine)
+    fens = [wt / "target/refit-train.txt", wt / "target/refit-test.txt"]
+    for path, games, seed in zip(fens, (800, 200), (31, 32)):
+        run([engine], input=f"datagen {path} {games} 5000 1 {seed} 0\nquit\n", text=True, stdout=subprocess.DEVNULL)
+    order = wt / "target/refit-order.txt"
+    env = dict(os.environ, RUSTDUCK_PERM_FENS=str(fens[0]), RUSTDUCK_PERM_TEST=str(fens[1]),
+               RUSTDUCK_PERM_ORDER=str(order), RUSTDUCK_PERM_ITERS="3000000")
+    r = subprocess.run(["cargo", "test", "--release", "--quiet", "head_permute", "--", "--ignored", "--nocapture"],
+                       cwd=wt, env=env, capture_output=True, text=True)
+    m = re.search(r"permuted (\S+) \(.*current ORDER (\S+)", r.stderr)
+    if r.returncode or not m:
+        die(f"layout refit failed (--no-refit skips it):\n{r.stderr[-2000:]}")
+    new, cur = map(float, m.groups())
+    if new > cur - 2:
+        return f"Neuron order kept: {cur} nonzero chunks per eval on held-out games, refit {new}.\n"
+    perm, path = json.loads(order.read_text()), wt / "src/nnue_layout.rs"
+    rows = "".join("    " + ", ".join(map(str, perm[i:i + 16])) + ",\n" for i in range(0, len(perm), 16))
+    src, n = re.subn(r"(ORDER: \[usize; \d+\] = \[\n).*?(\];)", rf"\g<1>{rows}\g<2>", path.read_text(), count=1, flags=re.S)
+    src, k = re.subn(r"^//! Fit: .*$", f"//! Fit: net {name}, {cur} -> {new} nonzero chunks per eval on held-out games.", src, flags=re.M)
+    if (n, k) != (1, 1):
+        die(f"{path}: no ORDER table or Fit line")
+    path.write_text(src)
+    run(["cargo", "build", "--release", "--quiet"], cwd=wt)
+    after = signature(engine)
+    if after != before:
+        die(f"the refitted neuron order changed the evaluation: {before} -> {after}")
+    return f"Neuron order refitted: {cur} -> {new} nonzero chunks per eval on held-out games.\n"
+
+
 def cmd_embed(args):
     d = Path(args.data_dir).expanduser()
     gaps = missing_record(args)
@@ -418,14 +461,18 @@ def cmd_embed(args):
             shutil.copyfile(net, wt / "net/nnue.bin")
 
         run(["cargo", "build", "--release", "--quiet"], cwd=wt)
-        # The queue runs `cargo test --release` too (start()); failing here is
-        # cheaper than a branch that ends needs-human there.
-        if subprocess.run(["cargo", "test", "--release", "--quiet"], cwd=wt).returncode != 0:
-            die("cargo test --release failed on the embedded branch")
         # The package name of the tree being built (rustduck; rustfish before the rename).
         cargo = wt / "Cargo.toml"
         m = re.search(r'^name\s*=\s*"([^"]+)"', cargo.read_text(), re.M) if cargo.exists() else None
         engine = wt / "target/release" / (m.group(1) if m else "rustduck")
+        layout_rs = wt / "src/nnue_layout.rs"
+        order_len = re.search(r"ORDER: \[usize; (\d+)\]", layout_rs.read_text()) if layout_rs.exists() else None
+        refit = args.head and order_len and args.hidden == 2 * int(order_len.group(1)) and not args.no_refit
+        refit_note = refit_layout(wt, engine, args.name) if refit else ""
+        # The queue runs `cargo test --release` too (start()); failing here is
+        # cheaper than a branch that ends needs-human there.
+        if subprocess.run(["cargo", "test", "--release", "--quiet"], cwd=wt).returncode != 0:
+            die("cargo test --release failed on the embedded branch")
         t = subprocess.run([str(engine)], input="perfttest\nselftest 100\nquit\n",
                            capture_output=True, text=True, check=True).stdout
         if "FAIL" in t or "perfttest summary" not in t:
@@ -443,10 +490,10 @@ def cmd_embed(args):
         msg = (f"NNUE: {args.name} net\n\n"
                f"Net {args.name} on {args.base}; {shape}.\n"
                + (f"{args.notes}\n" if args.notes else "")
-               + scale_note
+               + scale_note + refit_note
                + f"\n{exp}\n\nBench: {nodes}\n\n"
                "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n")
-        run(["git", "add", "net/nnue.bin", "src/nnue.rs"], cwd=wt)
+        run(["git", "add", "net/nnue.bin", "src/nnue.rs", *(["src/nnue_layout.rs"] if refit else [])], cwd=wt)
         run(["git", "commit", "--quiet", "-F", "-"], cwd=wt, input=msg, text=True)
         if args.no_push:
             print(f"--no-push: branch {branch} committed, not pushed")
@@ -1423,6 +1470,7 @@ def main():
     p.add_argument("--head", action="store_true",
                    help="the net has the deeper head (nnue-trainer --head); sets HEAD = true")
     p.add_argument("--notes", default="", help="extra line for the commit message")
+    p.add_argument("--no-refit", action="store_true", help="keep the neuron order fitted to the old net (speed only)")
     p.add_argument("--no-push", action="store_true")
     p.add_argument("--keep-worktree", action="store_true", help="keep the temp worktree on failure")
     p.add_argument("--queue", action="store_true", help="also run the queue.py add command")

@@ -1,13 +1,9 @@
-//! Inference layout of the embedded H1536 pairwise network, fitted to the
-//! net of 20 December 2026 on 226k evaluated positions of 3,000-node
-//! self-play (nonzero groups of four per eval on held-out games: 93.7 with
-//! the order fitted to the 14 December net, 76.1 with this one).
-//! Refit it whenever the net changes: any bijection preserves the integer
-//! sums, but the profitable groupings depend on which pairs activate together.
-//! This order came from the annealer on branch sp-layers-diag (diag/). The
-//! `head_permute` test in nnue_head.rs refits it in seconds from `datagen`
-//! positions and gets most of the way (nonzero groups per eval in search on
-//! 120 other positions: old order 89.5, head_permute 76.3, this one 74.5).
+//! Inference layout of the embedded H1536 pairwise network.
+//! Any bijection preserves the integer sums, but the profitable groupings
+//! depend on which pairs activate together, so `netloop.py embed` refits the
+//! order to every new net (`refit_layout`: `datagen` positions, then the
+//! `head_permute` test in nnue_head.rs) and rewrites the Fit line.
+//! Fit: net of 20 December 2026, annealed on self-play search positions (branch sp-layers-diag, diag/).
 
 pub(super) const ORDER: [usize; 768] = [
     274, 108, 557, 155, 206, 462, 479, 39, 38, 427, 1, 731, 592, 302, 340, 536, 593, 491, 212, 349,

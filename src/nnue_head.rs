@@ -2621,11 +2621,13 @@ mod permute {
         if let Ok(t) = crate::env_var("PERM_TEST") {
             let (tb, ts) = activity(&net, &t);
             let (pb, _) = activity(&pnet, &t);
+            // This line is read by scripts/netloop.py, refit_layout.
             eprintln!(
-                "test ({ts} samples): identity {:.1}, permuted {:.1} (permuted net, measured: {:.1})",
+                "test ({ts} samples): identity {:.1}, permuted {:.1} (permuted net, measured: {:.1}), current ORDER {:.1}",
                 per(cost(&tb, &id), ts),
                 per(cost(&tb, &perm), ts),
-                per(cost(&pb, &id), ts)
+                per(cost(&pb, &id), ts),
+                per(cost(&tb, &super::super::layout::ORDER), ts)
             );
         }
         if let Ok(o) = crate::env_var("PERM_OUT") {

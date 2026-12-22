@@ -250,6 +250,48 @@ class Rows(unittest.TestCase):
         self.assertIn("--king-buckets", r.call_args.args[0])
 
 
+class RefitLayout(unittest.TestCase):
+    """refit_layout with git/cargo/engine mocked: writes a better order, keeps a good one, rejects a changed eval."""
+
+    def refit(self, new, cur, hashes=("aa", "aa")):
+        with tempfile.TemporaryDirectory() as d:
+            wt, builds = Path(d), []
+            (wt / "src").mkdir()
+            (wt / "target").mkdir()
+            layout = wt / "src/nnue_layout.rs"
+            layout.write_text("//! Top.\n//! Fit: old net.\n\npub(super) const ORDER: [usize; 4] = [\n    0, 1, 2, 3,\n];\nfn f() {}\n")
+
+            def fake_sub(cmd, **kw):
+                if cmd[0] == "cargo":
+                    Path(kw["env"]["RUSTDUCK_PERM_ORDER"]).write_text("[2, 0, 3, 1]\n")
+                    err = f"test (8 samples): identity 9.0, permuted {new} (permuted net, measured: {new}), current ORDER {cur}\n"
+                    return subprocess.CompletedProcess(cmd, 0, stdout="", stderr=err)
+                return subprocess.CompletedProcess(cmd, 0, stderr="", stdout="Nodes searched  : 5\nEval hash       : bb\n"
+                                                   f"NNUE eval hash  : {hashes[bool(builds)]}\n")
+
+            with mock.patch.object(nl, "run", side_effect=lambda c, **k: c[0] == "cargo" and builds.append(c)), \
+                    mock.patch.object(nl.subprocess, "run", side_effect=fake_sub):
+                note = nl.refit_layout(wt, wt / "engine", "g20")
+            return note, layout.read_text(), len(builds)
+
+    def test_better_order_is_written(self):
+        note, src, builds = self.refit(75.5, 90.25)
+        self.assertIn("refitted: 90.25 -> 75.5", note)
+        self.assertEqual(src, "//! Top.\n//! Fit: net g20, 90.25 -> 75.5 nonzero chunks per eval on held-out games.\n\n"
+                              "pub(super) const ORDER: [usize; 4] = [\n    2, 0, 3, 1,\n];\nfn f() {}\n")
+        self.assertEqual(builds, 1)
+
+    def test_good_order_is_kept(self):
+        note, src, builds = self.refit(75.5, 74.0)
+        self.assertIn("kept", note)
+        self.assertIn("0, 1, 2, 3", src)
+        self.assertEqual(builds, 0)
+
+    def test_changed_eval_is_fatal(self):
+        with self.assertRaisesRegex(SystemExit, "changed the evaluation"):
+            self.refit(75.5, 90.0, hashes=("aa", "cc"))
+
+
 class EmbedRecords(unittest.TestCase):
     """cmd_embed with git/cargo/engine mocked: the row is pushed after the branch."""
 
