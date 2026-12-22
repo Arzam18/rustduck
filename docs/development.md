@@ -48,6 +48,21 @@ of the games a second `[0, 5]` test would need; compute is the bottleneck.
 STC is 10+0.1 and LTC is 60+0.6, both one thread, with UHO openings and paired
 colors. Bounds are logistic Elo; alpha = beta = 0.05.
 
+## Code review (owner, 22 Dec 2026)
+
+Every code change gets an independent review before it is queued, trained with, or merged: engine, trainers, scripts,
+CI and tools. Docs and plan edits are exempt.
+
+- **Who:** a fresh agent that did not write the change. It gets the diff, the claim and the repo, not the author's reasoning.
+- **What it checks:** does the code do what the claim says; bugs, edge cases, signs and bounds; `unsafe` and SIMD paths against
+  the scalar one; tests that would fail without the change; whether the planned test can answer the question.
+- **Depth follows risk.** Small scripts get a quick read. Search, eval, move generation, SIMD, trainers and the merge queue get a full review.
+  Speedups also get their timings re-measured by the reviewer.
+- **Outcome:** a real bug goes back to the author and blocks; style remarks do not. The author's fix is reviewed again.
+  The coordinator records the reviewer's verdict in the merge commit or in `plan.md`.
+- **Search candidates, trial to 29 Dec:** the reviewer also gives a sealed chance of passing. It sets which candidate plays first and never
+  rejects one. Keep it after the trial only if the ratings rank the results.
+
 ## The loop
 
 ### 1. Branch and build (laptop)
