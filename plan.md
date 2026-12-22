@@ -91,8 +91,11 @@ Item 3 first, item 1 second in a reduced form, item 2 closed.
   (run 50924580758); 500k, 1,200 (50924605461); 2M, 1,000 (50924629200). Openings are random per run, not matched. Read, fixed in
   advance: the 2M minus 100k difference, in Elo and in normalised Elo (draws rise with depth and shrink Elo gaps). Interval wholly
   below 0: we fall behind with depth, deeper traces next. Interval above −20: throughput first. Otherwise unresolved.
-  **Partial result (22 Dec 01:35 UTC):** 100k nodes **+10.9 [+0.6, +21.2]** (nElo +18 ±17, 1,600 games); 500k **−10.1 [−20.4, +0.1]**
-  (nElo −19 ±20, 1,200). We go from ahead to behind with five times the nodes. 2M is still playing.
+  **Result (22 Dec 02:45 UTC), Elo vs Clover 9.1:** 100k nodes **+10.9 [+0.6, +21.2]**; 500k **−10.1 [−20.4, +0.1]**; 2M **−9.4
+  [−20.2, +1.4]**. 2M minus 100k: **−20.3 [−35.2, −5.4]** (nElo −36.7 [−64.1, −9.2]). By the rule fixed in advance we do fall behind with more
+  search, so the traces of item 1 go ahead. The drop is all between 100k and 500k; 500k to 2M is flat (+0.7 [−14, +16]). **Size of
+  the parts:** per node we are only ~10 behind at depth, while the last timed match was −50 (19 Dec, older build), so most of the timed gap
+  is Clover's ~1.5x speed. Trace the 100k-500k range, keep the speed work, and repeat the timed match on main with the 6% speedup.
 - *Item 1 (late changes of mind):* the 31 positions were chosen because Rustduck went wrong there, so a later
   switch than Stockfish's is partly built in. The 17 Dec trace of 59 positions could not isolate a mechanism (tree chaos), and
   the guard derived from the 21 Dec causal replay was flat in play (OpenBench 11: 1,536 games, W364 D807 L365).
