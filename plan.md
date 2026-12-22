@@ -16,7 +16,7 @@ detail to a new log file under `docs/archive/` rather than growing this one.
 **Before relying on an older "closed", "ruled out" or ceiling in this file, check the [claims audit, 22 December](docs/claims-audit-2026-12-22.md).**
 Worth another look, in its order: `search-hist-stack` in a combined match; cheap-feature pruning margins in one timed screen (+3.0 [−3.5, +9.5] at fixed nodes);
 move ordering by node type (measure first-move cut rates on main); more king buckets at 1/10; null-move verification rebuilt (the rejected branch had the wrong
-sign and window); `search-qs-caphist` in one timed screen. `scripts/tried.py` omits OpenBench results and intervals: fix pending, with review.
+sign and window); `search-qs-caphist` in one timed screen..
 
 ### Net review for the coordinator (21 Dec, proposals only)
 
