@@ -57,6 +57,15 @@ impl Color {
     }
 }
 
+/// Marks the block it is called in as rarely run. The compiler moves such a
+/// block behind the function's common path, so that path needs fewer taken
+/// jumps and fewer cache lines. `std::hint::cold_path` without the newer
+/// toolchain it needs: calling a `#[cold]` function has the same effect, and
+/// the empty body leaves no code.
+#[cold]
+#[inline(always)]
+fn cold_path() {}
+
 fn color_index(color: Color) -> usize {
     match color {
         Color::White => 0,
@@ -406,6 +415,7 @@ impl LegalState {
         let mut allowed = self.evasion_mask;
         let bit = square_mask(sq);
         if self.pinned & bit != 0 {
+            cold_path();
             for &r in &self.pin_rays {
                 if r & bit != 0 {
                     allowed &= r;
@@ -669,6 +679,7 @@ impl Board {
         while leapers != 0 {
             let sq = leapers.trailing_zeros() as u8;
             leapers &= leapers - 1;
+            cold_path();
             st.check_count += 1;
             st.evasion_mask = if st.check_count == 1 { square_mask(sq) } else { 0 };
         }
@@ -816,6 +827,7 @@ impl Board {
         self.squares[mv.from() as usize] = None;
 
         if mv.is_en_passant() {
+            cold_path();
             let cap_sq = if moving_piece.color == Color::White {
                 mv.to() - 8
             } else {
@@ -833,6 +845,7 @@ impl Board {
 
         let mut placed = moving_piece;
         if let Some(promo) = mv.promotion() {
+            cold_path();
             placed.kind = promo;
             self.acc_remove(mv.from(), moving_piece);
             self.acc_add(mv.to(), placed);
@@ -849,6 +862,7 @@ impl Board {
         }
 
         if mv.is_castle() {
+            cold_path();
             let rook_shift = match mv.to() {
                 6 => Some((7u8, 5u8, Color::White)),
                 2 => Some((0, 3, Color::White)),
@@ -909,6 +923,7 @@ impl Board {
         self.fullmove_number = undo.fullmove_number;
 
         if let Some(promo) = mv.promotion() {
+            cold_path();
             let mut placed = undo.moved_piece;
             placed.kind = promo;
             self.acc_remove(mv.to(), placed);
@@ -928,6 +943,7 @@ impl Board {
         }
 
         if mv.is_castle() {
+            cold_path();
             let rook_shift = match mv.to() {
                 6 => Some((7u8, 5u8, Color::White)),
                 2 => Some((0, 3, Color::White)),
@@ -964,6 +980,7 @@ impl Board {
         // up front for the at most two candidate pawns.
         let mut ep_legal_from = 0u64;
         if let Some(ep) = self.en_passant {
+            cold_path();
             use crate::bitboard::PAWN_ATTACKERS;
             let c = color_index(side);
             let ep_bit = square_mask(ep);

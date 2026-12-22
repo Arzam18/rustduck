@@ -467,13 +467,16 @@ impl Search {
 
     pub(crate) fn should_stop(&mut self) -> bool {
         if self.stop {
+            cold_path();
             return true;
         }
         if self.nodes >= self.node_limit {
+            cold_path();
             self.stop = true;
             return true;
         }
         if self.nodes & 2047 == 0 {
+            cold_path();
             if stop_requested()
                 || (self.stop_on_input_close && INPUT_CLOSED.load(Ordering::Relaxed))
                 || (self.smp.is_some() && self.smp_should_stop())
@@ -664,6 +667,7 @@ fn capture_slot(board: &Board, mv: Move) -> (usize, usize, usize) {
         .map(|p| crate::bitboard::kind_index(p.kind))
         .unwrap_or(0);
     let victim = if mv.is_en_passant() {
+        cold_path();
         0
     } else {
         board.squares[mv.to() as usize]
@@ -847,6 +851,7 @@ impl MovePicker {
 
         for mv in move_buf.iter().copied() {
             if Some(mv) == tt_move {
+                cold_path();
                 picker.tt_move = Some(mv);
                 continue;
             }
@@ -897,13 +902,17 @@ impl MovePicker {
                 score += pawn_history_score(engine, board, pawn_slot, mv) * crate::tunables::pawn_hist_order_pct() / 100;
             }
             if is_k0 {
+                cold_path();
                 score += 30_000;
             } else if is_counter {
+                cold_path();
                 score += 20_000;
             } else if is_k1 {
+                cold_path();
                 score += 10_000;
             }
             if mv.is_castle() {
+                cold_path();
                 score += 10;
             }
             score += mv.promotion()
@@ -980,6 +989,7 @@ fn prefetched_child_key(early: u64, key: u64, board: &Board, mv: Move, undo: Und
     if mv.is_castle() || mv.is_en_passant() || mv.promotion().is_some()
         || board.en_passant.is_some() || board.castling != undo.castling
     {
+        cold_path();
         let exact = child_hash(key, board, mv, undo, &engine.zobrist);
         engine.tt.prefetch(exact);
         engine.eval_cache.prefetch(exact);
@@ -1107,6 +1117,7 @@ pub(crate) fn is_repetition(rep_stack: &[u64], key: u64, halfmove_clock: u32) ->
     let mut remaining = halfmove_clock as usize;
     loop {
         if rep_stack[idx] == key {
+            cold_path();
             return true;
         }
         if idx < 2 || remaining < 2 {
@@ -1792,10 +1803,12 @@ fn negamax(
 ) -> i32 {
     search.nodes += 1;
     if search.should_stop() {
+        cold_path();
         return 0;
     }
 
     if ply >= MAX_PLY - 1 {
+        cold_path();
         return eval_for_side(board);
     }
 
@@ -1881,18 +1894,22 @@ fn negamax_body(
     }
     let in_check = known_in_check.unwrap_or_else(|| board.is_in_check(board.side_to_move));
     if in_check {
+        cold_path();
         depth += 1;
     }
 
     let mate_low = -MATE_SCORE + ply as i32;
     let mate_high = MATE_SCORE - ply as i32 - 1;
     if alpha < mate_low {
+        cold_path();
         alpha = mate_low;
     }
     if beta > mate_high {
+        cold_path();
         beta = mate_high;
     }
     if alpha >= beta {
+        cold_path();
         return alpha;
     }
 
@@ -1933,6 +1950,7 @@ fn negamax_body(
     // zeroing move, where the tables' 50-move semantics are exact, and not at
     // the root (root moves are filtered with DTZ instead).
     if engine.syzygy.is_some() && ply > 0 && board.halfmove_clock == 0 && excluded.is_none() {
+        cold_path();
         if let Some(score) = syzygy_cutoff(board, depth, alpha, beta, ply, engine, key) {
             return score;
         }
@@ -2083,6 +2101,7 @@ fn negamax_body(
             })
             .unwrap_or(false);
         if let (false, Some(se)) = (tt_says_no, static_eval) {
+            cold_path();
             let see_threshold = probcut_beta - se;
             let mut picker = MovePicker::new(
                 board,
@@ -2224,6 +2243,7 @@ fn negamax_body(
             break;
         };
         if Some(mv) == excluded {
+            cold_path();
             continue;
         }
         // Start the child's TT/eval-cache loads before the pruning checks
@@ -2243,6 +2263,7 @@ fn negamax_body(
         let se_budget_ok =
             i32::from(search.se_ext[ply]) * crate::tunables::se_path_plies_x4() < 4 * ply as i32;
         if stage == Stage::Tt && excluded.is_none() && se_budget_ok && depth >= crate::tunables::se_min_depth() {
+            cold_path();
             if let Some(entry) = tt_entry {
                 let tt_score = score_from_tt(entry.score, ply);
                 if entry.best == Some(mv)
@@ -2619,6 +2640,7 @@ fn negamax_body(
         board.undo_move(mv, undo);
 
         if search.stop {
+            cold_path();
             return 0;
         }
 
@@ -2748,6 +2770,7 @@ fn quiescence(
         search.nodes += 1;
     }
     if search.should_stop() {
+        cold_path();
         return 0;
     }
 
@@ -2859,6 +2882,7 @@ fn quiescence(
         board.undo_move(mv, undo);
 
         if search.stop {
+            cold_path();
             return 0;
         }
 
@@ -2945,6 +2969,7 @@ fn is_tactical_move(board: &Board, mv: Move) -> bool {
 /// where the move worth trying is the sacrifice that is nearly sound.
 fn capture_stage_score_from_see(board: &Board, mv: Move, see_score: i32) -> i32 {
     let victim = if mv.is_en_passant() {
+        cold_path();
         piece_value(PieceType::Pawn)
     } else {
         board.squares[mv.to() as usize]
@@ -3122,6 +3147,7 @@ mod see_reference {
         let mut occ = board.bb.occ_all();
 
         let captured = if mv.is_en_passant() {
+        cold_path();
             let cap_sq = if moving.color == Color::White { mv.to() - 8 } else { mv.to() + 8 };
             let c = squares[cap_sq as usize];
             squares[cap_sq as usize] = None;
@@ -3240,6 +3266,7 @@ fn see(board: &Board, mv: Move) -> i32 {
     use crate::bitboard::{bishop_attacks, rook_attacks, KING_ATTACKS, KNIGHT_ATTACKS, PAWN_ATTACKERS};
 
     if mv.is_castle() {
+        cold_path();
         return 0;
     }
 
@@ -3251,6 +3278,7 @@ fn see(board: &Board, mv: Move) -> i32 {
     let mut occ = board.bb.occ_all();
 
     let captured = if mv.is_en_passant() {
+        cold_path();
         let cap_sq = if moving.color == Color::White { mv.to() - 8 } else { mv.to() + 8 };
         occ &= !(1u64 << cap_sq);
         board.squares[cap_sq as usize]
@@ -3367,6 +3395,7 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
     use crate::bitboard::{bishop_attacks, rook_attacks, KING_ATTACKS, KNIGHT_ATTACKS, PAWN_ATTACKERS};
 
     if mv.is_castle() {
+        cold_path();
         return 0 >= threshold;
     }
 
@@ -3378,6 +3407,7 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
     let mut occ = board.bb.occ_all();
 
     let captured = if mv.is_en_passant() {
+        cold_path();
         let cap_sq = if moving.color == Color::White { mv.to() - 8 } else { mv.to() + 8 };
         occ &= !(1u64 << cap_sq);
         board.squares[cap_sq as usize]

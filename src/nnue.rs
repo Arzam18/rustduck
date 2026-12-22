@@ -34,7 +34,7 @@ use std::cell::{Cell, RefCell};
 use std::marker::PhantomData;
 use std::sync::Arc;
 
-use crate::{Board, Color, Move, Piece, PieceType};
+use crate::{cold_path, Board, Color, Move, Piece, PieceType};
 
 pub(crate) const INPUTS: usize = 768;
 pub(crate) const H: usize = 1536;
@@ -1372,6 +1372,7 @@ fn move_delta(board: &Board, mv: Move) -> Delta {
     let moving = board.squares[mv.from() as usize].expect("nnue: no piece on from square");
     let mut placed = moving;
     if let Some(promo) = mv.promotion() {
+        cold_path();
         placed.kind = promo;
     }
     let (to, from) = (Delta::lane(placed, mv.to(), 0), Delta::lane(moving, mv.from(), 1));
@@ -1511,6 +1512,7 @@ impl<L: Layout> NnueState<L> {
         let stack = self.stack.get_mut();
         self.top += 1;
         if self.top == stack.len() {
+            cold_path();
             stack.push(Slot::EMPTY);
             self.accs.get_mut().push(Accumulator::ZERO);
         }
@@ -1558,6 +1560,7 @@ impl<L: Layout> NnueState<L> {
                 }
             }
             if moving.kind == PieceType::King {
+                cold_path();
                 let pi = moving.color as usize;
                 let k = king_ctx::<L>(moving.color, mv.to());
                 let k = KingCtx { base: k.base + slot.ctx[pi].base / span * span, ..k };
@@ -1583,6 +1586,7 @@ impl<L: Layout> NnueState<L> {
         let d = &slot.delta;
         for pi in 0..2 {
             if L::REFRESH && slot.refresh[pi] {
+                cold_path();
                 continue;
             }
             let k = if L::REFRESH { slot.ctx[pi] } else { KingCtx::ZERO };

@@ -349,6 +349,7 @@ fn gen_pawns_setwise<const V: u8>(
         emit_shifted(sink, shift(normal & NOT_H_FILE, east) & them & ev, east, 0);
 
         if promo != 0 {
+            cold_path();
             let push = shift(promo, fwd) & empty & ev;
             if captures_only {
                 // Quiescence set: quiet queen promotions only.
@@ -363,6 +364,7 @@ fn gen_pawns_setwise<const V: u8>(
         // Pinned pawns: destinations limited to the pin ray (and evasions).
         let mut pinned = pawns & st.pinned;
         while pinned != 0 {
+            cold_path();
             let sq = pinned.trailing_zeros() as u8;
             pinned &= pinned - 1;
             let bit = 1u64 << sq;
@@ -393,6 +395,7 @@ fn gen_pawns_setwise<const V: u8>(
     }
 
     if let Some(ep) = board.en_passant {
+        cold_path();
         let mut from = ep_legal_from;
         while from != 0 {
             let sq = from.trailing_zeros() as u8;
@@ -737,6 +740,7 @@ impl CheckInfo {
         let occ = board.bb.occ_all();
 
         if mv.is_castle() {
+            cold_path();
             let (rook_from, rook_to) = match mv.to() {
                 6 => (7u8, 5u8),
                 2 => (0, 3),
@@ -749,6 +753,7 @@ impl CheckInfo {
             return rook_attacks(k, occ2) & ortho != 0 || bishop_attacks(k, occ2) & self.diag != 0;
         }
         if mv.is_en_passant() {
+            cold_path();
             if self.check_squares[0] & to_bit != 0 {
                 return true;
             }
@@ -758,16 +763,19 @@ impl CheckInfo {
         }
 
         if let Some(promo) = mv.promotion() {
+            cold_path();
             // The vacated from-square may lie between `to` and the king.
             let promoted = Piece { color: piece.color, kind: promo };
             if piece_attacks(mv.to(), promoted, occ ^ from_bit) & (1u64 << self.king) != 0 {
                 return true;
             }
         } else if self.check_squares[crate::bitboard::kind_index(piece.kind)] & to_bit != 0 {
+            cold_path();
             return true;
         }
 
         if self.discoverers & from_bit != 0 {
+            cold_path();
             let occ2 = (occ ^ from_bit) | to_bit;
             return rook_attacks(k, occ2) & self.ortho & !from_bit != 0
                 || bishop_attacks(k, occ2) & self.diag & !from_bit != 0;
@@ -945,21 +953,26 @@ pub(crate) fn is_square_attacked_occ(board: &Board, sq: u8, by: Color, occ: u64)
     let s = sq as usize;
 
     if PAWN_ATTACKERS[c][s] & bb.pieces[c][0] != 0 {
+        cold_path();
         return true;
     }
     if KNIGHT_ATTACKS[s] & bb.pieces[c][1] != 0 {
+        cold_path();
         return true;
     }
     if KING_ATTACKS[s] & bb.pieces[c][5] != 0 {
+        cold_path();
         return true;
     }
 
     let diag_sliders = bb.pieces[c][2] | bb.pieces[c][4];
     if diag_sliders != 0 && bishop_attacks(s, occ) & diag_sliders != 0 {
+        cold_path();
         return true;
     }
     let ortho_sliders = bb.pieces[c][3] | bb.pieces[c][4];
     if ortho_sliders != 0 && rook_attacks(s, occ) & ortho_sliders != 0 {
+        cold_path();
         return true;
     }
 

@@ -439,6 +439,7 @@ pub(crate) fn child_hash(key: u64, board_after: &Board, mv: Move, undo: Undo, zo
 pub(crate) fn approx_child_hash(key: u64, board_before: &Board, mv: Move, zobrist: &Zobrist) -> u64 {
     let mut next = key ^ zobrist.side;
     if let Some(ep) = board_before.en_passant {
+        cold_path();
         next ^= zobrist.ep_file[(ep % 8) as usize];
     }
     if let Some(p) = board_before.squares[mv.from() as usize] {
@@ -461,8 +462,10 @@ pub(crate) fn null_move_hash(key: u64, ep_before: Option<u8>, zobrist: &Zobrist)
 
 pub(crate) fn score_to_tt(score: i32, ply: usize) -> i32 {
     if score >= MATE_SCORE - 1000 {
+        cold_path();
         score + ply as i32
     } else if score <= -MATE_SCORE + 1000 {
+        cold_path();
         score - ply as i32
     } else {
         score
@@ -471,8 +474,10 @@ pub(crate) fn score_to_tt(score: i32, ply: usize) -> i32 {
 
 pub(crate) fn score_from_tt(score: i32, ply: usize) -> i32 {
     if score >= MATE_SCORE - 1000 {
+        cold_path();
         score - ply as i32
     } else if score <= -MATE_SCORE + 1000 {
+        cold_path();
         score + ply as i32
     } else {
         score
