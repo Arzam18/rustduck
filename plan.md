@@ -27,7 +27,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 | `idea-corr-pair-1222`, `idea-evasion-lmr-1222` | reviewer | review | OpenBench screens |
 | Two more search ideas (safe checks, stop between root moves) | ideas agent | build | review |
 | Null-move verification `revisit-nmp-verify` | reviewer | review | screen or close |
-| Held correctness fixes `corr-rep-1222`, `corr-stalemate-1222` | `corr-cost` | measured cost | review, non-regression |
+| Stalemate fix `corr-stalemate-1222-r2` (the repetition fix is closed) | reviewer | review | non-regression gate |
 | PGO on GitHub runners and an AVX2 server | speed agent | timing | release build edit |
 | Neuron order refit in `netloop.py` `layout-refit-1222` | reviewer | review | merge |
 | Profile, shared net copy, BOLT, `MovePicker::next` split | `speed-prof` | desktop slots | candidates |
@@ -554,6 +554,10 @@ Data: `~/rustduck-data/se-blind-1222`.
 **Free correctness bundle merged, 22 Dec 13:15 UTC** (`corr-free-1222`, main `ac8d9593`, bench 121535 unchanged): non-regression passed at +4.1 [−1.2, +9.4] over 3,732 games at 10+0.1. Count it as
 level, not as a gain. `corr-rep-1222` and `corr-stalemate-1222` stay held until their cost is understood.
 **Correctness split (22 Dec 12:00 UTC).** *Free bundle* `corr-free-1222` (da13149d, bench unchanged): DTZ handling, exact two-knights score, excluded move cannot supply a draw, cached mates near move fifty, four audit input and draw bugs; it changes 7 of 1,000 ordinary searches. In review, then one non-regression gate. *Costly ones, cause not proven:* the repetition fix changes 138 of 250 searches and adds 5.5% nodes to depth 14, but repeating when ahead is not the loss (+1.3 ±1.6 when played on); the qsearch stalemate check is the main suspect (matches with it −4.4 ±3.1, without it +0.8 ±1.9, split after the fact). Held replacements: `corr-rep-1222` (keeps the shortcut, a three-ply check near the root finds the hidden mate) and `corr-stalemate-1222` (king-and-pawn sides only). Proving −4 needs ~13,000 games.
+
+**The two held fixes, measured (22 Dec 18:58 UTC).** *Repetition* (`corr-rep-1222-r2` 53cdc5df): **closed, not worth merging.** +1.5% ±1.4 nodes (+5.7% on affected positions), and 25,220 extra searches in 3,000 enriched
+positions never found the hidden mate it guards against. *Stalemate* (`corr-stalemate-1222-r2` 442a53be): **in review, then a non-regression gate alone.** King-and-pawn sides occur in 10.4% of games; no node cost in general
+(−0.3% ±0.8); replay of all 1,112 such games +0.6 ±1.6 Elo: a correctness fix, not strength. Why the originals lost about 4 Elo is still unknown.
 
 **`correctness-1221`: not merged (22 Dec 08:39 UTC).** No verdict at the 10-wave cap, so rejected: **−4.37 [−8.07, −0.66]**, 8,118 games at 60+0.6, LLR −2.40. **Owner's decision:** fix what is free, and understand the cost of what is not before merging it. An agent splits the six fixes into a free bundle and the costly ones, with the reason for each cost.
 
