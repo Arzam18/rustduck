@@ -18,6 +18,50 @@ Worth another look, in its order: `search-hist-stack` in a combined match; cheap
 move ordering by node type (measure first-move cut rates on main); more king buckets at 1/10; null-move verification rebuilt (the rejected branch had the wrong
 sign and window); `search-qs-caphist` in one timed screen.
 
+### Coordinator handoff, 22 Dec (Codex and Sol)
+
+- **Late-switch census.** All eight shards of [run 51028987587](https://github.com/dukky/rustduck/actions/runs/51028987587)
+  returned 830 distinct FENs in total, 461 stable, 117 late, 252 other.
+  For 69 late cases the separate 1M-node single-move searches favoured the
+  2M choice by at least 15 cp over the 100k move. In 37 of those 69 the
+  200k move still differed and the final choice stabilised after 200k.
+  This describes the sample. It does not identify the cause of the delay.
+- **OpenBench.** Lazy eval #47 hit H0 at 1,030 games (+215 =569 −246).
+  At 10:42 UTC resumed #45 (known loss control) and #46 (adaptive LMR) via
+  OpenBench approval, retaining their results. Tune #26 is eligible as backup
+  at its existing lower priority. Keep it off the desktop worker.
+- **GPU.** `hold-s1` finished at 0.019375 on val-g19 and 0.023805 on T80 March.
+  It missed the gate. The threats-first pair started at 10:23 with the intended
+  `tt-s1` checkpoint. The launch chain ends after the matched control.
+- **Sol review, `nets-kbband` 19050a9e.** CPU routing and CUDA host code passed
+  review. Hold the launch script for an H1536 half-precision warm-start check
+  tied to these binaries, checked exit statuses and valid loss parsing before
+  DONE. Update the stale threshold comment. Add `kb64-l5` to head_check and
+  fix truncated layout names in netloop before the normal embed path.
+- **Sol review, `combo-factorial-1222` 7b773aaa.** Changes requested before
+  games. Validate bench IDs, result status and pentanomial totals and use
+  the joint covariance for calibration. Preserve explicit block and row IDs
+  when dropping factors. Refit cheap margins on training games only. The
+  private review `rustduck-sol-review-1222.md` includes reproducers.
+- **MCTS board.** Existing desktop p1/v1 fixtures agree in the match mode
+  on both native and v3 builds over 25 searches each. Gumbel root changes
+  three moves on each build, falling to zero with noise disabled. Check move
+  order before attributing strength. The old VRESOLVE check unset the value
+  net and compared two empty streams after panics. With v1 loaded all moves
+  match, but seven native mixed-value scores differ. See private
+  `rustduck-mcts-handoff-1222.md`. This is a partial parity check only.
+
+**Coordinator, 22 Dec 11:55 UTC: handoff taken over, all points adopted.** Decisions:
+- `lazy-eval` rejected in timed play: **−10.5 [−21.1, +0.2]**, H0 at 1,030 games (blind pass chance was 45%, the first scored forecast). 6% speed did not pay for 3-5% wrong skips. One retry with wider
+  margins (75-100 cp) stays allowed by its author's own rule, low priority.
+- GPU: `kb64-l5` runs next, with Astra's pinned launcher once an independent reviewer has passed it, ahead of the MCTS benchmarks and the desktop scaling window. `tte-s2` (threats first, then eval
+  only) ended at 0.019573, worse than where its control starts (0.019353): fails unless the control collapses (~12:35 UTC).
+- `revisit-cheap-margins` was fitted on half of val-g19: refit on training games before review. `revisit-qs-caphist` goes to review now.
+- Learning-rate shape `hold-s1`: rejected (0.019375). Adaptive LMR: a better signal was not found (seven tried, none adds to the inputs the engine already uses); parked, test 46 plays out.
+- Tree growth: node counting is the same in both engines (ratio 1.03 at depth 1); null move, ProbCut and singular verification take a growing share of the tree, but none explains the growth
+  (null move 14.8% to 23.0% of nodes from depth 13-14 to 18-19). Candidate `nmp-retry-shallow` (−3.6% nodes) needs a move-quality test first.
+- Fresh ideas, first two: average the weights of existing successive nets (an hour of CPU); a per-search narrowed net (21% of first-layer neurons never fire near a given root).
+
 ### Follow-up on search and nets (22 Dec, recommendations for review)
 
 - **Late switches.** At `research/late-switch` (68622541) the census reaches 2M
