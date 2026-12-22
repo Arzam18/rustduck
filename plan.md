@@ -22,14 +22,14 @@ sign and window); `search-qs-caphist` in one timed screen.
 
 | Item | Has it | Waits for | Then |
 |---|---|---|---|
-| Finer output layer `nnue-out-scale` 144a9fd1 | reviewer | review | non-regression gate, merge |
+| Finer output layer `nnue-out-scale`: merged 22 Dec 19:35 UTC | coordinator | – | rebuild trainers (older ones reject the file) |
 | Search bundle `stack-1222` 659b01ff | reviewer | review | LTC gate |
 | `idea-corr-pair-1222`, `idea-evasion-lmr-1222` | reviewer | review | OpenBench screens |
 | Two more search ideas (safe checks, stop between root moves) | ideas agent | build | review |
 | Null-move verification `revisit-nmp-verify` | reviewer | review | screen or close |
 | Stalemate fix `corr-stalemate-1222-r2` (the repetition fix is closed) | reviewer | review | non-regression gate |
 | PGO release build `pgo-release-1222` | reviewer | review | dry run of the release workflow, merge |
-| Neuron order refit in `netloop.py` `layout-refit-1222` | reviewer | review | merge |
+| Neuron order refit in `netloop.py` `layout-refit-1222` d0ee6cda | merge queue | speedup lane | – |
 | Profile, shared net copy, BOLT, `MovePicker::next` split | `speed-prof` | desktop slots | candidates |
 | Cheaper final layers | – | closed for now (entry below) | – |
 | Queen routing `q4`: 4,000 games (OpenBench 62), seed 2 | coordinator | games ~18:30, training tonight | rule in the entry below |
@@ -528,6 +528,9 @@ off −49.5 / −30.7, no PV cutoffs +35.9 / +11.8, second slowdown removed +77.
 errors). The pre-written rule makes a fail final, so `batch-1` is not played. The two identical slowdowns agree in the combined match, so the earlier gap was not a bias between sides. Likely cause, not shown: a
 change is worth a different amount when others are switched too (PV cutoffs with singular extensions off), which this design cannot separate. Errors of 12-24 Elo rule it out for +2 changes with such large
 partners; small changes may interact less, but that is untested. Use instead: single screens, and stacks played as one change.
+**Finer output layer merged, 22 Dec 19:36 UTC (`nnue-out-scale`, main 5e7ff745, bench 132228).** The shipped net, exported again from its float weights with the linear output layer at scale 256 instead of 64 per output bucket.
+Loss, before / after / float: val-g13 0.018408 / 0.018379 / 0.018372, val-g19 0.019015 / 0.018973 / 0.018967, T80 March 0.023369 / 0.023322 / 0.023315. Instructions +0.02%. Non-regression gate passed at **+1.5 [−3.1, +6.1]**, 6,044
+games at 10+0.1: count it as level to slightly positive, below the +4 to +5 its loss suggested. Every future net exports this way. Older trainer binaries reject the new file: rebuild them.
 **King-bucket games, rule fixed 22 Dec 16:00 UTC before the first game.** `l5-s1` against `ctl-s1`, 4,000 games at 100k fixed nodes, Hash 256, on OpenBench behind the combined test (`games-kb64-l5-1222` cf60a817 against
 c1a2e8a4; same code, only the layout constant and the net differ; both match the trainer to 0.25 cp on 2,000 positions). Resolves about ±6 Elo; the loss gain suggests ~+5. Brought forward from after seed 2 because
 OpenBench is free; it does not replace seed 2. Upper bound below 0: stop, no seed 2. Otherwise seed 2 runs as planned and the two results are read together. One seed: seed noise is part of any difference.
