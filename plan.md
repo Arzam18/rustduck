@@ -59,6 +59,11 @@ order hierarchical sharing, queen-aware routing, en-prise target.
   each level gets its own AdamW step, so a weight can move up to 4x the learning rate instead of 2x. Reopen only with a lower rate
   for the king and band rows (~2.5 h). Branch `nets-shared-experts` (`docs/archive/factorise-levels-2026-12-22.md`), not merged.
   All three net-review priorities are now closed; `ctl-s1` is a reusable seed 1 control for kb16m-s4 arms at 1/10.
+- **Next GPU arms (owner, 22 Dec 08:15 UTC), in this order, waiting for a Tailscale login to the desktop.** (1) **Learning-rate shape:** `hold-s1` =
+  `ctl-s1` with `--lr-hold 0.4` (peak rate for the first 40%, then the cosine; branch `nets-lr-shape`), ~2.2 h. Doubling the peak rate gave
+  +4.3 +-10.6 on 6 Dec, so expect little. Gate: val-g19 below 0.019323, then seed 2 with its control, then 2,000 games. (2) **Threats first, then eval only
+  (low priority; keeps the idea alive):** continue `tt-s1` without the threat target and `ctl-s1` alike (2 x 1.7B samples each, lr 1e-4 -> 1e-6),
+  ~2.2 h for both. Continue only if `tte-s2` beats `cte-s2` on val-g19 by 0.00003.
 - **Other engines' published data** (IronRook 23.4B positions, Incipit 78.2B; both CC BY 4.0 on Hugging Face): held (owner, 22 Dec); this
   plan first. Revisit with the unique-data games (test 42) in hand. More Lc0 test80 (Jun-Dec 2023, on E only) stays allowed.
 - *Left for later:* pawn inputs, head selection, per-band king buckets, narrower nets with more bands. A full s4 run is ~21 h.
@@ -297,7 +302,7 @@ Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
 
 **Long main ladder (22 Dec 00:48 UTC, run 50823986348): 3696.7 [3691.7, 3701.7]**, 4,500 games, 15 anchors, 120+1, Hash 64, engine `8d19b950` (before the speed merge), no time losses. This is the best single estimate of main. The same engine gave 3688.5 (600 games, Hash 64) and 3706.8 (1,440 games, Hash 256). 1.1 needs a new build with further gains, as pre-registered; `speed2-merge-box` (+6% speed) is the first of them.
 
-**Morning state (22 Dec 07:00 UTC).** `search-hist-stack` (test 40, final, 8,002 games at 10+0.1): **+2.5 [−1.5, +6.5]**, no verdict at the cap, not nominated. Cheap-feature arm (43): +0.8 [−8.9, +10.4] at 1,348 of 3,000, unfinished. **OpenBench paused:** 20, 22, 23, 25, 26 (TM SPSA, 3,040 games in) and 43 have `approved` set to False (direct database edit; approve them again to resume). **`correctness-1221` is trending negative:** after wave 8, 5,814 games at 60+0.6, **−4.9 [−9.3, −0.6]**, LLR −2.07 of −2.94 on [−3, 0]; wave 9 running, wave 10 is the last. No verdict yet. If rejected, test its six fixes in smaller groups rather than dropping all of them.
+**Morning state (22 Dec 07:00 UTC).** `search-hist-stack` (test 40, final, 8,002 games at 10+0.1): **+2.5 [−1.5, +6.5]**, no verdict at the cap, not nominated. Cheap-feature arm (43): +0.8 [−8.9, +10.4] at 1,348 of 3,000, unfinished. **OpenBench paused:** 26 (TM SPSA, 3,040 games in) has `approved` set to False (direct database edit; approve it to resume). 43 resumed at 08:06 UTC; 20, 22, 23 and 25 withdrawn (owner; 960 games on 23, none on the others). Worker password rotated 08:05 UTC. **`correctness-1221` is trending negative:** after wave 8, 5,814 games at 60+0.6, **−4.9 [−9.3, −0.6]**, LLR −2.07 of −2.94 on [−3, 0]; wave 9 running, wave 10 is the last. No verdict yet. If rejected, test its six fixes in smaller groups rather than dropping all of them.
 
 **`search-followup-hist` at 10+0.1 (test 30, final, 8,004 games): +1.2 [−2.8, +5.1]**, no verdict at the cap, not nominated (sealed prediction +2.5). `search-hist-stack` (test 40, both history ideas) +4.2 [−3.1, +11.6] at 2,376, extended to 8,000 on the same terms. Known bug, unfixed: main's CUDA trainer gives NaN at H256 with H1 32 (a shape we do not train). OpenBench order from 02:55 UTC: 41 and 42 (nets), 30, then 43 and 40, then the TM SPSA.
 
