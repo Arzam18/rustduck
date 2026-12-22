@@ -229,6 +229,7 @@ impl TransTable {
         let _ = ptr;
     }
 
+    #[inline(always)]
     pub(crate) fn probe(&self, key: u64) -> Option<TTEntry> {
         for slot in self.bucket(key).slots.iter() {
             let data = slot.data.load(Ordering::Relaxed);

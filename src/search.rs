@@ -139,7 +139,7 @@ pub(crate) struct CorrIdx {
 }
 
 impl CorrIdx {
-    #[inline]
+    #[inline(always)]
     fn new(board: &Board, prev_move: Option<Move>) -> Self {
         let keys = corr_keys(&board.bb);
         let cont = prev_move.and_then(|mv| {
@@ -509,6 +509,7 @@ fn history_score(history: &HistoryTable, side: Color, threats: u64, mv: Move) ->
 
 /// Opponent threat maps at a node that orders quiets; all-zero (and free)
 /// when both threat features are off, which reproduces the threat-blind search.
+#[inline(always)]
 fn node_threat_maps(board: &Board, params: &SearchParams) -> ThreatMaps {
     if params.threat_history || params.threat_escape_bonus != 0 {
         threat_maps(board, board.side_to_move.opposite())
