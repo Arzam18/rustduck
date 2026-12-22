@@ -457,6 +457,11 @@ Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
 **King buckets `kb64-l5`, seed 1: PASSED the 1/10 screen, 22 Dec 14:52 UTC.** val-g19 **0.019296** against 0.019353 for `ctl-s1` (pass line 0.019323); T80 March 0.023767 against 0.023776, almost level, so
 expect less than the headline. Ahead at every epoch on val-g13. Next: seed 2 with its own control `ctl-s2` (tonight's queue, if the owner gives the desktop), the two-seed mean must be <= −0.000030; then
 2,000 fixed-node games, a timed screen, and only then a full-size run, which is the owner's decision. `q4-s1` (queen routing) started 14:52, due about 17:10.
+**Neuron order refit and PGO, four-way timing, 22 Dec 16:45 UTC (`speed-gate-1222` 6a0dfbe9, reviewed; exact, bench 121535).** Desktop cycles per node on 120 unseen positions, AVX-512 / AVX2: layout **−2.22 [−2.59, −1.85]
+/ −1.70 [−2.04, −1.36]**, PGO −3.43 / −3.19, both **−5.69 [−6.08, −5.29] / −5.41 [−5.77, −5.06]**. The duplicate control passed on AVX2 and just missed its pre-set limit on AVX-512 (0.88 against 0.8), so no
+formal pass there; the effects are far larger. The layout and an improved `build-pgo.sh` go through the speedup lane. **PGO is not used by any build yet:** releases, OpenBench and four workflows each need an edit;
+profiles depend on CPU and compiler, and earlier GitHub-runner timings showed no gain. An SPRT builds both sides alike, so only the ladder, releases and peer matches would show it. Next: retime PGO on a GitHub runner
+and an AVX2 server, then decide on the release build. Refit step for `netloop.py cmd_embed`: `datagen`, `head_permute`, write `ORDER`, rebuild (takes seconds; not implemented; the scripts are on `sp-layers-diag`).
 **Combined match (several switches in one match): calibration FAILED, 22 Dec 16:25 UTC; closed (OpenBench 49-60, 7,226 games, `combo-factorial-1222`).** Alone / combined Elo: slowdown −92.4 / −79.8, singular
 off −49.5 / −30.7, no PV cutoffs +35.9 / +11.8, second slowdown removed +77.5 / +75.1. Every sign is right and so is the rough order, but the sizes disagree (joint p < 0.001; PV cutoffs by 3.6 standard
 errors). The pre-written rule makes a fail final, so `batch-1` is not played. The two identical slowdowns agree in the combined match, so the earlier gap was not a bias between sides. Likely cause, not shown: a
