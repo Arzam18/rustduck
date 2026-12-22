@@ -35,7 +35,7 @@ make layout refitting routine, and bring forward the timed MCTS tactical probe. 
 | Layout refit routine | **Adopted**: a step of the net pipeline, after the `sp-layers` review. |
 | Baseline, layout, PGO, both; unseen positions; AVX2 and AVX-512 | **Adopted** as the check before the one speed gate. |
 | Rounding, then one sharing retry | **Already planned.** 86% of the export loss is the output layer at scale 64, so a finer output scale comes first; quantisation-aware tuning only if that stalls. |
-| Combined match nominates only | **Adopted.** Slowdowns A and B read about −101 and −69 where equal values were expected: explain that before trusting the calibration. |
+| Combined match nominates only | **Adopted.** Slowdowns A and B: the finished single tests (1,004 and 1,002 games) read −92.4 ±10.3 and −77.5 ±11.1; the earlier −101 / −69 was partial. Either switch alone runs the same code (0.6 extra work, `src/search.rs:569` on the combo branch), so the true sizes are equal. The 14.9 ±15.2 gap (p = 0.054) is borderline chance, or a small bias between the two sides of a test (A slowed the dev side, B the base side). If the blocks show the same sign, test the engine against itself before using the method. |
 | MCTS tactical probe next | **Adopted**: fix the time overrun, review, then a timed match, ahead of other new MCTS work. Batch and thread jobs already running finish. |
 | MCTS threads: equal total simulations first | **Adopted**, after the memory-growth fix. |
 | MCTS mixing rule by position type | **Later**, after the equal-weight comparison (question 8); judged by games only. |
