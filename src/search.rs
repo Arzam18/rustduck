@@ -1981,7 +1981,6 @@ fn negamax_body(
         _ => false,
     };
 
-    let params = engine.search_params;
 
     if let Some(se) = static_eval {
         if excluded.is_none() && beta - alpha <= 1 && depth <= 2 {
@@ -2001,9 +2000,9 @@ fn negamax_body(
             && beta.abs() < MATE_SCORE - 1000
         {
             let mut margin = match depth {
-                1 => params.reverse_futility_margin_d1,
-                2 => params.reverse_futility_margin_d2,
-                d => params.reverse_futility_margin_d3 + (d - 3) * crate::tunables::rfp_deep_step(),
+                1 => engine.search_params.reverse_futility_margin_d1,
+                2 => engine.search_params.reverse_futility_margin_d2,
+                d => engine.search_params.reverse_futility_margin_d3 + (d - 3) * crate::tunables::rfp_deep_step(),
             };
             if improving {
                 margin -= margin / 4;
@@ -2046,7 +2045,7 @@ fn negamax_body(
             rep_stack.push(child_key);
             let null_idx_before = search.null_idx;
             search.null_idx = rep_stack.len() - 1;
-            let reduction = params.null_reduction_base + depth / params.null_reduction_depth_div;
+            let reduction = engine.search_params.null_reduction_base + depth / engine.search_params.null_reduction_depth_div;
             let score = -negamax(
                 board,
                 depth - 1 - reduction,
@@ -2216,7 +2215,7 @@ fn negamax_body(
         && crate::tunables::futility_hist_mul() == 0
         && crate::tunables::lmp_hist_mul_16() == 0;
     let node_futility = static_eval.map_or(i32::MAX, |se| {
-        se + crate::tunables::futility_base() + params.futility_margin_d1 * depth / 2
+        se + crate::tunables::futility_base() + engine.search_params.futility_margin_d1 * depth / 2
     });
     futile_node &= node_futility <= alpha;
 
@@ -2232,9 +2231,9 @@ fn negamax_body(
                 // As move by move: the move-count prune comes first and
                 // leaves `best` alone, the futility prune raises it.
                 let lmp_limit = match depth {
-                    1 => params.lmp_limit_d1,
-                    2 => params.lmp_limit_d2,
-                    3 => params.lmp_limit_d3,
+                    1 => engine.search_params.lmp_limit_d1,
+                    2 => engine.search_params.lmp_limit_d2,
+                    3 => engine.search_params.lmp_limit_d3,
                     _ => usize::MAX,
                 };
                 if best <= -(MATE_SCORE - 1000) || idx < lmp_limit.max(1) {
@@ -2308,7 +2307,7 @@ fn negamax_body(
                     } else if tt_score >= beta {
                         // Negative extension: not singular, and the TT score
                         // already beats beta, so an alternative likely cuts too.
-                        extension = -params.se_negative_extension;
+                        extension = -engine.search_params.se_negative_extension;
                     }
                 }
             }
@@ -2360,9 +2359,9 @@ fn negamax_body(
             && best > -(MATE_SCORE - 1000)
         {
             let mut limit = match depth {
-                1 => params.lmp_limit_d1,
-                2 => params.lmp_limit_d2,
-                _ => params.lmp_limit_d3,
+                1 => engine.search_params.lmp_limit_d1,
+                2 => engine.search_params.lmp_limit_d2,
+                _ => engine.search_params.lmp_limit_d3,
             };
             // Good history lets a quiet through the move-count gate later, bad
             // history closes it sooner: LmpHistMul16 / 16 moves per HIST_UNIT.
@@ -2403,7 +2402,7 @@ fn negamax_body(
                 0
             };
             let futility_value = static_eval.map_or(i32::MAX, |se| {
-                se + crate::tunables::futility_base() + params.futility_margin_d1 * depth / 2 + history_margin
+                se + crate::tunables::futility_base() + engine.search_params.futility_margin_d1 * depth / 2 + history_margin
             });
             if futility_value <= alpha {
                 let ci = check_info.get_or_insert_with(|| CheckInfo::new(board));
@@ -2493,14 +2492,14 @@ fn negamax_body(
         } else {
             let reduction = if quiet
                 && !in_check
-                && depth >= params.lmr_min_depth
-                && idx >= params.lmr_min_move_index
+                && depth >= engine.search_params.lmr_min_depth
+                && idx >= engine.search_params.lmr_min_move_index
             {
                 let d = (depth as usize).min(LMR_MAX_DEPTH - 1);
                 let m = idx.min(LMR_MAX_MOVES - 1);
                 // Fractional: 1/1024 ply (tunables::LMR_ONE), rounded once below.
                 let mut r = engine.lmr_table[d][m] * crate::tunables::LMR_ONE;
-                if depth >= params.lmr_extra_depth && idx >= params.lmr_extra_move_index {
+                if depth >= engine.search_params.lmr_extra_depth && idx >= engine.search_params.lmr_extra_move_index {
                     r += crate::tunables::lmr_extra_1024();
                 }
                 // Quiet checks are more forcing than ordinary quiets, so they
@@ -2530,10 +2529,10 @@ fn negamax_body(
                 }
                 // Node type: expected cut nodes reduce more, PV nodes less.
                 if cut_node {
-                    r += params.lmr_cut_node * crate::tunables::LMR_ONE;
+                    r += engine.search_params.lmr_cut_node * crate::tunables::LMR_ONE;
                 }
                 if pv_node {
-                    r -= params.lmr_pv_node * crate::tunables::LMR_ONE;
+                    r -= engine.search_params.lmr_pv_node * crate::tunables::LMR_ONE;
                 }
                 if !pv_node && !cut_node {
                     r += crate::tunables::lmr_all_node_slope_1024()
@@ -2546,7 +2545,7 @@ fn negamax_body(
                 }
                 // Reduce more when our static eval is not improving.
                 if !improving {
-                    r += params.lmr_not_improving * crate::tunables::LMR_ONE + crate::tunables::lmr_not_improving_1024();
+                    r += engine.search_params.lmr_not_improving * crate::tunables::LMR_ONE + crate::tunables::lmr_not_improving_1024();
                 }
                 // A move whose static result already reaches (nearly) alpha is
                 // where a reduction hides a fail high: reduce it one ply less.
@@ -2564,8 +2563,8 @@ fn negamax_body(
             } else if !quiet
                 && crate::tunables::lmr_capture_1024() > 0
                 && !in_check
-                && depth >= params.lmr_min_depth
-                && idx >= params.lmr_min_move_index
+                && depth >= engine.search_params.lmr_min_depth
+                && idx >= engine.search_params.lmr_min_move_index
                 && (stage == Stage::BadCapture
                     || (crate::tunables::lmr_capture_bad_only() == 0 && stage == Stage::GoodCapture))
             {
@@ -2576,7 +2575,7 @@ fn negamax_body(
                     r -= crate::tunables::lmr_check_1024();
                 }
                 if cut_node {
-                    r += params.lmr_cut_node * crate::tunables::LMR_ONE;
+                    r += engine.search_params.lmr_cut_node * crate::tunables::LMR_ONE;
                 }
                 let r = (r + crate::tunables::lmr_round_1024()).div_euclid(crate::tunables::LMR_ONE);
                 r.clamp(0, (depth - 2).max(0))
