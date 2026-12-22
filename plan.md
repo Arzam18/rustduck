@@ -34,7 +34,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 | Cheaper final layers | – | closed for now (entry below) | – |
 | Queen routing `q4`: 4,000 games (OpenBench 62), seed 2 | coordinator | games ~18:30, training tonight | rule in the entry below |
 | King buckets `l5` seed 2; weight sharing `lev-lr-s1` | night queue | training tonight | read with the games |
-| Training on searched positions | `pos-pilot` | labels | small-net trial |
+| Training on searched positions | – | closed: failed its trial | – |
 | MCTS: probe (Q11), newer net with 8b (Q12), then a new rating | MCTS lead | GitHub, ~18:30 | adopt or drop |
 | MCTS threads; own value net; `policy-18` | `mcts-smp`; `mcts-vnet`; night GPU | build; timing; the Rustduck nets | review, rating |
 | Retries of wrongly tested ideas (Codex review, claims audit): hindsight depth, two-ply history on today's scale, lazy evaluation at 75-100 cp, ordering from new information | ideas agent | its first four | one timed screen each |
@@ -531,6 +531,10 @@ partners; small changes may interact less, but that is untested. Use instead: si
 **Finer output layer merged, 22 Dec 19:36 UTC (`nnue-out-scale`, main 5e7ff745, bench 132228).** The shipped net, exported again from its float weights with the linear output layer at scale 256 instead of 64 per output bucket.
 Loss, before / after / float: val-g13 0.018408 / 0.018379 / 0.018372, val-g19 0.019015 / 0.018973 / 0.018967, T80 March 0.023369 / 0.023322 / 0.023315. Instructions +0.02%. Non-regression gate passed at **+1.5 [−3.1, +6.1]**, 6,044
 games at 10+0.1: count it as level to slightly positive, below the +4 to +5 its loss suggested. Every future net exports this way. Older trainer binaries reject the new file: rebuild them.
+**Training on positions the search evaluates: FAILED its trial, 22 Dec 19:40 UTC (`pos-pilot-1222` 23b2a07a).** H256 nets, three seeds an arm, 152M samples each, 2.83M extra positions (~22% of samples), search positions against
+the same number of extra ordinary ones: closes 10.0% [8.9, 11.0] of the error gap (needed 20%), search positions −4.0% error, but ordinary held-out positions +5.9% and val-g19 loss **+3.5% [+3.1, +3.8]** (limit +0.5%).
+No games, by the rule. The positions look mostly harder, not merely missing from training. No 100M labelling (~27 core-days). Error on search positions also ranked the two layouts the wrong way round (L5 −1.7%, q4 −0.6%;
+games −1.8 and +6.1), so it is not a net screen. Not tested: the full H1536 net, lower shares, targets with game results; the code had no fresh review.
 **King-bucket games, rule fixed 22 Dec 16:00 UTC before the first game.** `l5-s1` against `ctl-s1`, 4,000 games at 100k fixed nodes, Hash 256, on OpenBench behind the combined test (`games-kb64-l5-1222` cf60a817 against
 c1a2e8a4; same code, only the layout constant and the net differ; both match the trainer to 0.25 cp on 2,000 positions). Resolves about ±6 Elo; the loss gain suggests ~+5. Brought forward from after seed 2 because
 OpenBench is free; it does not replace seed 2. Upper bound below 0: stop, no seed 2. Otherwise seed 2 runs as planned and the two results are read together. One seed: seed noise is part of any difference.
