@@ -23,11 +23,12 @@ sign and window); `search-qs-caphist` in one timed screen.
 | Item | Has it | Waits for | Then |
 |---|---|---|---|
 | Finer output layer `nnue-out-scale`: merged 22 Dec 19:35 UTC | coordinator | – | rebuild trainers (older ones reject the file) |
-| Search bundle `stack-1222` 659b01ff | merge queue | the stalemate fix, then its LTC gate | improve three weak tests before a merge |
+| Search bundle `stack-1222-r2` (moved over the new picker) | builder | same searches as 659b01ff, a fresh reader | LTC gate |
+| Main 4130d70b against 1.0, 60+0.6 ([run](https://github.com/dukky/rustduck/actions/runs/51189560819)) | GitHub | games | compare with +24.9 [16.0, 33.8] on 18 Dec; read the Elo, the bounds only keep it running |
 | `idea-evasion-lmr-1222` (OpenBench 65), `idea-safe-check-ext-1222` (66); `idea-tm-root-stop-1222` (64) failed 22 Dec and is closed | OpenBench | games | a pass goes to a GitHub gate, with its call-site test |
 | `idea-corr-pair-1222` (OpenBench 63) | OpenBench | games | hold lifted (owner, 22 Dec 21:00 UTC): the [Chess Programming Wiki](https://www.chessprogramming.org/Static_Evaluation_Correction_History) describes a correction keyed on the last two moves, and our version follows from that. A pass goes to a GitHub gate with its call-site test; **the merge commit cites the wiki, not the development-build page** |
 | Null-move verification | – | closed (entry below) | – |
-| Stalemate fix `corr-stalemate-1222-r2` | merge queue | non-regression games | merge |
+| Stalemate fix: merged 22 Dec 22:43 UTC (4130d70b; −1.0 [−3.6, +1.6], 15,554 games) | – | done | – |
 | Release 1.1 `release-1.1-prep` (PGO build, notes, ladder command) | coordinator | code review, new dry run; the rating and the release are the owner's | pre-registered ladder |
 | Speed run 3: six wins merged 22 Dec (entry below) | one reviewer | final timing of all wins, plain and PGO | quote the total |
 | Profile, shared net copy, BOLT, `MovePicker::next` split | – | done: nothing to nominate | – |
@@ -40,6 +41,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 | Wiki gaps ([comparison](docs/cpw-comparison-2026-12-22.md)): `cpw-rfp-history-1222` reviewed; threat move from a failed null move and fail-high reduction being built | one builder each | review, OpenBench screens | **Bank:** ranks 4-14, first correction history keyed on threatened pieces (after `idea-corr-pair-1222`) |
 | Search audit, 22 Dec ([13 findings](https://github.com/dukky/rustduck/blob/search-audit-1222/docs/search-audit-2026-12-22.md)): `audit-childeval-1222`, `audit-corrupper-1222`, `audit-ttage-1222` | reviewer | review | OpenBench screens in that order |
 | Double singular extension off the PV, `retune-double-se-1222` | coordinator | OpenBench screen | the 2026 rejections acted only at PV nodes (counted: 3,026 non-PV hits ignored), so this is its first fair timed test |
+| Which net measure predicts games ([study](https://github.com/dukky/rustduck/blob/net-screen-1222/docs/archive/net-screen-2026-12-22.md), 72 nets, 64 pairs) | – | done | **Shape, length and data-amount changes:** 0.00001 less val-g19 loss is worth +0.78 Elo [0.67, 0.92], scatter 3.8 Elo; read the mean of val-g19 and T80 March. **Data-mix and target changes:** loss predicts poorly (+0.24, scatter 7.2), so games decide. L5's flat games (−1.8 ±6.1) are within noise of its loss |
 | Retries of wrongly tested ideas: hindsight depth and two-ply history closed (no fault found; already rebuilt), lazy evaluation at 100 cp not clearly above its 2% bar, ordering: captures first is right | – | done | – |
 | **No owner, on purpose:** repeat the timed Clover match | – | the next strength merge | reads the gap |
 
