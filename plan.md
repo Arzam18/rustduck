@@ -26,7 +26,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 | Search bundle `stack-1222` 659b01ff | reviewer | review | LTC gate |
 | `idea-corr-pair-1222`, `idea-evasion-lmr-1222` | reviewer | review | OpenBench screens |
 | Two more search ideas (safe checks, stop between root moves) | ideas agent | build | review |
-| Null-move verification `revisit-nmp-verify` | reviewer | review | screen or close |
+| Null-move verification | – | closed (entry below) | – |
 | Stalemate fix `corr-stalemate-1222-r2` (the repetition fix is closed) | reviewer | review | non-regression gate |
 | PGO release build `pgo-release-1222` | reviewer | review | dry run of the release workflow, merge |
 | Neuron order refit in `netloop.py` `layout-refit-1222` d0ee6cda | merge queue | speedup lane | – |
@@ -519,6 +519,9 @@ engine against trainer 0.25 cp on 2,000 positions). Resolves about ±6 Elo. Uppe
 formal pass there; the effects are far larger. The layout and an improved `build-pgo.sh` **merged 16:46 UTC** (bench identical). **PGO is not used by any build yet:** releases, OpenBench and four workflows each need an edit;
 profiles depend on CPU and compiler, and earlier GitHub-runner timings showed no gain. An SPRT builds both sides alike, so only the ladder, releases and peer matches would show it. **Retimed 22 Dec 19:05 UTC, rule passed:** time per node −2.4% [−2.7, −2.1]
 on warsaw (AVX2) and −2.7 to −3.7% on six GitHub CPU types, both paths. `pgo-release-1222` (adab7feb) puts it into the Linux and Windows v3 release builds: in review, then a dry run (the Windows build has never run). Refit step for `netloop.py cmd_embed`: `datagen`, `head_permute`, write `ORDER`, rebuild (takes seconds; not implemented; the scripts are on `sp-layers-diag`).
+**Null-move verification: closed without games, 22 Dec 19:42 UTC (`revisit-nmp-verify` 76daa26f, reviewed).** The code is right this time, and it overturns 0.2-0.3% of null cutoffs from depth 10; a 3M-node search calls the overturned
+cutoff wrong in 31 of 50 (games) and 24 of 50 (endgames), against 4 and 2 of 50 confirmed ones. But those positions are mostly decided already: where the best move changed (148 of 1,200) it was better in 25 and worse in 36, no
+zugzwang that main misses was found, and endgames cost +3 to +4% nodes. Expected about −1 Elo, 3% chance to pass.
 **Fresh speed profile, 22 Dec 19:50 UTC (f2e38ed5, desktop; AVX-512 / AVX2): nothing to nominate.** 2050 / 2385 cycles per node; instruction delivery loses 30 / 27% of the CPU's slots (why PGO helps). Net 47 / 50%, `negamax` 14 /
 13.5%, `MovePicker::next` 7.5 / 6.9% (first quiet scoring 3.7 / 3.7, repeated selection 3.2 / 2.6). *One shared net copy between processes* (`speed-prof` 9a69b37b, Linux): 1 engine +0.7 / +0.3% (slower), 2 −0.8 / −0.7%, 4 −2.1 /
 −2.8%, 6 −3.8 / −5.1%; fails the pre-set rule, **parked**: it only pays when four or more engines run at once. *BOLT on top of PGO:* +0.1 ±1.3 / −1.9 ±1.7%, closed. *Branch-free move selection* and *heap on 2 MB pages:* no gain, closed.
