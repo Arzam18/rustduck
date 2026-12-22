@@ -459,7 +459,7 @@ expect less than the headline. Ahead at every epoch on val-g13. Next: seed 2 wit
 2,000 fixed-node games, a timed screen, and only then a full-size run, which is the owner's decision. `q4-s1` (queen routing) started 14:52, due about 17:10.
 **Neuron order refit and PGO, four-way timing, 22 Dec 16:45 UTC (`speed-gate-1222` 6a0dfbe9, reviewed; exact, bench 121535).** Desktop cycles per node on 120 unseen positions, AVX-512 / AVX2: layout **−2.22 [−2.59, −1.85]
 / −1.70 [−2.04, −1.36]**, PGO −3.43 / −3.19, both **−5.69 [−6.08, −5.29] / −5.41 [−5.77, −5.06]**. The duplicate control passed on AVX2 and just missed its pre-set limit on AVX-512 (0.88 against 0.8), so no
-formal pass there; the effects are far larger. The layout and an improved `build-pgo.sh` go through the speedup lane. **PGO is not used by any build yet:** releases, OpenBench and four workflows each need an edit;
+formal pass there; the effects are far larger. The layout and an improved `build-pgo.sh` **merged 16:46 UTC** (bench identical). **PGO is not used by any build yet:** releases, OpenBench and four workflows each need an edit;
 profiles depend on CPU and compiler, and earlier GitHub-runner timings showed no gain. An SPRT builds both sides alike, so only the ladder, releases and peer matches would show it. Next: retime PGO on a GitHub runner
 and an AVX2 server, then decide on the release build. Refit step for `netloop.py cmd_embed`: `datagen`, `head_permute`, write `ORDER`, rebuild (takes seconds; not implemented; the scripts are on `sp-layers-diag`).
 **Combined match (several switches in one match): calibration FAILED, 22 Dec 16:25 UTC; closed (OpenBench 49-60, 7,226 games, `combo-factorial-1222`).** Alone / combined Elo: slowdown −92.4 / −79.8, singular
