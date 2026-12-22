@@ -436,6 +436,8 @@ expect less than the headline. Ahead at every epoch on val-g13. Next: seed 2 wit
 **Speed, 22 Dec 14:25 UTC (`sp-layers`, 4ef4bcdf, exact, bench 121535):** the neuron order that groups co-active inputs still dated from the 14 Dec net; refitting it cuts non-zero chunks from 93.7 to 76.1 of
 384 and cycles per node by 0.95% [0.69, 1.17] on AVX-512 and 1.00% [0.78, 1.22] on AVX2: under the 1.5% bar alone, so it is bundled. PGO on top adds ~2%, but was trained on the timed workload: retime on
 other positions. **Refit the order at every net change.** Closed: reusing the parent's sums, skipping zero second-layer inputs, prefetching first-layer weights. Next: review, then layout + PGO as one speed gate.
+**`revisit-cheap-margins` (665561a1): parked, 22 Dec 14:55 UTC.** The refitted table is level at 100k fixed nodes against its base 023654fd: −1.2 ±8.8 over 1,796 games (laptop), and it costs about 2-3% cycles, so
+timed play should be slightly negative. No OpenBench screen. Reopen only with a table that adds information the net and correction history lack.
 **Late changes of mind (item 1 of the search review): parked, 22 Dec (`research/late-switch` e60e06fd, runs 51028987587 and 51066930838).** The effect is real (8.3% of 830 positions find a move at least 15 cp better
 only between 100k and 500k nodes) but looks like tree chaos: neutral noise finds the same move early 38-55% of the time and alters the chosen move in 26% of readings with no average change in quality. Of 11 decision
 classes on 1,980 fresh positions, 0 of 32 pre-set tests passed; ProbCut −0.14 cp [−0.50, +0.19]. Rules worth 5-10 Elo are not excluded; only games can see them. **Counts of changed moves, and fixes that rescue
