@@ -2,7 +2,9 @@
 """Write a net file in the compact 8-bit form the engine also reads (src/nnue.rs,
 `unpack_i8`), or back to plain i16.
 
-Compact form: b"RDN8", one byte shift, three zero bytes, the feature weights as
+Compact form: b"RDN8", one byte shift, the output shifts (u16, 2 bits per output
+bucket; `nnue-trainer outfit` writes them, this script writes 0 and refuses to
+unpack others: the plain form cannot hold them), one zero byte, the feature weights as
 i8 (weight = byte << shift), then the rest of the plain file unchanged. Exact
 only when every feature weight fits: shift 0 for nets trained with --ft-clip,
 shift 2 for i8x4 nets (QAT, all weights multiples of 4). Refuses otherwise.
@@ -29,6 +31,8 @@ def main():
     if a.unpack:
         if data[:4] != MAGIC:
             sys.exit("not a compact 8-bit net")
+        if any(data[5:8]):
+            sys.exit("this net has output shifts: no exact plain form")
         shift = data[4]
         # The feature block length follows from the file size only with the
         # rest's size, so take it from --kb.

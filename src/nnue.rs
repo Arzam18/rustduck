@@ -13,7 +13,8 @@
 //!   no header. Or the compact 8-bit form of the same file (`unpack_i8`,
 //!   `scripts/net_pack.py`): feature weights as i8 << shift behind an 8-byte
 //!   header; `net/nnue.bin` is committed that way when the weights fit.
-//! - `eval = ((Σ screlu(us)·w[i] + Σ screlu(them)·w[H+i]) / QA + b) · SCALE / (QA·QB)`
+//! - `eval = ((Σ screlu(us)·w[i] + Σ screlu(them)·w[H+i]) / QA · k + b) · SCALE / (QA·QB)`
+//!   (`k` = the output bucket's `out_scale`, 1 for plain files)
 //!   with `screlu(x) = clamp(x, 0, QA)²`, integer division truncating to zero.
 //!
 //! Accumulators are updated incrementally and lazily: `Board::make_move`
@@ -331,8 +332,9 @@ const _: () = assert!(
     "net/nnue.bin does not match H / KING_LAYOUT / HEAD in src/nnue.rs"
 );
 
-/// Compact net file: `PACK_MAGIC`, one byte `shift`, three zero bytes, the
-/// feature weights as i8 (weight = byte << shift: 0 for nets trained with
+/// Compact net file: `PACK_MAGIC`, one byte `shift`, the output shifts (a
+/// little-endian u16, 2 bits per output bucket: `Network::out_scale`), one
+/// zero byte, the feature weights as i8 (weight = byte << shift: 0 for nets trained with
 /// `--ft-clip`, 2 for i8x4 nets), then everything after the feature weights
 /// exactly as in the plain file. Half the bytes for the same weights;
 /// `scripts/net_pack.py` writes it.
@@ -345,11 +347,12 @@ pub(crate) const fn packed_i8_bytes(kb: usize) -> usize {
 }
 
 /// `None` if `bytes` is not a compact 8-bit net; else the plain i16 file
-/// bytes, or an error for a malformed one.
+/// bytes, or an error for a malformed one. The plain form has no place for
+/// the output shifts: read those with `pack_header`.
 pub(crate) fn unpack_i8(bytes: &[u8]) -> Option<Result<Vec<u8>, String>> {
     let header = pack_header(bytes)?;
     Some((|| {
-        let (shift, kb) = header?;
+        let (shift, kb, _) = header?;
         let body = bytes.len() - PACK_HEADER;
         let n = kb * INPUTS * H;
         let mut out = Vec::with_capacity(net_bytes(kb));
@@ -363,19 +366,22 @@ pub(crate) fn unpack_i8(bytes: &[u8]) -> Option<Result<Vec<u8>, String>> {
 }
 
 /// `None` if `bytes` is not a compact 8-bit net; else its (shift, king
-/// buckets), or an error for a malformed one.
-fn pack_header(bytes: &[u8]) -> Option<Result<(u8, usize), String>> {
+/// buckets, output shifts), or an error for a malformed one.
+#[allow(clippy::type_complexity)]
+fn pack_header(bytes: &[u8]) -> Option<Result<(u8, usize, [u8; BUCKETS]), String>> {
     if bytes.len() < PACK_HEADER || bytes[..4] != PACK_MAGIC {
         return None;
     }
     let shift = bytes[4];
-    if shift > 7 || bytes[5..8] != [0, 0, 0] {
+    let bits = u16::from_le_bytes([bytes[5], bytes[6]]) as u32;
+    if shift > 7 || bytes[7] != 0 || bits >> (2 * BUCKETS.min(8)) != 0 {
         return Some(Err(format!("8-bit net: bad header (shift {shift})")));
     }
+    let out_shift = std::array::from_fn(|b| if b < 8 { (bits >> (2 * b)) as u8 & 3 } else { 0 });
     Some(
         (1..=256)
             .find(|&kb| packed_i8_bytes(kb) == bytes.len())
-            .map(|kb| (shift, kb))
+            .map(|kb| (shift, kb, out_shift))
             .ok_or_else(|| format!("8-bit net is {} bytes, no king-bucket count fits (H={H})", bytes.len())),
     )
 }
@@ -844,6 +850,11 @@ pub(crate) struct Network {
     /// Bucket-major: bucket b's weights are `out_w[b*2H .. (b+1)*2H]`, stm half first.
     out_w: AlignedI16,
     out_b: [i16; BUCKETS],
+    /// The value of one step of bucket b's `out_w`, in steps of 1 / `QB`:
+    /// `2^-shift`, from the compact file's header (1 for a plain file).
+    /// Applied to the finished sum, so the kernels and their bounds, which
+    /// rest on |w| <= 127 alone, are the same for every scale.
+    out_scale: [f64; BUCKETS],
     /// All |out_w| <= 127: the SIMD output kernel's i16 products and i32
     /// per-perspective sums cannot overflow (256 * 255^2 * 127 < 2^31).
     small_out: bool,
@@ -884,10 +895,12 @@ impl Network {
         // A compact 8-bit file with shift 0 or 2 becomes narrow rows straight
         // from its bytes (no i16 copy of the feature weights is ever made);
         // other shifts go through the plain i16 file.
-        let packed = match pack_header(bytes).transpose()? {
-            Some((shift @ (0 | 2), pkb)) if pkb == kb => Some(shift),
+        let header = pack_header(bytes).transpose()?;
+        let packed = match header {
+            Some((shift @ (0 | 2), pkb, _)) if pkb == kb => Some(shift),
             _ => None,
         };
+        let out_shift = header.map_or([0; BUCKETS], |h| h.2);
         let unpacked = if packed.is_some() { None } else { unpack_i8(bytes).transpose()? };
         let (ft_src, tail): (&[u8], &[u8]) = match packed {
             Some(_) => (&bytes[PACK_HEADER..PACK_HEADER + n], &bytes[PACK_HEADER + n..]),
@@ -948,6 +961,7 @@ impl Network {
                 net
             }
         };
+        net.out_scale = out_shift.map(|s| 1.0 / (1u32 << s) as f64);
         if HEAD {
             let mut raw: Vec<_> = words.collect();
             if reorder {
@@ -981,6 +995,7 @@ impl Network {
             ft_b,
             out_w: AlignedI16::new(&out_w),
             out_b,
+            out_scale: [1.0; BUCKETS],
             small_out,
             head,
             ft8: I8Rows::empty(),
@@ -1046,6 +1061,7 @@ impl Network {
             ft_b: self.ft_b,
             out_w: self.out_w.clone(),
             out_b: self.out_b,
+            out_scale: self.out_scale,
             small_out: self.small_out,
             head: self.head.clone(),
             ft8: I8Rows::empty(),
@@ -1645,7 +1661,7 @@ impl<L: Layout> NnueState<L> {
                     };
                     self.computed.set(self.top);
                     let h = net.head.as_ref().expect("HEAD net without head").forward_scratch(b, sc);
-                    head::finish(net.out_b[b], sum, h, EVAL_LIMIT)
+                    head::finish(net.out_b[b], net.out_scale[b], sum, h, EVAL_LIMIT)
                 });
             }
             let sum = apply_delta_with::<L, true>(net, &lo[k], &mut dst, &self.cache, stm, b, None);
@@ -1868,7 +1884,8 @@ fn out_half(net: &Network, b: usize, us: bool) -> &[i16; H] {
 /// Output sum -> clamped centipawn score for output bucket `b`.
 #[inline(always)]
 fn finish(net: &Network, b: usize, sum: i64) -> i32 {
-    let raw = (sum / QA as i64 + net.out_b[b] as i64) * SCALE as i64 / (QA as i64 * QB as i64);
+    let lin = ((sum / QA as i64) as f64 * net.out_scale[b]) as i64;
+    let raw = (lin + net.out_b[b] as i64) * SCALE as i64 / (QA as i64 * QB as i64);
     raw.clamp(-EVAL_LIMIT as i64, EVAL_LIMIT as i64) as i32
 }
 
@@ -1903,7 +1920,7 @@ fn finish_head(net: &Network, b: usize, sum: i64, acc: &Accumulator, stm: Color)
         Color::Black => (&acc.v[1], &acc.v[0]),
     };
     let h = net.head.as_ref().expect("HEAD net without head").forward(b, us, them);
-    head::finish(net.out_b[b], sum, h, EVAL_LIMIT)
+    head::finish(net.out_b[b], net.out_scale[b], sum, h, EVAL_LIMIT)
 }
 
 #[inline(always)]
@@ -3431,8 +3448,14 @@ mod tests {
         let b = Network::from_bytes(&packed).unwrap().to_bytes();
         assert!(a == b);
         let mut bad = packed.clone();
-        bad[5] = 1;
+        bad[7] = 1;
         assert!(Network::from_bytes(&bad).is_err());
+        // Output shifts: bucket 0 at 1/2, bucket 7 at 1/8 steps.
+        let mut fine = packed;
+        (fine[5], fine[6]) = (1, 3 << 6);
+        let fine = Network::from_bytes(&fine).unwrap();
+        assert_eq!((fine.out_scale[0], fine.out_scale[1], fine.out_scale[7]), (0.5, 1.0, 0.125));
+        assert_eq!(Network::from_bytes(plain).unwrap().out_scale, [1.0; BUCKETS]);
     }
 
     /// Hand-checked indices; `tools/nnue-trainer` has the same cases.

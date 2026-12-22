@@ -462,9 +462,11 @@ pub(crate) fn push8(nnz: &mut [u16; NNZ_BUF], n: usize, c0: usize, mask: u32) ->
 /// Linear output sum (`output_sum`, 0 with `SKIP`) + head output ->
 /// clamped centipawns, replacing `nnue::finish` when the head is on,
 /// rounded to the nearest centipawn like the trainer's float eval.
+/// `lin_scale` is a power of two (`Network::out_scale`), so the products
+/// and sums before the division are exact.
 #[inline(always)]
-pub(crate) fn finish(lin_b: i16, sum: i64, head: f32, limit: i32) -> i32 {
-    let lin = (sum / QA as i64 + lin_b as i64) as f64 / (QA as i64 * QB as i64) as f64;
+pub(crate) fn finish(lin_b: i16, lin_scale: f64, sum: i64, head: f32, limit: i32) -> i32 {
+    let lin = ((sum / QA as i64) as f64 * lin_scale + lin_b as f64) / (QA as i64 * QB as i64) as f64;
     let y = (lin + head as f64) * SCALE as f64;
     // y.round() (half away from zero) as trunc(y + copysign(0.5 - 2^-54, y)),
     // truncated by the conversion itself, then clamped in integers: the
@@ -481,8 +483,8 @@ pub(crate) fn finish(lin_b: i16, sum: i64, head: f32, limit: i32) -> i32 {
 
 /// The original `finish` (tests).
 #[cfg(test)]
-fn finish_reference(lin_b: i16, sum: i64, head: f32, limit: i32) -> i32 {
-    let lin = (sum / QA as i64 + lin_b as i64) as f64 / (QA as i64 * QB as i64) as f64;
+fn finish_reference(lin_b: i16, lin_scale: f64, sum: i64, head: f32, limit: i32) -> i32 {
+    let lin = ((sum / QA as i64) as f64 * lin_scale + lin_b as f64) / (QA as i64 * QB as i64) as f64;
     let raw = ((lin + head as f64) * SCALE as f64).round();
     raw.clamp(-limit as f64, limit as f64) as i32
 }
@@ -2228,20 +2230,22 @@ mod tests {
 
     #[test]
     fn finish_rounds_to_nearest() {
-        assert_eq!(finish(0, 0, 1.0, 20000), 400);
-        assert_eq!(finish(0, 0, -1.0, 20000), -400);
+        assert_eq!(finish(0, 1.0, 0, 1.0, 20000), 400);
+        assert_eq!(finish(0, 1.0, 0, -1.0, 20000), -400);
         let sum = 123_456_789i64;
         let lin = (sum / QA as i64 + 77) as f64 * SCALE as f64 / (QA as i64 * QB as i64) as f64;
-        assert_eq!(finish(77, sum, 0.0, 20000) as i64, lin.round() as i64);
-        assert_eq!(finish(0, 0, 1.0 / 800.0 + 1e-6, 20000), 1);
-        assert_eq!(finish(0, 0, 100.0, 20000), 20000);
+        assert_eq!(finish(77, 1.0, sum, 0.0, 20000) as i64, lin.round() as i64);
+        assert_eq!(finish(0, 1.0, 0, 1.0 / 800.0 + 1e-6, 20000), 1);
+        assert_eq!(finish(0, 1.0, 0, 100.0, 20000), 20000);
     }
 
     #[test]
     fn finish_matches_reference() {
         let mut r = rng(99);
         let d = (QA as i64 * QB as i64) as f64;
-        let mut check = |lb: i16, sum: i64, h: f32| assert_eq!(finish(lb, sum, h, 20000), finish_reference(lb, sum, h, 20000), "{lb} {sum} {h}");
+        let mut check = |lb: i16, sum: i64, h: f32| for k in [1.0, 0.5, 0.25] {
+                assert_eq!(finish(lb, k, sum, h, 20000), finish_reference(lb, k, sum, h, 20000), "{lb} {k} {sum} {h}");
+            };
         for _ in 0..2_000_000 {
             let sum = (r() % 2_000_000_000) as i64 - 1_000_000_000;
             let lb = (r() % 2001) as i16 - 1000;
@@ -2263,8 +2267,8 @@ mod tests {
         for i in -200..200 {
             let h = (2 * i + 1) as f32 / 32.0;
             check(0, 0, h);
-            assert_eq!(finish(0, 0, h, 20000), finish_reference(0, 0, h, 20000));
-            assert_eq!(finish(0, 0, h, 20000) as f64, (12.5 * (2 * i + 1) as f64).round());
+            assert_eq!(finish(0, 1.0, 0, h, 20000), finish_reference(0, 1.0, 0, h, 20000));
+            assert_eq!(finish(0, 1.0, 0, h, 20000) as f64, (12.5 * (2 * i + 1) as f64).round());
         }
         check(0, 0, 0.0);
         check(0, 0, -0.0);
@@ -2343,7 +2347,7 @@ mod fixture {
         let path = crate::env_var("HEAD_FIXTURE").unwrap_or_else(|_| FIXTURE.to_string());
         let net = match crate::env_var("HEAD_NET") {
             Ok(p) => Network::load(&p).unwrap(),
-            Err(_) => Network::from_bytes(&crate::EMBEDDED_NET).unwrap(),
+            Err(_) => Network::from_bytes(crate::EMBEDDED_NET_FILE).unwrap(),
         };
         let net = Arc::new(net);
         let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
@@ -2400,7 +2404,7 @@ mod fixture {
         let path = crate::env_var("HEAD_FIXTURE").unwrap_or_else(|_| FIXTURE.to_string());
         let net = Arc::new(match crate::env_var("HEAD_NET") {
             Ok(p) => Network::load(&p).unwrap(),
-            Err(_) => Network::from_bytes(&crate::EMBEDDED_NET).unwrap(),
+            Err(_) => Network::from_bytes(crate::EMBEDDED_NET_FILE).unwrap(),
         });
         let mut out = String::new();
         for line in std::fs::read_to_string(&path).unwrap().lines().filter(|l| !l.trim().is_empty()) {
@@ -2426,7 +2430,7 @@ mod fixture {
         let path = crate::env_var("HEAD_FIXTURE").unwrap_or_else(|_| FIXTURE.to_string());
         let net = match crate::env_var("HEAD_NET") {
             Ok(p) => Network::load(&p).unwrap(),
-            Err(_) => Network::from_bytes(&crate::EMBEDDED_NET).unwrap(),
+            Err(_) => Network::from_bytes(crate::EMBEDDED_NET_FILE).unwrap(),
         };
         let mut nets = Vec::new();
         for k in [ROW_I16, ROW_I8, ROW_I8X4, ROW_I10] {
@@ -2636,7 +2640,7 @@ mod permute {
     fn head_microbench() {
         use super::super::{out_half, simd};
         use super::{kernels, Scratch, CHUNKS, KA, Z1_DIV};
-        let net = Network::from_bytes(&crate::EMBEDDED_NET).unwrap();
+        let net = Network::from_bytes(crate::EMBEDDED_NET_FILE).unwrap();
         let accs: Vec<Accumulator> = if let Ok(path) = crate::env_var("PERM_FENS") {
             let text = std::fs::read_to_string(path).unwrap();
             text.lines()

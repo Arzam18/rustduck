@@ -851,7 +851,11 @@ class Auto:
         path = self.dir / f"main-{blob[:12]}.bin"
         if not path.exists() or path.stat().st_size != size:
             data = git("cat-file", "blob", blob, binary=True)
-            if data[:4] == b"RDN8":
+            if data[:4] == b"RDN8" and any(data[5:7]):
+                # Output shifts (`nnue-trainer outfit`) have no plain form;
+                # the trainer reads the compact file itself.
+                size = size - n + 8
+            elif data[:4] == b"RDN8":
                 if len(data) != size - n + 8 or data[4] > 7 or any(data[5:8]):
                     raise RuntimeError(f"bad compact net header or size at {rev}")
                 shift = data[4]

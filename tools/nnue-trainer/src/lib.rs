@@ -73,6 +73,7 @@
 
 pub mod batch;
 pub mod packed;
+mod outfit;
 mod simd;
 pub mod stream;
 
@@ -1522,6 +1523,9 @@ fn dequantize(bytes: &[u8], sh: Shape) -> Vec<f32> {
 
 fn load_net(path: &Path, buckets: usize, kb: usize) -> (Vec<f32>, Shape) {
     let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    if let Some(net) = outfit::load_compact(&bytes, buckets, kb) {
+        return net;
+    }
     let sh = Shape::from_file_bytes(bytes.len(), buckets, kb).unwrap_or_else(|| {
         panic!("{}: {} bytes is no ({kb}*768->H)x2->{buckets} net", path.display(), bytes.len())
     });
@@ -1532,7 +1536,7 @@ fn load_net(path: &Path, buckets: usize, kb: usize) -> (Vec<f32>, Shape) {
 /// one-bucket net; its 768 FT rows are then copied into every bucket.
 fn load_init(path: &Path, buckets: usize, kb: usize) -> (Vec<f32>, Shape) {
     let bytes = std::fs::metadata(path).unwrap_or_else(|e| panic!("{}: {e}", path.display())).len() as usize;
-    if kb == 1 || Shape::from_file_bytes(bytes, buckets, kb).is_some() {
+    if kb == 1 || Shape::from_file_bytes(bytes, buckets, kb).is_some() || outfit::is_compact(path) {
         return load_net(path, buckets, kb);
     }
     let (p1, s1) = load_net(path, buckets, 1);
@@ -2993,6 +2997,8 @@ pub fn cli(gpu: Option<&MakeBackend>) {
         "pair-order" => cmd_pair_order(rest),
         "scalecheck" => cmd_scalecheck(rest),
         "rescale" => cmd_rescale(rest),
+        "sample" => outfit::cmd_sample(rest),
+        "outfit" => outfit::cmd_outfit(rest),
         "pack" => packed::cmd_pack(rest),
         "unpack" => packed::cmd_unpack(rest),
         "shuffle-check" => stream::cmd_shuffle_check(rest),
