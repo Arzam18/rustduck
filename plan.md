@@ -30,7 +30,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 | Stalemate fix `corr-stalemate-1222-r2` (the repetition fix is closed) | reviewer | review | non-regression gate |
 | PGO release build `pgo-release-1222` | reviewer | review | dry run of the release workflow, merge |
 | Neuron order refit in `netloop.py` `layout-refit-1222` d0ee6cda | merge queue | speedup lane | – |
-| Profile, shared net copy, BOLT, `MovePicker::next` split | `speed-prof` | desktop slots | candidates |
+| Profile, shared net copy, BOLT, `MovePicker::next` split | – | done: nothing to nominate | – |
 | Cheaper final layers | – | closed for now (entry below) | – |
 | Queen routing `q4`: 4,000 games (OpenBench 62), seed 2 | coordinator | games ~18:30, training tonight | rule in the entry below |
 | King buckets `l5` seed 2; weight sharing `lev-lr-s1` | night queue | training tonight | read with the games |
@@ -519,6 +519,9 @@ engine against trainer 0.25 cp on 2,000 positions). Resolves about ±6 Elo. Uppe
 formal pass there; the effects are far larger. The layout and an improved `build-pgo.sh` **merged 16:46 UTC** (bench identical). **PGO is not used by any build yet:** releases, OpenBench and four workflows each need an edit;
 profiles depend on CPU and compiler, and earlier GitHub-runner timings showed no gain. An SPRT builds both sides alike, so only the ladder, releases and peer matches would show it. **Retimed 22 Dec 19:05 UTC, rule passed:** time per node −2.4% [−2.7, −2.1]
 on warsaw (AVX2) and −2.7 to −3.7% on six GitHub CPU types, both paths. `pgo-release-1222` (adab7feb) puts it into the Linux and Windows v3 release builds: in review, then a dry run (the Windows build has never run). Refit step for `netloop.py cmd_embed`: `datagen`, `head_permute`, write `ORDER`, rebuild (takes seconds; not implemented; the scripts are on `sp-layers-diag`).
+**Fresh speed profile, 22 Dec 19:50 UTC (f2e38ed5, desktop; AVX-512 / AVX2): nothing to nominate.** 2050 / 2385 cycles per node; instruction delivery loses 30 / 27% of the CPU's slots (why PGO helps). Net 47 / 50%, `negamax` 14 /
+13.5%, `MovePicker::next` 7.5 / 6.9% (first quiet scoring 3.7 / 3.7, repeated selection 3.2 / 2.6). *One shared net copy between processes* (`speed-prof` 9a69b37b, Linux): 1 engine +0.7 / +0.3% (slower), 2 −0.8 / −0.7%, 4 −2.1 /
+−2.8%, 6 −3.8 / −5.1%; fails the pre-set rule, **parked**: it only pays when four or more engines run at once. *BOLT on top of PGO:* +0.1 ±1.3 / −1.9 ±1.7%, closed. *Branch-free move selection* and *heap on 2 MB pages:* no gain, closed.
 **Cheaper final layers: parked, 22 Dec 19:20 UTC (`sp-head-cost` b69f7745, `tools/shape/head-results.txt`).** Cycles per node, AVX-512 / AVX2: first layer 16 wide instead of 32 −4.7 ±1.2 / −6.7 ±1.0%; half the active input
 chunks −3.3 ±0.8 / −4.7 ±0.8%; 24 wide, 16-wide second layer and a quarter fewer chunks under 3% on at least one path. The duplicate control missed its limit, so no formal pass. H1 = 16 buys ~5-9 Elo of speed, but H1 = 32
 beat it by +15.9 ±11.9 at equal nodes (H1024, stopped early, probably flattering): estimate −3 to −10 at equal time, a judgement, not proof. Sparser inputs lost 6.1 [1.4, 10.8] in timed games earlier. No exact saving
