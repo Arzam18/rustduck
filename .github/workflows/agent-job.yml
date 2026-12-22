@@ -1,0 +1,76 @@
+name: Agent job
+
+# Batch CPU work for research agents on GitHub's runners: samples, fits, fixed-node
+# self-play. Not an acceptance test: nothing is logged and nothing calls the queue.
+# Runs one bash script from a branch of this repository, once per shard. The script gets
+# SHARD (0-based) and SHARDS in its environment and must write its results to out/.
+# Inputs: ref, script, shards (1-32, at most 6 at once), label. Results: artifacts shard-N.
+#
+# Logs and artifacts are public. No timing measurements: runner CPUs differ and are shared.
+
+run-name: "Agent job ${{ inputs.label || inputs.script }} (${{ inputs.ref }}, ${{ inputs.shards }} shards)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or SHA of this repository"
+        required: true
+      script:
+        description: "Path of a bash script in that ref"
+        required: true
+      shards:
+        description: "Number of runners' worth of work (1-32); at most 6 run at once"
+        default: "4"
+      label:
+        description: "Short name shown in the run list"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          N: ${{ inputs.shards }}
+        run: |
+          [[ "$N" =~ ^[0-9]+$ ]] && [ "$N" -ge 1 ] && [ "$N" -le 32 ] || { echo "shards must be 1-32"; exit 1; }
+          echo "matrix=[$(seq -s, 0 $((N - 1)))]" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Run the script
+        env:
+          SCRIPT: ${{ inputs.script }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ inputs.shards }}
+          CARGO_TERM_COLOR: never
+        run: |
+          case "$SCRIPT" in /*|*..*) echo "script must be a path inside the repository"; exit 1;; esac
+          test -f "$SCRIPT" || { echo "no such script: $SCRIPT"; exit 1; }
+          mkdir -p out && nproc && bash "$SCRIPT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: out/
+          retention-days: 7
+          if-no-files-found: warn
