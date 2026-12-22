@@ -441,6 +441,12 @@ threat rows gain (0.00044), but the frozen shipped net shows none (+2.0 ±1.0e-5
 trained; the limit was about 2% on either path. Borderline: reopen if the lookup gets cheaper, or after a bigger GPU makes a 1/10 arm cheap. Data: `~/rustduck-data/ne-pawn-1222`.
 **`revisit-cheap-margins` (665561a1): parked, 22 Dec 14:55 UTC.** The refitted table is level at 100k fixed nodes against its base 023654fd: −1.2 ±8.8 over 1,796 games (laptop), and it costs about 2-3% cycles, so
 timed play should be slightly negative. No OpenBench screen. Reopen only with a table that adds information the net and correction history lack.
+**Table-cutoff ideas and data probes: 22 Dec 15:20 UTC (`ideas2-diag` a2154c0e, run 51066943809, 100k fixed nodes, rule fixed first: below 0 is dead).** `search-near-table-cut-r1` (accept a table bound up to 4 plies too
+shallow with a 100 cp margin): **rejected, −10.6 [−16.8, −4.5]**, 3,660 games; it made 5x fewer wrong verdicts per node saved than its control yet lost as much (−9.6), so such verdict counts do not predict Elo.
+`search-child-tt-cut-r1` (cut through a child's table entry): **dead by the rule, −0.9 [−8.6, +6.8]**, 2,316 games; a gain up to about +7 is not excluded. Also dead on diagnostics: history penalty by evidence
+depth, ProbCut margins per position class, castling / en passant inputs. Parked: 20k-node labels (weak linear probe). **Open, best of the batch: training on positions the search evaluates.** Matched on phase
+and score, the net's squared error against a 5k-node search is 2.2x [2.0, 2.5] that on our self-play positions and 2.1x that on T80; they may simply be harder, so training may not remove it. Next: label ~5M
+(~12 core-hours, estimate), small CPU nets with and without, scored on held-out search positions and val-g19; only a pass justifies ~100M positions (~10 core-days) and a paired continuation of `ctl-s1`.
 **Late changes of mind (item 1 of the search review): parked, 22 Dec (`research/late-switch` e60e06fd, runs 51028987587 and 51066930838).** The effect is real (8.3% of 830 positions find a move at least 15 cp better
 only between 100k and 500k nodes) but looks like tree chaos: neutral noise finds the same move early 38-55% of the time and alters the chosen move in 26% of readings with no average change in quality. Of 11 decision
 classes on 1,980 fresh positions, 0 of 32 pre-set tests passed; ProbCut −0.14 cp [−0.50, +0.19]. Rules worth 5-10 Elo are not excluded; only games can see them. **Counts of changed moves, and fixes that rescue
