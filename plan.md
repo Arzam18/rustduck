@@ -288,7 +288,7 @@ Item 3 first, item 1 second in a reduced form, item 2 closed.
   the guard derived from the 21 Dec causal replay was flat in play (OpenBench 11: 1,536 games, W364 D807 L365).
   Needs a random-change control (how often does an arbitrary one-ply change also flip the move?) and a stop rule.
 - *Item 2 (interrupted iterations):* the code reading is right, but this was built and tested on 6 Dec
-  (`search-behind-partial-r`): +12.9 ±7.0 at 50k nodes, **−3.3 [−9.3, +2.7] at LTC** (2,664 games). Fixed-node
+  (`search-behind-partial-r`, using the partial iteration / unfinished iteration): +12.9 ±7.0 at 50k nodes, **−3.3 [−9.3, +2.7] at LTC** (2,664 games). Fixed-node
   searches always stop mid-iteration (60 of 60 at 200k nodes, losing a median 19% of their nodes); of 120 timed
   searches on the laptop (10 s and 1.2 s left, 0.1 s increment), none did.
 
@@ -526,7 +526,7 @@ a few chosen positions, are weak evidence.** Data: `~/rustduck-data/se-late-1222
 does not reproduce (100k to 500k: Clover's extra gain +40 ±52 Elo with empty tables, +9 ±65 with tables carried over; 500k to 2M: −27 ±71). A 20 Elo effect is not excluded. Seven suspects tried as options at
 500k (control −11 ±24): deeper reductions −3 ±24 and −8 ±27, half the history term in LMR −10 ±28, capture-history pruning re-centred +14 ±28, double extensions +10 ±28, deeper reverse futility −2 ±25,
 half correction history −15 ±29: unproven, not dead. Do not treat 100k-500k as its own search problem; effort goes to speed, nets and general per-node strength. The test is too blunt below ~25 Elo.
-`tried.py` misses `search-behind-partial-r` (unfinished iterations, 6 Dec) under obvious keywords: fix. Data: `~/rustduck-data/se-blind-1222`.
+Data: `~/rustduck-data/se-blind-1222`.
 **Free correctness bundle merged, 22 Dec 13:15 UTC** (`corr-free-1222`, main `ac8d9593`, bench 121535 unchanged): non-regression passed at +4.1 [−1.2, +9.4] over 3,732 games at 10+0.1. Count it as
 level, not as a gain. `corr-rep-1222` and `corr-stalemate-1222` stay held until their cost is understood.
 **Correctness split (22 Dec 12:00 UTC).** *Free bundle* `corr-free-1222` (da13149d, bench unchanged): DTZ handling, exact two-knights score, excluded move cannot supply a draw, cached mates near move fifty, four audit input and draw bugs; it changes 7 of 1,000 ordinary searches. In review, then one non-regression gate. *Costly ones, cause not proven:* the repetition fix changes 138 of 250 searches and adds 5.5% nodes to depth 14, but repeating when ahead is not the loss (+1.3 ±1.6 when played on); the qsearch stalemate check is the main suspect (matches with it −4.4 ±3.1, without it +0.8 ±1.9, split after the fact). Held replacements: `corr-rep-1222` (keeps the shortcut, a three-ply check near the root finds the hidden mate) and `corr-stalemate-1222` (king-and-pawn sides only). Proving −4 needs ~13,000 games.
