@@ -37,8 +37,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 | Training on searched positions | `pos-pilot` | labels | small-net trial |
 | MCTS: probe (Q11), newer net with 8b (Q12), then a new rating | MCTS lead | GitHub, ~18:30 | adopt or drop |
 | MCTS threads; own value net; `policy-18` | `mcts-smp`; `mcts-vnet`; night GPU | build; timing; the Rustduck nets | review, rating |
-| **No owner, on purpose:** lazy evaluation retry at 75-100 cp margins | – | a free OpenBench slot | one screen, then closed |
-| **No owner, on purpose:** two-ply continuation history on today's history scale | – | the ideas agent's first four | one screen, then closed |
+| Retries of wrongly tested ideas (Codex review, claims audit): hindsight depth, two-ply history on today's scale, lazy evaluation at 75-100 cp, ordering from new information | ideas agent | its first four | one timed screen each |
 | **No owner, on purpose:** repeat the timed Clover match | – | the next strength merge | reads the gap |
 
 ### Claude review requested, 22 Dec 15:25 UTC
