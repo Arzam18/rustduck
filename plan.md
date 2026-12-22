@@ -38,6 +38,11 @@ order hierarchical sharing, queen-aware routing, en-prise target.
   time, ready first runs first), not MCTS's. New from the 1/10 chain, loss only (games pending, tests 41 and 42): 1.5x training
   (`len15`) val-g19 0.019369 vs 0.019463; a third of the unique data at equal training (`sub102`) **0.019835, worse by 0.00037**,
   about as much as dropping WDL-skip (−13 Elo).
+- **Queen-aware routing: dropped at sizing (22 Dec 00:20 UTC; `nets-queen-routing`, `docs/archive/queen-routing-2026-12-21.md`).** Only
+  11.3% of perspectives would change expert (the lowest band never faces a queen, the top one always does), and no held-out gain
+  showed. The proxy also missed bands known to help, so this is no support, not proof. **By-product:** 14 of the 64 blocks (bands 2 and
+  3 with the king on its third rank or beyond) see under 0.1% of positions each, under 0.2% together: about a fifth of the
+  feature rows are nearly idle. King buckets per band (review 3C) is the next routing idea, after weight sharing.
 - **Other engines' published data** (IronRook 23.4B positions, Incipit 78.2B; both CC BY 4.0 on Hugging Face): held (owner, 22 Dec); this
   plan first. Revisit with the unique-data games (test 42) in hand. More Lc0 test80 (Jun-Dec 2023, on E only) stays allowed.
 - *Left for later:* pawn inputs, head selection, per-band king buckets, narrower nets with more bands. A full s4 run is ~21 h.
