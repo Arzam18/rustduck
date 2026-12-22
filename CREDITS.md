@@ -48,6 +48,8 @@ If you believe something is missing or wrong, please open an issue.
   publicly described technique used by several open-source engines (we have not established who first
   published it; corrections welcome). Our tables, update rule and SPSA-tuned weights are our own
   (`docs/provenance-review.md`, item 4h).
+- **Remembering that a position was on the principal variation** in its hash entry, and reducing its moves less:
+  a publicly described idea used by several open-source engines; the terms and values are our own.
 - **NNUE** (efficiently updatable neural network evaluation): Yu Nasu, 2018. The overall network shape follows common
   practice; the input blocks chosen by material, the kernels and the trainers (`tools/nnue-trainer*`) are our own; training data is listed under "Training data" below (see `docs/nnue.md`).
   Methods we use that are common in current NNUE engines: king-bucketed and factorised inputs, clipped and
