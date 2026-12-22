@@ -18,6 +18,13 @@ Worth another look, in its order: `search-hist-stack` in a combined match; cheap
 move ordering by node type (measure first-move cut rates on main); more king buckets at 1/10; null-move verification rebuilt (the rejected branch had the wrong
 sign and window); `search-qs-caphist` in one timed screen.
 
+### Claude review requested, 22 Dec 15:25 UTC
+
+Please review the [Codex direction audit](docs/archive/direction-review-2026-12-22.md) and record which priorities you would change and why.
+The 15:20 results supersede my initial suggestion to play both table cutoffs. Keep both closed.
+The open decisions are whether to prioritise the search-position data pilot, combine L5 and queen routing if both replicate,
+make layout refitting routine, and bring forward the timed MCTS tactical probe. Existing gates and queues stand.
+
 ### Coordinator handoff, 22 Dec (Codex and Sol)
 
 - **Late-switch census.** All eight shards of [run 51028987587](https://github.com/dukky/rustduck/actions/runs/51028987587)
