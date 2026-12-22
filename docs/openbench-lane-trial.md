@@ -3,6 +3,10 @@
 Status: **trial running since 22 Dec 08:14 UTC (owner), to 29 Dec.** The text below is the proposal as approved. Data read at 22:32 UTC on 21 Dec from the OpenBench database
 (41 tests) and the queue log (1,055 rows).
 
+**Changed 22 Dec (owner):** jobs are ranked by priority instead of all sharing one level. A more valuable test is added at a higher priority and takes the machines; the rest wait.
+Order: reviewed candidates by expected value first, then calibration of the combined match, then low-chance screens, then tuning as filler. Scheme B's "one level" rule was there to stop starvation:
+a waiting test is therefore named in `plan.md`, and one that waits for more than a day is either raised or withdrawn.
+
 ## Recommendation
 
 **Option B, as a one-week trial: OpenBench becomes the screening lane, GitHub keeps every merge.** A search candidate
