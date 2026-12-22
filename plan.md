@@ -69,6 +69,10 @@ order hierarchical sharing, queen-aware routing, en-prise target.
   +4.3 +-10.6 on 6 Dec, so expect little. Gate: val-g19 below 0.019323, then seed 2 with its control, then 2,000 games. (2) **Threats first, then eval only
   (low priority; keeps the idea alive):** continue `tt-s1` without the threat target and `ctl-s1` alike (2 x 1.7B samples each, lr 1e-4 -> 1e-6),
   ~2.2 h for both. Continue only if `tte-s2` beats `cte-s2` on val-g19 by 0.00003.
+- **King buckets per band: arm ready, in review (22 Dec, `nets-kbband` 19050a9e).** Layout `kb64-l5`: the same 64 blocks in five bands (faced material 0-4, 5-6, 7-9,
+  10-15, 16+) with 16, 15, 13, 11 and 9 king buckets. Why: the bands pay only when little material is faced (of the 110e-6 loss gained by `kb16m-s4`, only
+  6.7 +-14.8e-6 came from 16+), so the split at 28 is dropped. Accumulator refreshes −35% at depth 16, instructions per node −1.4 / −1.6%. Expected: low single-digit
+  Elo, 25-35% chance to pass. One 1/10 arm, ~2.2 h: pass if val-g19 <= 0.019323 (control 0.019353). Finer king squares (`kb32m`) missed the bar at 1/30 scale.
 - **Other engines' published data** (IronRook 23.4B positions, Incipit 78.2B; both CC BY 4.0 on Hugging Face): held (owner, 22 Dec); this
   plan first. Revisit with the unique-data games (test 42) in hand. More Lc0 test80 (Jun-Dec 2023, on E only) stays allowed.
 - *Left for later:* pawn inputs, head selection, per-band king buckets, narrower nets with more bands. A full s4 run is ~21 h.
