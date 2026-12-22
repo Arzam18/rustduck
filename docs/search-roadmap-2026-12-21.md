@@ -1,5 +1,8 @@
 # Rustduck search efficiency roadmap
 
+> **Note, 22 Dec 2026:** Clover's 1.44-1.51x speed advantage is from AVX2 machines before the 22 Dec speed merge; on CI runners it was
+> about 1.36x, also before that merge. Exact speed work was not finished: that merge saved ~6% cycles. See the [claims audit](claims-audit-2026-12-22.md).
+
 21 December 2026
 
 The goal is to close the equal-time gap to Clover 9.1 by improving

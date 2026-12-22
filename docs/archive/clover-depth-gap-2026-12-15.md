@@ -1,5 +1,7 @@
 # Search work by depth against Clover 9.1
 
+> **Note, 22 Dec 2026:** the node ratios here count our nodes twice at the quiescence handover (1.42x too high at depth 4, 1.23x at 16). Corrected in `docs/search-audit-2026-12-17.md`, Part 3.
+
 The comparison uses Rustduck `2f8c4a5` and the existing Clover 9.1 binary
 (SHA-256 `b3287e547c15684a51ae2de8e85f5925c1dcf329b5392c848404e053b9f5d280`).
 Clover is a black-box UCI reference. Rustduck was built in release mode

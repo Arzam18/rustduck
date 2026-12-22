@@ -22,6 +22,10 @@ sanity; GitHub Actions (public repo, free) does every strength measurement.
 
 ## What each kind of change needs
 
+**Newer rules override this table for search changes** (22 Dec 2026): they are accepted at LTC (`ltc`, 60+0.6, `[0, 5]`), and until 29 Dec
+their STC screens run on OpenBench ([trial](openbench-lane-trial.md)). Correctness fixes use `ltc-nonreg`. All modes use Hash 256 since
+21 Dec 16:00 UTC; earlier STC and net-gate results are at 16 MB, LTC and ladders at 64 MB.
+
 | Change | Bench | Gate | Bounds |
 |---|---|---|---|
 | Refactor, cleanup, tooling, docs | must be unchanged | CI | none |
@@ -320,7 +324,8 @@ monthly, whichever comes first:
    mostly "converts an advantage more often", and Elo scales with the share of decisive games (47% on
    the UHO STC book, ~9% in self-play and ~29% against anchors at 120+1 on 8moves_v3). +34 of accepted
    SPRT Elo showed as +3.5 +- 5.8 head-to-head at ladder conditions, all of it from the third of
-   openings already half a pawn or more off balance. So: (a) compare two builds' ladder strength with
+   openings already half a pawn or more off balance. (A later paired ladder-delta, v1.0 to main at 40+0.4, gave
+   +16.4 [4.8, 27.2], so the shrinkage is real but its size is uncertain: roughly 0.1-0.7 of the SPRT sum.) So: (a) compare two builds' ladder strength with
    `scripts/ci.py ladder-delta --old <sha> --new <sha>` (same seed, openings, colours and
    anchors), never by subtracting two ladders, which differ by up to ~17 on the same engine and may use
    different anchor sets; (b) a head-to-head at ladder conditions on the plain balanced book is nearly

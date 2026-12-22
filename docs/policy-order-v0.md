@@ -1,5 +1,9 @@
 # policy-order v0: gates A and B (2026-11-25)
 
+> **Note, 22 Dec 2026:** the node savings stand; the "+10 Elo" ceiling does not. It assumed 7-10 Elo per 10% speed and covers only
+> quiet moves placed after good captures. At the later ~76 Elo per doubling (measured at 100k nodes), a perfect quiet order is
+> worth ~15 Elo and a perfect order of all moves ~35. Both are upper bounds from an oracle on a November engine. See the [claims audit](claims-audit-2026-12-22.md).
+
 Question: can a small learned move scorer in the MovePicker improve
 rustfish's move ordering enough, and cheaply enough, to gain Elo? The
 planned phases: an upper bound first (A), then the inference cost (B), and

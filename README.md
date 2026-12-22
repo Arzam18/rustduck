@@ -19,7 +19,8 @@ The strength figure is **our own measurement, not an official CCRL rating**: Rus
 listed by CCRL. We play matches against engines that have published
 [CCRL Blitz](https://computerchess.org.uk/ccrl/404/) ratings and fit one rating on that scale:
 
-- 440 games at 120+1 against 11 such engines, rated 3487 to 3773, one CPU and 64 MB hash each, 3-4-5-piece
+- At least 600 games at 120+1 against 15 such engines, rated 3487 to 3773, one CPU each, 256 MB hash (64 MB
+  before 21 December 2026, including the figure above), 3-4-5-piece
   Syzygy tablebases, openings from a standard public book, on GitHub Actions runners.
 - The time control is scaled by each runner's measured speed relative to CCRL's reference machine (measured
   under full load), so games get roughly the thinking time CCRL games would.

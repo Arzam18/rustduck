@@ -1,5 +1,8 @@
 # Opus audit: progress and trajectory since the last plan
 
+> **Note, 22 Dec 2026:** "the 256-wide architecture is saturated" was wrong: it rested on 200 games, and proper training of the same
+> shape then gained +151.8. See the [claims audit](claims-audit-2026-12-22.md).
+
 **Date:** 2026-11-04, ~11:20 UTC
 **Author:** Hermes (deepseek-flash), for Opus to audit
 **Status:** working document; `plan.md` is stale in the areas listed below.

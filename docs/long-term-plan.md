@@ -1,5 +1,9 @@
 # Long-term plan: December 2026 and beyond
 
+> **Note, 22 Dec 2026:** historical. H1536 merged (+11.9 STC), so did the experts net; threat inputs were reopened and then
+> rejected at STC on a different design; "the Clover gap is search, not eval" and the x1.26 / x1.53 factors no longer describe
+> the engine. "Fresh datagen adds nothing" rests on one run (-4.8 +-11.3). Use `plan.md` and the [claims audit](claims-audit-2026-12-22.md).
+
 **`plan.md` stays the main plan**: what is running, what is next, results.
 This page holds the longer view (to the end of 2026 and after): the
 workstreams, their decision points and ideas not yet scheduled. Written

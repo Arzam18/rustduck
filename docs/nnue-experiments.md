@@ -82,9 +82,9 @@ pointed at `valL1008` until 16 Dec.)
 ### Shape changes: judge at equal time (rule since 6 Dec 2026)
 Before spending GPU hours on a slower shape, estimate its time-equal value: the node-equal Elo
 (200k-node games) minus the speed cost, at roughly 60-70 Elo per doubling of speed at STC
-(13% slower = about -12). H1536 measured +32 at equal nodes and 0 at 10+0.1; this estimate gives
-about +20, so it is an upper bound (memory-bound nets also lose more under load)
-and only filters out clear losers. Train a slower shape fully only if the estimate is clearly positive, and accept it only
+(13% slower = about -12). H1536 measured +32 at equal nodes and 0 at 10+0.1 on 27 Nov and 6 Dec, but **+11.9 [6.1, 17.7] at
+10+0.1 on 12 Dec** with the g18 recipe, and it merged. The estimate gives about +20, so treat it as optimistic
+and only as a filter for clear losers; a timed zero on one recipe does not close a shape. Train a slower shape fully only if the estimate is clearly positive, and accept it only
 on a real-clock result (net gate at STC/LTC), never on fixed-node games alone.
 
 ## Audit of the v1 chain (2026-11-06)

@@ -1,6 +1,6 @@
 # OpenBench or GitHub Actions: who tests what (proposal, 22 Dec 2026)
 
-Status: **proposal for the owner, nothing changed yet.** Data read at 22:32 UTC on 21 Dec from the OpenBench database
+Status: **trial running since 22 Dec 08:14 UTC (owner), to 29 Dec.** The text below is the proposal as approved. Data read at 22:32 UTC on 21 Dec from the OpenBench database
 (41 tests) and the queue log (1,055 rows).
 
 ## Recommendation
@@ -139,7 +139,9 @@ merging.
 ## One-week trial (from the owner's yes)
 
 Start with two controls through the lane: a known gain (`main` vs the 17 Dec main) and a known loss
-(`cut-fail-1024` against its own fork point, -11.3 at LTC). Both need `--exact-base`. Then every new search candidate goes through it.
+(`cut-fail-1024` against its own fork point, -11.3 at LTC). Both need `--exact-base`.
+Caution (22 Dec): the known loss was measured at 60+0.6 over only 1,512 games ([-20.0, -2.6]); it was never tested at 10+0.1. If this control
+does not reach H0, that alone does not show that OpenBench is wrong. Then every new search candidate goes through it.
 
 | Adopt if all hold | Drop or redesign if any holds |
 |---|---|

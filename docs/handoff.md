@@ -1,5 +1,11 @@
 # Handoff guide for a new agent
 
+> **Note, 22 Dec 2026:** the dated "State" sections, "Current state (2026-11-20)" and "Idea backlog" below are history.
+> Do not act on them. In particular: Lc0 T80 data is accepted (since 5 Dec), "search quality, not eval, is the gap" came from
+> November nets, and only the coordinator adds queue items. Search screens go through the
+> [OpenBench trial](openbench-lane-trial.md) until 29 Dec; behaviour-changing search merges at LTC ([standing rules](standing-rules.md)).
+> "Never retry a rejected idea" is too strong: a retest with a stated new reason is fine. See the [claims audit](claims-audit-2026-12-22.md).
+
 For an agent (any model) continuing this project. It narrows the job to work
 that the pipeline checks automatically, so mistakes cost CI time, not
 strength. Read this, then `plan.md`, then `docs/development.md`.

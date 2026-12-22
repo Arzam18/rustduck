@@ -1,5 +1,7 @@
 # Search priority pilot, 14 December 2026
 
+> **Note, 22 Dec 2026:** the pilot's pick was wrong: `lmr-root-close` then lost, -4.28 [-8.71, +0.16] over 6,336 games. Do not rank candidates on samples this small.
+
 ## Decision
 
 Use the desktop result to break the queue's tie between two short tests.

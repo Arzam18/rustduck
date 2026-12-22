@@ -441,11 +441,13 @@ For refactors:
 
 ## Current strategic priorities
 See `plan.md` for the live version (its Status table is the source of truth; the dated log up to 12 Dec 2026 is
-`docs/archive/plan-log-2026-12-12.md`). In short (2026-12-12, 3677 self-tested CCRL-scale, not an official CCRL rating):
-1. Release Rustduck 1.0 (13 Dec), then 3700 and CCRL Blitz top 10 (3758 on the 12 Dec list).
-2. **Search is the gap:** vs Clover 9.1, -46 at 200k nodes and -93 at 10+0.1 (12 Dec); the per-node cost is a fixed ~2x
-   in the shallow tree. Post-release search order is in `plan.md`. Other engines are benchmarks only: never port their
+`docs/archive/plan-log-2026-12-12.md`). Before relying on an older "closed" or "ruled out", check
+[`docs/claims-audit-2026-12-22.md`](docs/claims-audit-2026-12-22.md). In short (2026-12-22, 3697 self-tested CCRL-scale, not an official CCRL rating):
+1. Release 1.1 when a pre-registered ladder's lower bound is >= 3700 (1.0 shipped 13 Dec), then CCRL Blitz top 10 (3758 on the 12 Dec list).
+2. **The Clover 9.1 gap** (22 Dec): +11 at 100k nodes a move, about -10 at 500k and 2M, **-48 at 10+0.1**. Speed explains
+   part of it (Clover ~1.36x faster in CI matches before the 22 Dec speed merge), not clearly all of it. The older "fixed ~2x per-node cost"
+   counted our nodes twice and predates later merges. Other engines are benchmarks only: never port their
    code, formulas or constants.
-3. **Nets:** our self-play plus Lc0 test80 data (ODbL, accepted 5 Dec; notice in CREDITS.md). Recipe science before
-   bigger nets; GPU jobs only with a stated expected gain. GitHub Actions is first for testing; capped datagen in idle windows is allowed once a data test shows it pays (19 Dec), never training.
+3. **Nets:** our self-play plus Lc0 test80 data (ODbL, accepted 5 Dec; notice in CREDITS.md). Recipe questions are screened at 1/10
+   scale, not 1/30. GPU jobs only with a stated expected gain. GitHub Actions is first for testing; capped datagen in idle windows is allowed once a data test shows it pays (19 Dec), never training.
 4. Preserve no-dependency constraint.

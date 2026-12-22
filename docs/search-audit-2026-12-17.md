@@ -1,5 +1,9 @@
 # Search audit, 17 December 2026
 
+> **Note, 22 Dec 2026:** the test tables hold up. Since then: "ordering, quiescence and time use ruled out" is overstated (two
+> time-management changes gained about +5.5 each); the singular-extension share was measured before the path budget merged;
+> speed was later measured at ~1.36x for Clover on CI; `nmp-verify` was a broken test and `lmr-history-scale-r2` an uncentred one. See the [claims audit](claims-audit-2026-12-22.md).
+
 Scope: every search change tested from mid-October to 17 December 2026, compared with the measured gap to
 Clover 9.1, plus a new nodes-per-depth comparison against Stockfish 19. Rustduck is at 3689 (self-tested,
 CCRL Blitz scale; not an official CCRL rating) on `26314bb`. Clover and Stockfish were used only as black

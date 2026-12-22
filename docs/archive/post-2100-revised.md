@@ -1,5 +1,7 @@
 # Post-2100 Revised
 
+> **Note, 22 Dec 2026:** the rejections here are void: every timed search was capped at depth 8 at the time, and the samples were 24-96 games. Correction history, listed as rejected, later gained +12.8.
+
 ## Why this exists
 The original `post-2100-plan.md` was useful as a directional map, but several of its highest-priority ideas did not survive longer A/B testing in this engine.
 
