@@ -436,6 +436,10 @@ expect less than the headline. Ahead at every epoch on val-g13. Next: seed 2 wit
 **Speed, 22 Dec 14:25 UTC (`sp-layers`, 4ef4bcdf, exact, bench 121535):** the neuron order that groups co-active inputs still dated from the 14 Dec net; refitting it cuts non-zero chunks from 93.7 to 76.1 of
 384 and cycles per node by 0.95% [0.69, 1.17] on AVX-512 and 1.00% [0.78, 1.22] on AVX2: under the 1.5% bar alone, so it is bundled. PGO on top adds ~2%, but was trained on the timed workload: retime on
 other positions. **Refit the order at every net change.** Closed: reusing the parent's sums, skipping zero second-layer inputs, prefetching first-layer weights. Next: review, then layout + PGO as one speed gate.
+**Late changes of mind (item 1 of the search review): parked, 22 Dec (`research/late-switch` e60e06fd, runs 51028987587 and 51066930838).** The effect is real (8.3% of 830 positions find a move at least 15 cp better
+only between 100k and 500k nodes) but looks like tree chaos: neutral noise finds the same move early 38-55% of the time and alters the chosen move in 26% of readings with no average change in quality. Of 11 decision
+classes on 1,980 fresh positions, 0 of 32 pre-set tests passed; ProbCut −0.14 cp [−0.50, +0.19]. Rules worth 5-10 Elo are not excluded; only games can see them. **Counts of changed moves, and fixes that rescue
+a few chosen positions, are weak evidence.** Data: `~/rustduck-data/se-late-1222`.
 **Blind search study closed, 22 Dec (`se-blind`, 5,879 positions judged by Stockfish 19, GitHub run 51050696610):** no cause found for Clover gaining more from extra nodes, and outside games the effect
 does not reproduce (100k to 500k: Clover's extra gain +40 ±52 Elo with empty tables, +9 ±65 with tables carried over; 500k to 2M: −27 ±71). A 20 Elo effect is not excluded. Seven suspects tried as options at
 500k (control −11 ±24): deeper reductions −3 ±24 and −8 ±27, half the history term in LMR −10 ±28, capture-history pruning re-centred +14 ±28, double extensions +10 ±28, deeper reverse futility −2 ±25,
