@@ -18,26 +18,28 @@ Worth another look, in its order: `search-hist-stack` in a combined match; cheap
 move ordering by node type (measure first-move cut rates on main); more king buckets at 1/10; null-move verification rebuilt (the rejected branch had the wrong
 sign and window); `search-qs-caphist` in one timed screen.
 
-## Open work: who has it and what it waits for (22 Dec 18:05 UTC)
+## Open work: who has it and what it waits for (22 Dec 22:50 UTC)
 
 | Item | Has it | Waits for | Then |
 |---|---|---|---|
 | Finer output layer `nnue-out-scale`: merged 22 Dec 19:35 UTC | coordinator | – | rebuild trainers (older ones reject the file) |
-| Search bundle `stack-1222` 659b01ff | reviewer | review | LTC gate |
-| `idea-tm-root-stop-1222` (OpenBench 64), `idea-evasion-lmr-1222` (65), `idea-safe-check-ext-1222` (66) | OpenBench | games | a pass goes to a GitHub gate, with its call-site test |
+| Search bundle `stack-1222` 659b01ff | merge queue | the stalemate fix, then its LTC gate | improve three weak tests before a merge |
+| `idea-evasion-lmr-1222` (OpenBench 65), `idea-safe-check-ext-1222` (66); `idea-tm-root-stop-1222` (64) failed 22 Dec and is closed | OpenBench | games | a pass goes to a GitHub gate, with its call-site test |
 | `idea-corr-pair-1222` (OpenBench 63) | OpenBench | games | hold lifted (owner, 22 Dec 21:00 UTC): the [Chess Programming Wiki](https://www.chessprogramming.org/Static_Evaluation_Correction_History) describes a correction keyed on the last two moves, and our version follows from that. A pass goes to a GitHub gate with its call-site test; **the merge commit cites the wiki, not the development-build page** |
 | Null-move verification | – | closed (entry below) | – |
-| Stalemate fix `corr-stalemate-1222-r2` (the repetition fix is closed) | reviewer | review | non-regression gate |
-| PGO release build `pgo-release-1222` | reviewer | review | dry run of the release workflow, merge |
-| Speed run 3 (six agents) | speed agents, one reviewer | their wins | speedup lane, one at a time |
+| Stalemate fix `corr-stalemate-1222-r2` | merge queue | non-regression games | merge |
+| Release 1.1 `release-1.1-prep` (PGO build, notes, ladder command) | coordinator | code review, new dry run; the rating and the release are the owner's | pre-registered ladder |
+| Speed run 3: six wins merged 22 Dec (entry below) | one reviewer | final timing of all wins, plain and PGO | quote the total |
 | Profile, shared net copy, BOLT, `MovePicker::next` split | – | done: nothing to nominate | – |
 | Cheaper final layers | – | closed for now (entry below) | – |
-| Queen routing `q4`: 4,000 games (OpenBench 62), seed 2 | coordinator | games ~18:30, training tonight | rule in the entry below |
-| King buckets `l5` seed 2; weight sharing `lev-lr-s1` | night queue | training tonight | read with the games |
+| Queen routing `q4`: both seeds pass (−0.000057, −0.000061); 4,006 games +6.1 [−0.1, +12.2] | coordinator | the owner: a comparable full net needs ~32 GPU hours (three stages, not only the 21 h main stage); a 12 h route is being tested | one-page case |
+| King buckets `l5` seed 2, then `lev-lr-s1`, the MCTS value nets, `policy-18`; both layouts in one (`kb64-a`) only if `l5` passes again | night queue | training tonight | pair rule |
 | Training on searched positions | – | closed: failed its trial | – |
-| MCTS: probe (Q11), newer net with 8b (Q12), then a new rating | MCTS lead | GitHub, ~18:30 | adopt or drop |
+| MCTS: exploration by value spread (question 18), 4-thread rating (15), untried moves judged by the node mean (19), earlier stopping (20) | MCTS lead | GitHub | adopt or drop |
 | MCTS threads; own value net; `policy-18` | `mcts-smp`; `mcts-vnet`; night GPU | build; timing; the Rustduck nets | review, rating |
-| Wiki gaps ([comparison](docs/cpw-comparison-2026-12-22.md), 45 techniques): threat move from a failed null move, move history in the reverse futility margin, fail-high reduction | one builder each | build | review, OpenBench screen. **Bank:** ranks 4-14 in the comparison, first correction history keyed on threatened pieces (after `idea-corr-pair-1222`) |
+| Wiki gaps ([comparison](docs/cpw-comparison-2026-12-22.md)): `cpw-rfp-history-1222` reviewed; threat move from a failed null move and fail-high reduction being built | one builder each | review, OpenBench screens | **Bank:** ranks 4-14, first correction history keyed on threatened pieces (after `idea-corr-pair-1222`) |
+| Search audit, 22 Dec ([13 findings](https://github.com/dukky/rustduck/blob/search-audit-1222/docs/search-audit-2026-12-22.md)): `audit-childeval-1222`, `audit-corrupper-1222`, `audit-ttage-1222` | reviewer | review | OpenBench screens in that order |
+| Double singular extension off the PV, `retune-double-se-1222` | coordinator | OpenBench screen | the 2026 rejections acted only at PV nodes (counted: 3,026 non-PV hits ignored), so this is its first fair timed test |
 | Retries of wrongly tested ideas: hindsight depth and two-ply history closed (no fault found; already rebuilt), lazy evaluation at 100 cp not clearly above its 2% bar, ordering: captures first is right | – | done | – |
 | **No owner, on purpose:** repeat the timed Clover match | – | the next strength merge | reads the gap |
 
@@ -575,6 +577,7 @@ Data: `~/rustduck-data/se-blind-1222`.
 **Free correctness bundle merged, 22 Dec 13:15 UTC** (`corr-free-1222`, main `ac8d9593`, bench 121535 unchanged): non-regression passed at +4.1 [−1.2, +9.4] over 3,732 games at 10+0.1. Count it as
 level, not as a gain. `corr-rep-1222` and `corr-stalemate-1222` stay held until their cost is understood.
 **Correctness split (22 Dec 12:00 UTC).** *Free bundle* `corr-free-1222` (da13149d, bench unchanged): DTZ handling, exact two-knights score, excluded move cannot supply a draw, cached mates near move fifty, four audit input and draw bugs; it changes 7 of 1,000 ordinary searches. In review, then one non-regression gate. *Costly ones, cause not proven:* the repetition fix changes 138 of 250 searches and adds 5.5% nodes to depth 14, but repeating when ahead is not the loss (+1.3 ±1.6 when played on); the qsearch stalemate check is the main suspect (matches with it −4.4 ±3.1, without it +0.8 ±1.9, split after the fact). Held replacements: `corr-rep-1222` (keeps the shortcut, a three-ply check near the root finds the hidden mate) and `corr-stalemate-1222` (king-and-pawn sides only). Proving −4 needs ~13,000 games.
+*Merged by 22:31 UTC, all with identical play:* code layout (df4ea551), the move picker (fbafb148), the first net layer, eval-cache hits and one hash-table type (568fa01f). Check on a Broadwell VPS, AVX2, three engines at once, user time: first two wins −2.3 ±0.8%, code layout −2.4 ±0.7%, picker on top −0.6 ±0.75%, table −0.7 ±0.8%. On the desktop the code layout gave −1.2% (AVX-512) and −3.1% (AVX2) in plain builds but −1.4% and −0.9% in PGO builds, so releases gain less than plain builds. **Closed:** prefetching whole net rows (about 2% faster on Zen 5, 3-5% slower on Broadwell), an earlier request for the same lines (−0.5% at most), branch rewrites, `opt-level = 2`. Rule for speed work: a desktop gain also needs a check on a server under load.
 
 **The two held fixes, measured (22 Dec 18:58 UTC).** *Repetition* (`corr-rep-1222-r2` 53cdc5df): **closed, not worth merging.** +1.5% ±1.4 nodes (+5.7% on affected positions), and 25,220 extra searches in 3,000 enriched
 positions never found the hidden mate it guards against. *Stalemate* (`corr-stalemate-1222-r2` 442a53be): **in review, then a non-regression gate alone.** King-and-pawn sides occur in 10.4% of games; no node cost in general
