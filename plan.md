@@ -436,6 +436,9 @@ expect less than the headline. Ahead at every epoch on val-g13. Next: seed 2 wit
 **Speed, 22 Dec 14:25 UTC (`sp-layers`, 4ef4bcdf, exact, bench 121535):** the neuron order that groups co-active inputs still dated from the 14 Dec net; refitting it cuts non-zero chunks from 93.7 to 76.1 of
 384 and cycles per node by 0.95% [0.69, 1.17] on AVX-512 and 1.00% [0.78, 1.22] on AVX2: under the 1.5% bar alone, so it is bundled. PGO on top adds ~2%, but was trained on the timed workload: retime on
 other positions. **Refit the order at every net change.** Closed: reusing the parent's sums, skipping zero second-layer inputs, prefetching first-layer weights. Next: review, then layout + PGO as one speed gate.
+**Pawn-structure inputs (`nets-pawn-inputs` 29052217): parked by its own cost rule, 22 Dec 15:15 UTC.** From-scratch H256 nets (20M positions, 2 seeds) gain 0.00034 val loss over the matched control, 78% of what
+threat rows gain (0.00044), but the frozen shipped net shows none (+2.0 ±1.0e-5, worse). The cheapest engine block costs +2.70% [2.08, 3.42] cycles on AVX-512 and +1.46% [0.35, 2.74] on AVX2 before any rows are
+trained; the limit was about 2% on either path. Borderline: reopen if the lookup gets cheaper, or after a bigger GPU makes a 1/10 arm cheap. Data: `~/rustduck-data/ne-pawn-1222`.
 **`revisit-cheap-margins` (665561a1): parked, 22 Dec 14:55 UTC.** The refitted table is level at 100k fixed nodes against its base 023654fd: −1.2 ±8.8 over 1,796 games (laptop), and it costs about 2-3% cycles, so
 timed play should be slightly negative. No OpenBench screen. Reopen only with a table that adds information the net and correction history lack.
 **Late changes of mind (item 1 of the search review): parked, 22 Dec (`research/late-switch` e60e06fd, runs 51028987587 and 51066930838).** The effect is real (8.3% of 830 positions find a move at least 15 cp better
