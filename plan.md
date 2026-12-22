@@ -57,6 +57,10 @@ sign and window); `search-qs-caphist` in one timed screen.
 - GPU: `kb64-l5` runs next, with Astra's pinned launcher once an independent reviewer has passed it, ahead of the MCTS benchmarks and the desktop scaling window. `tte-s2` (threats first, then eval
   only) ended at 0.019573, worse than where its control starts (0.019353): **rejected, 12:36 UTC**: the control `cte-s2` ended at 0.019311 (T80 March 0.023723 against 0.023978). By-product: `ctl-s1` trained for half as many samples again (3.4B more, lr 1e-4 to 1e-6) gains 0.000042, so arms must be compared at equal samples; the king-bucket pass line stays on `ctl-s1`.
 - `revisit-cheap-margins` was fitted on half of val-g19: refit on training games before review. `revisit-qs-caphist` goes to review now.
+  **Results, 22 Dec:** the refit (665561a1, bench 124154) matches the old table on val-g19 (R² 0.195) and is in review; open question: bench 15 uses 39% more nodes. `revisit-nmp-verify` (76daa26f,
+  bench unchanged) finds two zugzwangs main misses, overturns ~0.05% of null cutoffs, costs 0.8% of nodes: correctness stack only, in review. **Move ordering: no reweighting programme.** At expected
+  cut nodes the first move cuts 81% at depth 1 to 98% at 13+, and the cutting move is in the first three 96-99% of the time. 40.5% of nodes precede the cutting move, 27% at null-window nodes, but
+  November's oracle saved only 2-6%: about 2-7 Elo, and only from new information. Data: `~/rustduck-data/revisit-1222`.
 - Learning-rate shape `hold-s1`: rejected (0.019375). Adaptive LMR: a better signal was not found (seven tried, none adds to the inputs the engine already uses); parked, test 46 plays out.
 - Tree growth: node counting is the same in both engines (ratio 1.03 at depth 1); null move, ProbCut and singular verification take a growing share of the tree, but none explains the growth
   (null move 14.8% to 23.0% of nodes from depth 13-14 to 18-19). Candidate `nmp-retry-shallow`: **closed 22 Dec, 12:42 UTC** (rule fixed beforehand; 12,000 openings, depth 17,
