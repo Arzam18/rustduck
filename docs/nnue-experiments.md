@@ -313,7 +313,7 @@ for a hand-embedded net. Tests: `python3 scripts/test_netloop.py`.
 
 `embed` also refits the neuron order (`src/nnue_layout.rs`, speed only) to a new pairwise
 net: 1,000 `datagen` games, the `head_permute` test, a rebuild, and a check that bench and
-both eval hashes did not move (about 5 minutes; `--no-refit` skips it).
+both eval hashes did not move (5-8 minutes; `--no-refit` skips it).
 
 ## CI training sweeps (`train-sweep.yml`)
 

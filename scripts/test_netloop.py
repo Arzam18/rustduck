@@ -295,15 +295,16 @@ class RefitLayout(unittest.TestCase):
 class EmbedRecords(unittest.TestCase):
     """cmd_embed with git/cargo/engine mocked: the row is pushed after the branch."""
 
-    def embed(self, *extra, log=True):
+    def embed(self, *extra, log=True, order=None, data=None):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             if log:
                 (d / "e9.log").write_text(LOG.replace("king-buckets=kb8m (KB=8) factorised ", "")
                                         .replace("H=512 buckets=8", "H=16 buckets=1"))
             net = d / "e9.bin"
-            net.write_bytes(b"\0" * nl.net_bytes(16, 1))
+            net.write_bytes(b"\0" * nl.net_bytes(16, 1) if data is None else data)
             calls, pushed = [], []
+            self.refits, self.printed = [], []
 
             def fake_run(cmd, **kw):
                 cmd = [str(c) for c in cmd]
@@ -313,7 +314,11 @@ class EmbedRecords(unittest.TestCase):
                     self.addCleanup(shutil.rmtree, wt, True)
                     (wt / "src").mkdir(parents=True)
                     (wt / "net").mkdir()
-                    (wt / "src/nnue.rs").write_text("pub(crate) const H: usize = 16;\n")
+                    (wt / "src/nnue.rs").write_text("pub(crate) const H: usize = 16;\npub(crate) const HEAD: bool = true;\n")
+                    if order:
+                        (wt / "src/nnue_layout.rs").write_text(f"pub(super) const ORDER: [usize; {order}] = [];\n")
+                if "commit" in cmd:
+                    self.message = kw["input"]
                 return subprocess.CompletedProcess(cmd, 0)
 
             def fake_sub(cmd, **kw):
@@ -326,6 +331,8 @@ class EmbedRecords(unittest.TestCase):
                     mock.patch.object(nl.subprocess, "run", side_effect=fake_sub), \
                     mock.patch.object(nl, "load_check_bench", return_value=bench), \
                     mock.patch.object(nl, "publish_row", side_effect=lambda row, **kw: pushed.append((row, kw))), \
+                    mock.patch.object(nl, "refit_layout", side_effect=lambda *a: self.refits.append(a) or "REFITTED.\n"), \
+                    mock.patch("builtins.print", side_effect=lambda *a, **k: self.printed.append(" ".join(map(str, a)))), \
                     mock.patch.object(sys, "argv", ["netloop.py", "embed", "--name", "e9", "--net", str(net),
                                                     "--hidden", "16", "--buckets", "1", "--data-dir", str(d),
                                                     *extra]), \
@@ -342,6 +349,33 @@ class EmbedRecords(unittest.TestCase):
         self.assertEqual((row["id"], row["branch"], row["baseline"], row["notes"], row["seeds"]),
                          ("e9", "nnue-e9", "g3f", "hello", [4, 5]))
         self.assertEqual((row["hidden"], row["buckets"], row["val_loss"]), (16, 1, 0.026456))
+
+    def staged(self, calls):
+        return next(c for c in calls if c[:2] == ["git", "add"])
+
+    def head_net(self, h1=16):
+        return b"\0" * nl.net_bytes(16, 1, 1, True, h1)
+
+    def test_head_net_refits_and_stages_the_order(self):
+        calls, _ = self.embed("--head", "--no-record", order=8, data=self.head_net())
+        self.assertEqual([a[2] for a in self.refits], ["e9"])
+        self.assertIn("src/nnue_layout.rs", self.staged(calls))
+        self.assertIn("REFITTED.", self.message)
+
+    def test_no_refit_or_other_width_keeps_the_order(self):
+        for extra, order, said in ((["--no-refit"], 8, False), ([], 12, True)):
+            calls, _ = self.embed("--head", "--no-record", *extra, order=order, data=self.head_net())
+            self.assertEqual(self.refits, [])
+            self.assertNotIn("src/nnue_layout.rs", self.staged(calls))
+            self.assertEqual(any("neuron order not refitted" in p for p in self.printed), said)
+
+    def test_compact_net_with_output_shifts_is_accepted(self):
+        for h1 in (16, 32):
+            data = b"RDN8\x02\x01\xc0\x00" + self.head_net(h1)[768 * 16:]
+            calls, _ = self.embed("--head", "--no-record", order=8, data=data)
+            self.assertIn("net/nnue.bin", self.staged(calls))
+            with self.assertRaisesRegex(SystemExit, "Wrong shape"):
+                self.embed("--head", "--no-record", order=8, data=data + b"\0")
 
     def test_no_log_needs_record_flags(self):
         with mock.patch("sys.stderr"):

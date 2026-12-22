@@ -388,11 +388,19 @@ def cmd_embed(args):
     want = net_bytes(args.hidden, args.buckets, kb, args.head)
     if args.head and net.stat().st_size == net_bytes(args.hidden, args.buckets, kb, True, h1=32):
         want = net.stat().st_size  # pairwise head, H1 32
+    with open(net, "rb") as f:
+        compact = f.read(4) == b"RDN8"
+    if compact:  # 8-byte header, feature weights as one byte each (scripts/net_pack.py, `nnue-trainer outfit`)
+        want = [net_bytes(args.hidden, args.buckets, kb, args.head, h1) - kb * INPUTS * args.hidden + 8
+                for h1 in ((16, 32) if args.head else (16,))]
+        want = net.stat().st_size if net.stat().st_size in want else " or ".join(map(str, want))
     if net.stat().st_size != want:
         die(f"{net} is {net.stat().st_size} bytes; H={args.hidden} buckets={args.buckets} "
             f"king-buckets={args.king_buckets}{' head' if args.head else ''} needs {want}. Wrong shape?")
     if args.head and args.match_scale:
         die("--match-scale rescales the linear output only; not for --head nets")
+    if compact and args.match_scale:
+        die("--match-scale needs a plain net file, not a compact one")
     branch = f"nnue-{args.name}"
     if subprocess.run(["git", "-C", REPO, "rev-parse", "--verify", "--quiet", branch],
                       capture_output=True).returncode == 0:
@@ -467,7 +475,11 @@ def cmd_embed(args):
         engine = wt / "target/release" / (m.group(1) if m else "rustduck")
         layout_rs = wt / "src/nnue_layout.rs"
         order_len = re.search(r"ORDER: \[usize; (\d+)\]", layout_rs.read_text()) if layout_rs.exists() else None
-        refit = args.head and order_len and args.hidden == 2 * int(order_len.group(1)) and not args.no_refit
+        # The engine applies the order to pairwise nets of exactly this width.
+        fits = args.head and order_len and args.hidden == 2 * int(order_len.group(1))
+        refit = fits and not args.no_refit
+        if not fits:
+            print(f"neuron order not refitted: no order table for {'head' if args.head else 'headless'} nets of width {args.hidden}")
         refit_note = refit_layout(wt, engine, args.name) if refit else ""
         # The queue runs `cargo test --release` too (start()); failing here is
         # cheaper than a branch that ends needs-human there.
