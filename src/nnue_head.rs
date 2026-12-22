@@ -89,7 +89,7 @@ pub(crate) const fn slot(i: usize) -> usize {
 struct W1Bucket(W1);
 
 /// ... and one chunk of zeros, which pads the list of nonzero chunks
-/// (`pad_nnz`) so the x86 kernels need no remainder loop.
+/// (`padded`) so the x86 kernels need no remainder loop.
 type W1 = [i8; (CHUNKS + 1) * H1 * 4];
 
 /// W1 of one bucket split as `w + fix` for the AVX2 kernel that adds the
@@ -218,6 +218,12 @@ pub(crate) struct HeadNet {
     /// The file words, for `to_bytes`.
     raw: Vec<i16>,
 }
+// The f32 tables are read as whole vectors: each starts on a cache line.
+const _: () = {
+    use std::mem::offset_of;
+    assert!(offset_of!(HeadNet, b1) % 64 == 0 && offset_of!(HeadNet, w2) % 64 == 0);
+    assert!(offset_of!(HeadNet, b2) % 64 == 0 && offset_of!(HeadNet, w3) % 64 == 0);
+};
 
 impl HeadNet {
     /// From the trainer's `HEAD_WORDS` i16 words (at `HEAD_Q`).
