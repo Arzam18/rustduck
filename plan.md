@@ -62,6 +62,12 @@ sign and window); `search-qs-caphist` in one timed screen.
   (null move 14.8% to 23.0% of nodes from depth 13-14 to 18-19). Candidate `nmp-retry-shallow` (−3.6% nodes) needs a move-quality test first.
 - Fresh ideas, first two: average the weights of existing successive nets (an hour of CPU); a per-search narrowed net (21% of first-layer neurons never fire near a given root).
 
+**Update 12:15 UTC.** `nets-kbband` 19050a9e and Astra's launcher passed two reviews (engine and trainer agree on every king square and material value; the trainer binaries rebuild byte for byte);
+the arm starts by itself when `cte-s2` ends (~12:33). Tool fixes are on c1a2e8a4; the fallback `kb64-b4` (today's four bands, 30/16/9/9 king buckets) is ready on `nets-kbband-b4`, needs a build and a review.
+**Singular extensions: package closed, no candidate.** Verification is 9.8% of nodes at depth 17, not a lever (one ply less saves nothing); all singular search costs 24% [19, 28] of nodes there (this replaces the old "~40%");
+no class of extensions is clearly wasted. Its policy screen could not even see a known −47 loser: do not reuse it for small changes. **Blind 100k-500k study, interim:** cannot reproduce a scaling deficit outside games
+(move agreement gains 100k to 500k: ours +0.039, Clover +0.050, ±0.037); 21 ±14 Elo in games is at most a one-off step below 500k. Suspects under test on GitHub: late-move reductions too timid at high depth, history terms that grow with search length, saturated capture history.
+
 ### Follow-up on search and nets (22 Dec, recommendations for review)
 
 - **Late switches.** At `research/late-switch` (68622541) the census reaches 2M
