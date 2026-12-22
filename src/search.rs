@@ -2023,7 +2023,6 @@ fn negamax_body(
         _ => false,
     };
 
-
     if let Some(se) = static_eval {
         if excluded.is_none() && beta - alpha <= 1 && depth <= 2 {
             let margin = if depth == 1 {
@@ -3204,7 +3203,6 @@ mod see_reference {
         let mut occ = board.bb.occ_all();
 
         let captured = if mv.is_en_passant() {
-        cold_path();
             let cap_sq = if moving.color == Color::White { mv.to() - 8 } else { mv.to() + 8 };
             let c = squares[cap_sq as usize];
             squares[cap_sq as usize] = None;
@@ -4532,6 +4530,125 @@ mod tests {
             );
             // White mates at once, which ends the search early.
             assert_eq!(score, MATE_SCORE - 2, "{} nodes", search.nodes);
+        }).unwrap().join().unwrap();
+    }
+
+    /// The picker's lists built and picked from in the plainest way, as before
+    /// the lists were vectorised: the moves come out in the same order.
+    fn picks_by_plain_scan(
+        board: &Board, engine: &EngineState, moves: &[Move], tt: Option<Move>, counter: Option<Move>,
+        prev: Option<Move>, killers: &[Option<Move>; 2], maps: Option<ThreatMaps>,
+    ) -> Vec<Move> {
+        let (side, params) = (board.side_to_move, &engine.search_params);
+        let captures_only = maps.is_none();
+        let maps = maps.unwrap_or_default();
+        let (threats, escape) = (history_threats(&maps, params), params.threat_escape_bonus);
+        let threatened = threatened_pieces(board, &maps, escape);
+        let [mut good, mut first, mut second, mut bad] = [(); 4].map(|_| Vec::new());
+        for &mv in moves.iter().filter(|&&mv| Some(mv) != tt) {
+            if is_tactical_move(board, mv) {
+                let value = see(board, mv);
+                let history = if captures_only { 0 } else { capture_history_score(engine, side, board, mv) };
+                let score = capture_stage_score_from_see(board, mv, value) + history / crate::tunables::capture_history_div();
+                if value >= 0 {
+                    good.push((mv, score));
+                } else if !captures_only {
+                    bad.push((mv, score));
+                }
+                continue;
+            }
+            let h = history_score(&engine.history, side, threats, mv);
+            let ch = continuation_history_score(engine, board, prev, mv);
+            let refutation = [(killers[0], 30_000), (counter, 20_000), (killers[1], 10_000)].iter().find(|r| r.0 == Some(mv)).map(|r| r.1);
+            let promotion = mv.promotion().map_or(0, piece_value) - piece_value(PieceType::Pawn);
+            let score = h + ch + refutation.unwrap_or(0) + if mv.is_castle() { 10 } else { 0 } + promotion;
+            let esc = threat_escape_bonus(board, &maps, threatened, mv, escape);
+            if refutation.is_some() || h > 0 || ch > 0 {
+                first.push((mv, score + esc));
+            } else {
+                second.push((mv, score.max(h) + esc));
+            }
+        }
+        let mut picks: Vec<Move> = moves.iter().copied().filter(|&mv| Some(mv) == tt).collect();
+        for mut list in [good, first, second, bad] {
+            while !list.is_empty() {
+                let mut best = 0;
+                for i in 1..list.len() {
+                    if list[i].1 > list[best].1 {
+                        best = i;
+                    }
+                }
+                picks.push(list.swap_remove(best).0);
+            }
+        }
+        picks
+    }
+
+    #[test]
+    fn picker_yields_the_order_of_a_plain_scan() {
+        thread::Builder::new().stack_size(64 << 20).spawn(|| {
+            let (mut board, mut engine) = (Board::new(), EngineState::new());
+            let mut seed = 77u64;
+            let mut rnd = move || crate::tt::splitmix64(&mut seed);
+            // Many moves, castling, promotions both ways, en passant.
+            let special = [
+                "R6R/3Q4/1Q4Q1/4Q3/2Q4Q/Q4Q2/pp1Q4/kBNN1KB1 w - - 0 1",
+                "r3k2r/8/8/8/4q3/8/8/R3K2R w KQkq - 0 1",
+                "4k3/P1P1P1P1/8/8/8/8/p1p1p1p1/4K3 b - - 0 1",
+                "1n1rkr1n/P1P3P1/8/8/8/8/1p1p1p1p/R1BNKBNR b - - 0 1",
+                "8/8/3p4/KPp4r/5p1k/8/4P1P1/8 w - c6 0 1",
+                "4k3/8/8/8/8/8/p7/1B2K3 b - - 0 1",
+            ];
+            let mut quiets = 0;
+            for mode in 0..4 {
+                // Ties everywhere, full range, extremes, all zero.
+                let mut value = || match mode {
+                    0 => (rnd() % 3) as i16 - 1,
+                    1 => rnd() as i16,
+                    2 => [i16::MIN, i16::MAX, 0, -1, 1][(rnd() % 5) as usize],
+                    _ => 0,
+                };
+                engine.history.iter_mut().flatten().flatten().flatten().flatten().for_each(|h| *h = value());
+                engine.continuation_history.iter_mut().flatten().flatten().for_each(|h| *h = value());
+                engine.capture_history.iter_mut().flatten().flatten().flatten().for_each(|h| *h = value());
+                for fen in crate::uci::BENCH_FENS.iter().chain(&special) {
+                    board.set_fen(fen);
+                    let mut prev = None;
+                    for _ in 0..40 {
+                        for captures_only in [true, false] {
+                            let mut moves = Vec::new();
+                            board.generate_legal_moves(captures_only, &mut moves);
+                            if moves.is_empty() {
+                                continue;
+                            }
+                            let mut any = || match rnd() % 4 {
+                                0 => None,
+                                1 => Some(Move::from_raw(0x8000 | (rnd() % 0x7000) as u16)),
+                                _ => Some(moves[rnd() as usize % moves.len()]),
+                            };
+                            let (tt, counter, killers) = (any(), any(), [any(), any()]);
+                            let maps = (!captures_only).then(|| node_threat_maps(&board, &engine.search_params));
+                            let want = picks_by_plain_scan(&board, &engine, &moves, tt, counter, prev, &killers, maps);
+                            for vector in [crate::emit::vector_lists(), false] {
+                                let mut picker = MovePicker::new(&board, &engine, tt, counter, prev, &killers, None, maps, &mut moves.clone());
+                                quiets += picker.bufs.unscored_quiets.len();
+                                picker.score_quiets_with(&board, &engine, vector);
+                                let got: Vec<Move> = std::iter::from_fn(|| picker.next(&board, &engine)).map(|p| p.0).collect();
+                                assert!(got == want, "{fen} captures_only={captures_only} vector={vector} mode={mode}");
+                            }
+                        }
+                        let mut moves = Vec::new();
+                        board.generate_legal_moves(false, &mut moves);
+                        if moves.is_empty() {
+                            break;
+                        }
+                        let mv = moves[rnd() as usize % moves.len()];
+                        board.make_move(mv);
+                        prev = Some(mv);
+                    }
+                }
+            }
+            assert!(quiets > 100_000, "{quiets}");
         }).unwrap().join().unwrap();
     }
 }
