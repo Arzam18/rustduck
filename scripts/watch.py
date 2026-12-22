@@ -52,7 +52,8 @@ def tail(text, n=8):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+                                 allow_abbrev=False)  # `--timeout 900` used to mean 900 hours
     ap.add_argument("--cmd", required=True, help="check command (bash)")
     ap.add_argument("--done", required=True, help="regex: a matching line means finished")
     ap.add_argument("--fail", default=r"FAILED|panicked|Traceback|No such file", help="regex: a matching line means failed")
