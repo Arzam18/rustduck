@@ -60,6 +60,7 @@ impl PieceList {
     }
 }
 
+#[inline]
 pub(crate) fn eval_for_side(board: &Board) -> i32 {
     let s = evaluate(board);
     if board.side_to_move == Color::White {
@@ -1107,17 +1108,26 @@ fn mobility_side<T: Tracer>(
 /// multiplies search scores back by it so training targets stay in net units.
 pub(crate) const NNUE_EVAL_DIV: i32 = 2;
 
+#[inline]
 pub(crate) fn evaluate(board: &Board) -> i32 {
     if let Some(st) = board.nnue.as_ref() {
         let s = st.evaluate(board.side_to_move, board.bb.occ_all().count_ones()) / NNUE_EVAL_DIV;
         return if board.side_to_move == Color::White { s } else { -s };
     }
+    evaluate_hce(board)
+}
+
+/// The fallback evaluator out of line: inlined, its ~14 KB of code lies
+/// between the few NNUE instructions every evaluation runs.
+#[cold]
+#[inline(never)]
+fn evaluate_hce(board: &Board) -> i32 {
     evaluate_impl(board, &mut NoTrace, None)
 }
 
 /// The hand-crafted eval for the side to move, even when NNUE is attached.
 pub(crate) fn hce_for_side(board: &Board) -> i32 {
-    let s = evaluate_impl(board, &mut NoTrace, None);
+    let s = evaluate_hce(board);
     if board.side_to_move == Color::White {
         s
     } else {
@@ -1125,7 +1135,10 @@ pub(crate) fn hce_for_side(board: &Board) -> i32 {
     }
 }
 
-/// `eval_for_side` with pawn-structure terms served from `pawns`; bit-identical result.
+/// The hand-crafted `eval_for_side` with pawn-structure terms served from `pawns`;
+/// bit-identical result. Out of line like `evaluate_hce`.
+#[cold]
+#[inline(never)]
 pub(crate) fn eval_for_side_cached(board: &Board, pawns: &mut PawnTable) -> i32 {
     let s = evaluate_impl(board, &mut NoTrace, Some(pawns));
     if board.side_to_move == Color::White {
