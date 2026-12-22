@@ -31,7 +31,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 | PGO release build `pgo-release-1222` | reviewer | review | dry run of the release workflow, merge |
 | Neuron order refit in `netloop.py` `layout-refit-1222` | reviewer | review | merge |
 | Profile, shared net copy, BOLT, `MovePicker::next` split | `speed-prof` | desktop slots | candidates |
-| Cheaper final layers | `head-cost` | desktop slots | 1/10 arm or close |
+| Cheaper final layers | – | closed for now (entry below) | – |
 | Queen routing `q4`: 4,000 games (OpenBench 62), seed 2 | coordinator | games ~18:30, training tonight | rule in the entry below |
 | King buckets `l5` seed 2; weight sharing `lev-lr-s1` | night queue | training tonight | read with the games |
 | Training on searched positions | `pos-pilot` | labels | small-net trial |
@@ -519,6 +519,10 @@ engine against trainer 0.25 cp on 2,000 positions). Resolves about ±6 Elo. Uppe
 formal pass there; the effects are far larger. The layout and an improved `build-pgo.sh` **merged 16:46 UTC** (bench identical). **PGO is not used by any build yet:** releases, OpenBench and four workflows each need an edit;
 profiles depend on CPU and compiler, and earlier GitHub-runner timings showed no gain. An SPRT builds both sides alike, so only the ladder, releases and peer matches would show it. **Retimed 22 Dec 19:05 UTC, rule passed:** time per node −2.4% [−2.7, −2.1]
 on warsaw (AVX2) and −2.7 to −3.7% on six GitHub CPU types, both paths. `pgo-release-1222` (adab7feb) puts it into the Linux and Windows v3 release builds: in review, then a dry run (the Windows build has never run). Refit step for `netloop.py cmd_embed`: `datagen`, `head_permute`, write `ORDER`, rebuild (takes seconds; not implemented; the scripts are on `sp-layers-diag`).
+**Cheaper final layers: parked, 22 Dec 19:20 UTC (`sp-head-cost` b69f7745, `tools/shape/head-results.txt`).** Cycles per node, AVX-512 / AVX2: first layer 16 wide instead of 32 −4.7 ±1.2 / −6.7 ±1.0%; half the active input
+chunks −3.3 ±0.8 / −4.7 ±0.8%; 24 wide, 16-wide second layer and a quarter fewer chunks under 3% on at least one path. The duplicate control missed its limit, so no formal pass. H1 = 16 buys ~5-9 Elo of speed, but H1 = 32
+beat it by +15.9 ±11.9 at equal nodes (H1024, stopped early, probably flattering): estimate −3 to −10 at equal time, a judgement, not proof. Sparser inputs lost 6.1 [1.4, 10.8] in timed games earlier. No exact saving
+reached 3%. Untested: no linear output; first-layer products merged in 16 bits on AVX2 (guess 1-1.5%).
 **Combined match (several switches in one match): calibration FAILED, 22 Dec 16:25 UTC; closed (OpenBench 49-60, 7,226 games, `combo-factorial-1222`).** Alone / combined Elo: slowdown −92.4 / −79.8, singular
 off −49.5 / −30.7, no PV cutoffs +35.9 / +11.8, second slowdown removed +77.5 / +75.1. Every sign is right and so is the rough order, but the sizes disagree (joint p < 0.001; PV cutoffs by 3.6 standard
 errors). The pre-written rule makes a fail final, so `batch-1` is not played. The two identical slowdowns agree in the combined match, so the earlier gap was not a bias between sides. Likely cause, not shown: a
