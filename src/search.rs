@@ -803,10 +803,13 @@ impl Drop for MovePicker {
 }
 
 impl MovePicker {
-    /// `None` when no move was generated. A picker whose captures were all
-    /// discarded is still `Some`: qsearch then stores its fail-low TT bound.
+    /// A picker over the moves the caller generated into `moves` (`captures_only`
+    /// as given to the generator). It is returned by value, not as an `Option`,
+    /// so that it is built where it stays: moving it out of an `Option` reads
+    /// fields that were just written one by one back with wide loads, which
+    /// stalls on the store buffer.
     fn new(
-        board: &mut Board,
+        board: &Board,
         engine: &EngineState,
         tt_move: Option<Move>,
         counter_move: Option<Move>,
@@ -814,12 +817,8 @@ impl MovePicker {
         killers: &[Option<Move>; 2],
         pawn_slot: Option<usize>,
         captures_only: bool,
-        move_buf: &mut Vec<Move>,
-    ) -> Option<Self> {
-        board.generate_legal_moves(captures_only, move_buf);
-        if move_buf.is_empty() {
-            return None;
-        }
+        moves: &[Move],
+    ) -> Self {
         let mut bufs = PICKER_BUF_POOL
             .with(|pool| pool.borrow_mut().pop())
             .unwrap_or_default();
@@ -849,7 +848,7 @@ impl MovePicker {
             pawn_slot,
         };
 
-        for mv in move_buf.iter().copied() {
+        for mv in moves.iter().copied() {
             if Some(mv) == tt_move {
                 cold_path();
                 picker.tt_move = Some(mv);
@@ -876,7 +875,7 @@ impl MovePicker {
             picker.bufs.unscored_quiets.push(mv);
         }
 
-        Some(picker)
+        picker
     }
 
     /// Score the quiet moves with the history as it is now (after the
@@ -2103,6 +2102,7 @@ fn negamax_body(
         if let (false, Some(se)) = (tt_says_no, static_eval) {
             cold_path();
             let see_threshold = probcut_beta - se;
+            board.generate_legal_moves(true, &mut search.move_buf);
             let mut picker = MovePicker::new(
                 board,
                 engine,
@@ -2112,9 +2112,9 @@ fn negamax_body(
                 &[None, None],
                 None,
                 true,
-                &mut search.move_buf,
+                &search.move_buf,
             );
-            while let Some((mv, _)) = picker.as_mut().and_then(|p| p.next(board, engine)) {
+            while let Some((mv, _)) = picker.next(board, engine) {
                 if !see_ge(board, mv, see_threshold) {
                     continue;
                 }
@@ -2176,7 +2176,15 @@ fn negamax_body(
     let counter_move = counter_move_for(engine, board.side_to_move, prev_move);
     let killers = search.killers[ply];
     let pawn_slot = pawn_slot(board);
-    let Some(mut picker) = MovePicker::new(
+    board.generate_legal_moves(false, &mut search.move_buf);
+    if search.move_buf.is_empty() {
+        cold_path();
+        if in_check {
+            return -MATE_SCORE + ply as i32;
+        }
+        return 0;
+    }
+    let mut picker = MovePicker::new(
         board,
         engine,
         tt_move,
@@ -2185,13 +2193,8 @@ fn negamax_body(
         &killers,
         pawn_slot,
         false,
-        &mut search.move_buf,
-    ) else {
-        if in_check {
-            return -MATE_SCORE + ply as i32;
-        }
-        return 0;
-    };
+        &search.move_buf,
+    );
 
     let threats = picker.threats;
     let mut best = -INF;
@@ -2845,7 +2848,14 @@ fn quiescence(
         }
     }
 
-    let Some(mut picker) = MovePicker::new(
+    board.generate_legal_moves(!in_check, &mut search.move_buf);
+    if search.move_buf.is_empty() {
+        if in_check {
+            return -MATE_SCORE + ply as i32;
+        }
+        return best;
+    }
+    let mut picker = MovePicker::new(
         board,
         engine,
         tt_move,
@@ -2854,13 +2864,8 @@ fn quiescence(
         &[None, None],
         None,
         !in_check,
-        &mut search.move_buf,
-    ) else {
-        if in_check {
-            return -MATE_SCORE + ply as i32;
-        }
-        return best;
-    };
+        &search.move_buf,
+    );
 
     while let Some((mv, stage)) = picker.next(board, engine) {
         // In check we need every evasion, even a losing capture.
@@ -4124,16 +4129,16 @@ mod tests {
             assert!(see(&board, sacrifice) < 0);
             let engine = EngineState::new();
             let mut buf = Vec::new();
-            let mut pick = |board: &mut Board, tt, captures_only| MovePicker::new(
-                board, &engine, tt, None, None, &[None, None],
-                None, captures_only, &mut buf,
-            );
-            // `Some` even though every capture is discarded: keeps qsearch's TT store.
-            let mut captures = pick(&mut board, None, true).unwrap();
+            let mut pick = |board: &mut Board, tt, captures_only| {
+                board.generate_legal_moves(captures_only, &mut buf);
+                assert!(!buf.is_empty());
+                MovePicker::new(board, &engine, tt, None, None, &[None, None], None, captures_only, &buf)
+            };
+            let mut captures = pick(&mut board, None, true);
             assert!(captures.next(&board, &engine).is_none());
-            let mut tt = pick(&mut board, Some(sacrifice), true).unwrap();
+            let mut tt = pick(&mut board, Some(sacrifice), true);
             assert!(matches!(tt.next(&board, &engine), Some((m, Stage::Tt)) if m == sacrifice));
-            let mut all = pick(&mut board, None, false).unwrap();
+            let mut all = pick(&mut board, None, false);
             assert!(std::iter::from_fn(|| all.next(&board, &engine)).any(|(m, s)| m == sacrifice && s == Stage::BadCapture));
         }).unwrap().join().unwrap();
     }
