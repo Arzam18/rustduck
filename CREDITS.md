@@ -5,7 +5,10 @@ for this project. Because most of it was written by AI coding agents, we also ch
 the search against published work and public engines; a few were found to match another engine's, and each
 is listed below with what we did about it. Where a technique or a numeric constant comes from published work
 or another engine, it is credited here; [`docs/provenance-review.md`](docs/provenance-review.md) records what was checked, what was
-changed and what is still open. Other engines are used only as opponents in tests (see "Testing" below).
+changed and what is still open. Several search features follow designs that many engines share, the best known
+being Stockfish's. AI agents know these designs from their training; where a feature follows one, we say so
+here. Other engines are used as opponents in tests (see "Testing" below), and in
+surveys of public network shapes ([19 November](docs/peer-analysis-2026-11-19.md)).
 If you believe something is missing or wrong, please open an issue.
 
 ## Ideas and published methods
@@ -14,6 +17,20 @@ If you believe something is missing or wrong, please open an issue.
   null-move pruning, late move reductions, futility pruning, singular extensions, ProbCut, killer and
   history heuristics, static exchange evaluation, quiescence search): decades of published computer-chess
   research, much of it collected on the [Chess Programming Wiki](https://www.chessprogramming.org/).
+- **ProbCut**: Michael Buro, 1995 ([wiki](https://www.chessprogramming.org/ProbCut)). Ours follows the form common in
+  chess engines and best known from Stockfish: strong captures only, a quiescence check, then a search about
+  four plies shallower. It was written from general knowledge of that design, in our own code; its margin is
+  tuned by our own SPSA.
+- **Singular extensions**: Thomas Anantharaman, Murray Campbell and Feng-hsiung Hsu, 1988. **Multi-cut**: Yngvi
+  Björnsson and Tony Marsland ([wiki](https://www.chessprogramming.org/Multi-Cut)). Ours follows the common
+  Stockfish-style form (search the node again without the table move), with the negative extension
+  described [on TalkChess](https://talkchess.com/viewtopic.php?t=82750); see also the parameters below.
+- **Static exchange evaluation**: the swap-list algorithm described on the
+  [Chess Programming Wiki](https://www.chessprogramming.org/SEE_-_The_Swap_Algorithm).
+- **Threat-escape bonus** (quiets that take a piece away from a cheaper attacker are tried earlier): known from
+  Stockfish 15-16; own code, one tuned bonus.
+- **Opponent's clock in time management** (think longer when ahead on the clock): current Stockfish also uses the
+  clock difference; our formula and its limits are our own.
 - **Threat-aware history** (quiet-move history indexed by whether the move's from- and to-squares are
   attacked) and the bounded "gravity" history update: published ideas used by several open-source engines
   (we have not established who first published the threat-indexed form; corrections welcome). Our tables,
@@ -31,8 +48,14 @@ If you believe something is missing or wrong, please open an issue.
   publicly described technique used by several open-source engines (we have not established who first
   published it; corrections welcome). Our tables, update rule and SPSA-tuned weights are our own
   (`docs/provenance-review.md`, item 4h).
-- **NNUE** (efficiently updatable neural network evaluation): Yu Nasu, 2018. Our network shapes, trainers
-  (`tools/nnue-trainer*`) are our own; training data is listed under "Training data" below (see `docs/nnue.md`).
+- **NNUE** (efficiently updatable neural network evaluation): Yu Nasu, 2018. The overall network shape follows common
+  practice; the input blocks chosen by material, the kernels and the trainers (`tools/nnue-trainer*`) are our own; training data is listed under "Training data" below (see `docs/nnue.md`).
+  Methods we use that are common in current NNUE engines: king-bucketed and factorised inputs, clipped and
+  squared-clipped activations (SCReLU), pairwise products of the accumulator halves, a sparse first layer, output
+  buckets, and the accumulator refresh cache ("finny tables", generally attributed to Finn Eggers of Koivisto).
+  Many of them are described with [Stockfish's nnue-pytorch](https://github.com/official-stockfish/nnue-pytorch/blob/master/docs/nnue.md).
+- **Skipping training positions whose game result contradicts the score**: the idea is known from nnue-pytorch; our
+  formula is a different one.
 - **Upcoming-repetition (cycle) detection with cuckoo tables**: Marcel van Kervinck's published method.
   `src/cycle.rs` is a clean-room implementation from the published description (see its header).
 - **Syzygy endgame tablebases**: format and tables by Ronald de Man. `src/syzygy.rs` is a clean-room
