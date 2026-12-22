@@ -25,7 +25,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 | Finer output layer `nnue-out-scale`: merged 22 Dec 19:35 UTC | coordinator | – | rebuild trainers (older ones reject the file) |
 | Search bundle `stack-1222` 659b01ff | reviewer | review | LTC gate |
 | `idea-tm-root-stop-1222` (OpenBench 64), `idea-evasion-lmr-1222` (65), `idea-safe-check-ext-1222` (66) | OpenBench | games | a pass goes to a GitHub gate, with its call-site test |
-| `idea-corr-pair-1222` (OpenBench 63) | OpenBench | games | **HOLD (owner, 22 Dec): do not queue or merge, even on a pass. Discuss with the owner first**; its source page describes one specific Stockfish change |
+| `idea-corr-pair-1222` (OpenBench 63) | OpenBench | games | hold lifted (owner, 22 Dec 21:00 UTC): the [Chess Programming Wiki](https://www.chessprogramming.org/Static_Evaluation_Correction_History) describes a correction keyed on the last two moves, and our version follows from that. A pass goes to a GitHub gate with its call-site test; **the merge commit cites the wiki, not the development-build page** |
 | Null-move verification | – | closed (entry below) | – |
 | Stalemate fix `corr-stalemate-1222-r2` (the repetition fix is closed) | reviewer | review | non-regression gate |
 | PGO release build `pgo-release-1222` | reviewer | review | dry run of the release workflow, merge |
