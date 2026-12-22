@@ -59,7 +59,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 - `revisit-cheap-margins` was fitted on half of val-g19: refit on training games before review. `revisit-qs-caphist` goes to review now.
 - Learning-rate shape `hold-s1`: rejected (0.019375). Adaptive LMR: a better signal was not found (seven tried, none adds to the inputs the engine already uses); parked, test 46 plays out.
 - Tree growth: node counting is the same in both engines (ratio 1.03 at depth 1); null move, ProbCut and singular verification take a growing share of the tree, but none explains the growth
-  (null move 14.8% to 23.0% of nodes from depth 13-14 to 18-19). Candidate `nmp-retry-shallow`: **closed 22 Dec, about 12:55 UTC** (rule fixed beforehand; 12,000 openings, depth 17,
+  (null move 14.8% to 23.0% of nodes from depth 13-14 to 18-19). Candidate `nmp-retry-shallow`: **closed 22 Dec, 12:42 UTC** (rule fixed beforehand; 12,000 openings, depth 17,
   run 51050689555): −3.2% nodes, but no better than cutting the same share at random (expected score −0.006% ±0.072 between them; the test cannot separate even the random cut from main, so it does
   not show such cuts are free). ProbCut that reduces more with depth saves nothing. Growth per ply 1.465 against Clover's 1.360 at depths 14-18 (43 positions) is real, not a counting difference, but
   switching off null move, ProbCut or singular extensions never lowers it. Stop looking for node savings there; late-move reductions and check extensions untested as a cause. **Keep the matched
