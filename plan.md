@@ -43,6 +43,10 @@ order hierarchical sharing, queen-aware routing, en-prise target.
   missing. In the full-size threat net the true mask is worth −0.000072 ±0.000019 loss, and the learned mask keeps 99% of that.
   Untested: the cost of sharing neurons with the eval. 1/10 arm `tt-s1` (loss weight 0.02) after n1's arm, ~05:00-07:30 UTC, against
   the shared control `ctl-s1`.
+- **1/10 calibration games (22 Dec 03:40 UTC, 200k nodes, 2,000 games each vs `l05`):** 1.5x training (`len15`) **+18.1 [+9.9, +26.3]**; a third of
+  the unique data at equal training (`sub102`) **−19.5 [−27.8, −11.2]**. Loss had ranked both correctly. At full scale the answers are
+  smaller: longer training +12 (20 Dec) then −4 (21 Dec), 3x unique T80 +5.3 ±3.9. So 1/10 gets the direction of data and length questions right but
+  overstates their size, because it is far from saturated. LR-schedule arms are now allowed (all four known answers ranked correctly).
 - **Queen-aware routing: dropped at sizing (22 Dec 00:20 UTC; `nets-queen-routing`, `docs/archive/queen-routing-2026-12-21.md`).** Only
   11.3% of perspectives would change expert (the lowest band never faces a queen, the top one always does), and no held-out gain
   showed. The proxy also missed bands known to help, so this is no support, not proof. **By-product:** 14 of the 64 blocks (bands 2 and
@@ -96,6 +100,7 @@ Item 3 first, item 1 second in a reduced form, item 2 closed.
   search, so the traces of item 1 go ahead. The drop is all between 100k and 500k; 500k to 2M is flat (+0.7 [−14, +16]). **Size of
   the parts:** per node we are only ~10 behind at depth, while the last timed match was −50 (19 Dec, older build), so most of the timed gap
   is Clover's ~1.5x speed. Trace the 100k-500k range, keep the speed work, and repeat the timed match on main with the 6% speedup.
+  **Timed, 10+0.1, 1,600 games, Hash 256, engine `56d203d5` (22 Dec): −47.6 [−57.0, −38.3]** (was −50.4 [−63.7, −37.2] on 19 Dec at Hash 16): no visible change yet.
 - *Item 1 (late changes of mind):* the 31 positions were chosen because Rustduck went wrong there, so a later
   switch than Stockfish's is partly built in. The 17 Dec trace of 59 positions could not isolate a mechanism (tree chaos), and
   the guard derived from the 21 Dec causal replay was flat in play (OpenBench 11: 1,536 games, W364 D807 L365).
