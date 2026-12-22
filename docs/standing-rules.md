@@ -14,7 +14,10 @@ kept here: each machine has a gitignored `CLAUDE.local.md` for those.
   2026-11-12 until T80 won its tests.)
 - **Independent development.** Other engines are opponents and benchmarks
   (matches, NPS, nodes-to-depth) and a source of broad, publicly described
-  ideas ("more aggressive LMR", "pawn history"). Never read, port or recall
+  ideas ("more aggressive LMR", "pawn history"). Anything publicly discussed is
+  fair input (owner, 22 Dec): papers, forums, READMEs, release notes, public
+  test descriptions and results, as long as we implement it ourselves and test
+  how it applies to Rustduck. Look for such ideas actively. Never read, port or recall
   another engine's code, formulas, tables or tuned constants, and never ask an
   agent to. Find our weaknesses with our own instrumentation; design and tune
   our own fixes.
