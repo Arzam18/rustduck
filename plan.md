@@ -54,6 +54,11 @@ order hierarchical sharing, queen-aware routing, en-prise target.
   showed. The proxy also missed bands known to help, so this is no support, not proof. **By-product:** 14 of the 64 blocks (bands 2 and
   3 with the king on its third rank or beyond) see under 0.1% of positions each, under 0.2% together: about a fifth of the
   feature rows are nearly idle. King buckets per band (review 3C) is the next routing idea, after weight sharing.
+- **Weight sharing across king buckets and bands: parked (22 Dec, 1/10, seed 1).** `lev-s1` val-g19 **0.019407 vs 0.019353** for the
+  control (+0.000054; the gate needed -0.00003); val-g13 and T80 March agree. No second seed, no games. Possible confound, untested:
+  each level gets its own AdamW step, so a weight can move up to 4x the learning rate instead of 2x. Reopen only with a lower rate
+  for the king and band rows (~2.5 h). Branch `nets-shared-experts` (`docs/archive/factorise-levels-2026-12-22.md`), not merged.
+  All three net-review priorities are now closed; `ctl-s1` is a reusable seed 1 control for kb16m-s4 arms at 1/10.
 - **Other engines' published data** (IronRook 23.4B positions, Incipit 78.2B; both CC BY 4.0 on Hugging Face): held (owner, 22 Dec); this
   plan first. Revisit with the unique-data games (test 42) in hand. More Lc0 test80 (Jun-Dec 2023, on E only) stays allowed.
 - *Left for later:* pawn inputs, head selection, per-band king buckets, narrower nets with more bands. A full s4 run is ~21 h.
