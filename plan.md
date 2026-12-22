@@ -60,7 +60,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 - Learning-rate shape `hold-s1`: rejected (0.019375). Adaptive LMR: a better signal was not found (seven tried, none adds to the inputs the engine already uses); parked, test 46 plays out.
 - Tree growth: node counting is the same in both engines (ratio 1.03 at depth 1); null move, ProbCut and singular verification take a growing share of the tree, but none explains the growth
   (null move 14.8% to 23.0% of nodes from depth 13-14 to 18-19). Candidate `nmp-retry-shallow` (−3.6% nodes) needs a move-quality test first.
-- Fresh ideas, first two: average the weights of existing successive nets (an hour of CPU); a per-search narrowed net (21% of first-layer neurons never fire near a given root).
+- Fresh ideas, first two: average the weights of existing successive nets (an hour of CPU); a per-search narrowed net: **rejected 22 Dec** offline (107 game roots: dropping never-fired neurons frees only 12.9% of width and still errs by 3.3 cp on average, 2.3% above 30 cp; even hindsight fails; the 21% came from random moves near the root).
 
 **Update 12:15 UTC.** `nets-kbband` 19050a9e and Astra's launcher passed two reviews (engine and trainer agree on every king square and material value; the trainer binaries rebuild byte for byte);
 the arm starts by itself when `cte-s2` ends (~12:33). Tool fixes are on c1a2e8a4; the fallback `kb64-b4` (today's four bands, 30/16/9/9 king buckets) is ready on `nets-kbband-b4`, needs a build and a review.
