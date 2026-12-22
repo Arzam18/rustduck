@@ -28,7 +28,7 @@ sign and window); `search-qs-caphist` in one timed screen.
 | Two more search ideas (safe checks, stop between root moves) | ideas agent | build | review |
 | Null-move verification `revisit-nmp-verify` | reviewer | review | screen or close |
 | Stalemate fix `corr-stalemate-1222-r2` (the repetition fix is closed) | reviewer | review | non-regression gate |
-| PGO on GitHub runners and an AVX2 server | speed agent | timing | release build edit |
+| PGO release build `pgo-release-1222` | reviewer | review | dry run of the release workflow, merge |
 | Neuron order refit in `netloop.py` `layout-refit-1222` | reviewer | review | merge |
 | Profile, shared net copy, BOLT, `MovePicker::next` split | `speed-prof` | desktop slots | candidates |
 | Cheaper final layers | `head-cost` | desktop slots | 1/10 arm or close |
@@ -517,8 +517,8 @@ engine against trainer 0.25 cp on 2,000 positions). Resolves about ±6 Elo. Uppe
 **Neuron order refit and PGO, four-way timing, 22 Dec 16:45 UTC (`speed-gate-1222` 6a0dfbe9, reviewed; exact, bench 121535).** Desktop cycles per node on 120 unseen positions, AVX-512 / AVX2: layout **−2.22 [−2.59, −1.85]
 / −1.70 [−2.04, −1.36]**, PGO −3.43 / −3.19, both **−5.69 [−6.08, −5.29] / −5.41 [−5.77, −5.06]**. The duplicate control passed on AVX2 and just missed its pre-set limit on AVX-512 (0.88 against 0.8), so no
 formal pass there; the effects are far larger. The layout and an improved `build-pgo.sh` **merged 16:46 UTC** (bench identical). **PGO is not used by any build yet:** releases, OpenBench and four workflows each need an edit;
-profiles depend on CPU and compiler, and earlier GitHub-runner timings showed no gain. An SPRT builds both sides alike, so only the ladder, releases and peer matches would show it. Next: retime PGO on a GitHub runner
-and an AVX2 server, then decide on the release build. Refit step for `netloop.py cmd_embed`: `datagen`, `head_permute`, write `ORDER`, rebuild (takes seconds; not implemented; the scripts are on `sp-layers-diag`).
+profiles depend on CPU and compiler, and earlier GitHub-runner timings showed no gain. An SPRT builds both sides alike, so only the ladder, releases and peer matches would show it. **Retimed 22 Dec 19:05 UTC, rule passed:** time per node −2.4% [−2.7, −2.1]
+on warsaw (AVX2) and −2.7 to −3.7% on six GitHub CPU types, both paths. `pgo-release-1222` (adab7feb) puts it into the Linux and Windows v3 release builds: in review, then a dry run (the Windows build has never run). Refit step for `netloop.py cmd_embed`: `datagen`, `head_permute`, write `ORDER`, rebuild (takes seconds; not implemented; the scripts are on `sp-layers-diag`).
 **Combined match (several switches in one match): calibration FAILED, 22 Dec 16:25 UTC; closed (OpenBench 49-60, 7,226 games, `combo-factorial-1222`).** Alone / combined Elo: slowdown −92.4 / −79.8, singular
 off −49.5 / −30.7, no PV cutoffs +35.9 / +11.8, second slowdown removed +77.5 / +75.1. Every sign is right and so is the rough order, but the sizes disagree (joint p < 0.001; PV cutoffs by 3.6 standard
 errors). The pre-written rule makes a fail final, so `batch-1` is not played. The two identical slowdowns agree in the combined match, so the earlier gap was not a bias between sides. Likely cause, not shown: a
