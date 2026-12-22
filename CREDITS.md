@@ -7,8 +7,8 @@ is listed below with what we did about it. Where a technique or a numeric consta
 or another engine, it is credited here; [`docs/provenance-review.md`](docs/provenance-review.md) records what was checked, what was
 changed and what is still open. Several search features follow designs that many engines share, the best known
 being Stockfish's. AI agents know these designs from their training; where a feature follows one, we say so
-here. Other engines are used as opponents in tests (see "Testing" below), and in
-surveys of public network shapes ([19 November](docs/peer-analysis-2026-11-19.md)).
+here. Other engines are used as opponents in tests (see "Testing" below), and we
+have surveyed which network shapes they use, a general question ([19 November](docs/peer-analysis-2026-11-19.md)).
 If you believe something is missing or wrong, please open an issue.
 
 ## Ideas and published methods

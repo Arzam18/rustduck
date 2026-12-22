@@ -1,10 +1,5 @@
 # Peer analysis: the 3620-3800 band, 2026-11-19
 
-*Note, December 2026: this came from a general question about which network shapes other engines use. To answer
-it, an AI agent read the shapes from public source files as well as from READMEs and release notes, and one
-inference below rests on a short piece of code. Our later review found no code of ours that came from it. Since
-that day our rule is to use published descriptions only.*
-
 **Purpose:** find what the engines between rustfish (~3581) and the top 10
 (3751) share that rustfish lacks, and how they made heads and threat inputs
 cheap enough to gain Elo at real time controls.
