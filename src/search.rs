@@ -1808,6 +1808,7 @@ fn negamax(
     if is_insufficient_material(board) {
         return insufficient_material_score(board, ply);
     }
+    let (mut alpha, mut floor) = (alpha, -INF);
     if alpha < 0 && upcoming_repetition(board, rep_stack, key, search, ply) {
         if beta <= 0 {
             return 0;
@@ -1817,16 +1818,14 @@ fn negamax(
         // A fail-low value below 0 would tell the parent its opponent cannot
         // draw here and could cut it off wrongly. The TT keeps the unclamped
         // bound (the draw is path-dependent, the subtree's bound is not).
-        let score = negamax_body(
-            board, depth, 0, beta, ply, search, engine, rep_stack, key, prev_move, allow_null,
-            known_in_check, cut_node,
-        );
-        return score.max(0);
+        (alpha, floor) = (0, 0);
     }
+    // One call site, so the body is inlined and its 13 arguments stay put.
     negamax_body(
         board, depth, alpha, beta, ply, search, engine, rep_stack, key, prev_move, allow_null,
         known_in_check, cut_node,
     )
+    .max(floor)
 }
 
 /// negamax after the draw and repetition checks.
