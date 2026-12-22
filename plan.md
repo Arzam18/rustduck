@@ -34,6 +34,10 @@ order hierarchical sharing, queen-aware routing, en-prise target.
 - *Scale:* 1/30 ranked width correctly (+32.9 vs +32 at full scale) but got a recipe question (lambda) wrong: routing at 1/30, sharing and
   the extra target at 1/10. Two seeds each, held-out loss first (seed gap ~0.00003), then 2,000 games, which resolve only about
   +/-8 Elo, so gains near the low end of the review's ranges will not show in one match.
+- **Running (owner, 22 Dec 00:05 UTC):** three agents, one per idea, free checks first; the desktop GPU is theirs tonight (one arm at a
+  time, ready first runs first), not MCTS's. New from the 1/10 chain, loss only (games pending, tests 41 and 42): 1.5x training
+  (`len15`) val-g19 0.019369 vs 0.019463; a third of the unique data at equal training (`sub102`) **0.019835, worse by 0.00037**,
+  about as much as dropping WDL-skip (−13 Elo).
 - *Left for later:* pawn inputs, head selection, per-band king buckets, narrower nets with more bands. A full s4 run is ~21 h.
 
 ### Search review for the coordinator (21 Dec, proposals only)
