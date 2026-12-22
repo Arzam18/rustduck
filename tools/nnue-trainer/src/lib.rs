@@ -1580,7 +1580,7 @@ fn load_init_factor(path: &Path, sh: Shape, rng: &mut Rng) -> Vec<f32> {
             p
         }
     };
-    if Shape::from_file_bytes(bytes, sh.buckets, sh.kb).is_some() {
+    if Shape::from_file_bytes(bytes, sh.buckets, sh.kb).is_some() || outfit::is_compact(path) {
         let (p, s) = load_net(path, sh.buckets, sh.kb);
         assert_eq!(Shape { hd: sh.hd, ..s }, sh, "init net shape differs from --hidden/--buckets/--king-buckets");
         assert!(s.hd <= sh.hd, "init net has a head; add --head");

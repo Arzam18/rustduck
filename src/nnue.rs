@@ -3496,7 +3496,10 @@ mod tests {
     /// across buckets and the mirror line) match a from-scratch refresh
     /// over random games, for every layout.
     fn incremental_matches_refresh_for<L: Layout>(seed: u64) {
-        incremental_matches_refresh_net::<L>(seed, Arc::new(Network::random_kb(seed, 64, 100, L::KB)));
+        let mut net = Network::random_kb(seed, 64, 100, L::KB);
+        // Another scale per output bucket: every evaluation path has to apply it.
+        net.out_scale = std::array::from_fn(|b| 1.0 / (1u32 << (b % 4)) as f64);
+        incremental_matches_refresh_net::<L>(seed, Arc::new(net));
     }
 
     fn incremental_matches_refresh_net<L: Layout>(seed: u64, net: Arc<Network>) {
