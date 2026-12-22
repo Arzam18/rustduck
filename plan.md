@@ -457,6 +457,8 @@ Test 17 runs the fixed-node Hash 16 threat-net comparison at 200k nodes.
 **King buckets `kb64-l5`, seed 1: PASSED the 1/10 screen, 22 Dec 14:52 UTC.** val-g19 **0.019296** against 0.019353 for `ctl-s1` (pass line 0.019323); T80 March 0.023767 against 0.023776, almost level, so
 expect less than the headline. Ahead at every epoch on val-g13. Next: seed 2 with its own control `ctl-s2` (tonight's queue, if the owner gives the desktop), the two-seed mean must be <= −0.000030; then
 2,000 fixed-node games, a timed screen, and only then a full-size run, which is the owner's decision. `q4-s1` (queen routing) started 14:52, due about 17:10.
+**Queen routing `kb16m-q4`, seed 1: PASSED the 1/10 screen, 22 Dec 17:03 UTC.** val-g19 **0.019296** against 0.019353 for `ctl-s1` (pass line 0.019323); T80 March **0.023736** against 0.023776, a clearer gain there than
+`kb64-l5` (0.023767). Next: seed 2 against `ctl-s2` tonight, and 4,000 fixed-node games against `ctl-s1` as for king buckets, once the engine supports the layout (being written, `nets-q4-engine`).
 **Neuron order refit and PGO, four-way timing, 22 Dec 16:45 UTC (`speed-gate-1222` 6a0dfbe9, reviewed; exact, bench 121535).** Desktop cycles per node on 120 unseen positions, AVX-512 / AVX2: layout **−2.22 [−2.59, −1.85]
 / −1.70 [−2.04, −1.36]**, PGO −3.43 / −3.19, both **−5.69 [−6.08, −5.29] / −5.41 [−5.77, −5.06]**. The duplicate control passed on AVX2 and just missed its pre-set limit on AVX-512 (0.88 against 0.8), so no
 formal pass there; the effects are far larger. The layout and an improved `build-pgo.sh` **merged 16:46 UTC** (bench identical). **PGO is not used by any build yet:** releases, OpenBench and four workflows each need an edit;
