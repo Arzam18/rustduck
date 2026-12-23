@@ -815,6 +815,20 @@ fn the_table_move_is_extended_only_when_every_other_move_fails_below_it() {
 
 #[test]
 #[ignore = "describes today's search rule"]
+fn a_singular_test_looks_at_the_alternatives() {
+    let _rule = Rule("A singular test searches the other moves: no static prune, null move, ProbCut or quiescence instead.");
+    every_node(|t, id, n| {
+        let Some(left_out) = n.excluded else { return false };
+        let p = t.parts(id);
+        assert!(p.handoff.is_none() && p.null.is_none() && p.probcut.is_empty() && p.verification.is_none(), "{}", t.at(id));
+        let alone = n.position.legal() == [left_out];
+        assert!(!p.tried.is_empty() || alone || n.score == 0, "{}", t.at(id));
+        true
+    });
+}
+
+#[test]
+#[ignore = "describes today's search rule"]
 fn singular_extensions_on_a_path_stay_within_their_budget() {
     let _rule = Rule("Singular extensions on a path stay within their budget.");
     let mut most = 0;

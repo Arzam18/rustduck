@@ -732,6 +732,19 @@ fn no_score_is_better_than_a_mate_from_this_ply() {
 }
 
 #[test]
+fn only_a_side_in_check_without_a_legal_move_is_mated_on_the_spot() {
+    every_node(|t, id, n| {
+        // A window of nothing but closer mates is answered with its own bound.
+        let (alpha, beta) = n.window();
+        if !n.children.is_empty() || n.score != mated(n.ply) || alpha >= beta {
+            return false;
+        }
+        assert!(n.in_check && n.position.legal().is_empty(), "{}", t.at(id));
+        true
+    });
+}
+
+#[test]
 fn a_node_that_reports_being_mated_has_tried_every_move() {
     let check = |t: &Tree, id: usize, n: &Node| {
         let p = t.parts(id);
