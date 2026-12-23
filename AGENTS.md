@@ -19,7 +19,7 @@ never to do, and a backlog of precisely specified ideas.
 
 ## Development workflow (read first)
 `docs/development.md` is the authoritative process: `main` is the champion,
-every engine change goes through a branch + SPRT on GitHub Actions
+every change that alters play goes through a branch + SPRT on GitHub Actions
 (`python3 scripts/ci.py sprt <branch>`), and a `Bench: <nodes>` commit trailer
 is required whenever the `bench` node count changes (CI enforces it). The
 local gauntlet commands below are for quick sanity checks only, not acceptance.

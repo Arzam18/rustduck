@@ -1244,7 +1244,7 @@ main net is cheap enough to beat any front-end filter. Reopen only with a new si
 
 ## Process
 
-`main` only moves through an SPRT against the current `main` (merge queue, pentanomial LLR, pinned SHAs);
+play-changing merges need an SPRT against the current `main`; bench-identical ones don't (merge queue, pentanomial LLR, pinned SHAs);
 absolute strength comes from our CCRL anchor ladder logged by CI. Rules that came out of the log:
 
 - Net experiments follow `docs/nnue-experiments.md`: one variable, every run logged including failures.
