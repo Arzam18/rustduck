@@ -351,3 +351,28 @@ fn large_free(ptr: *mut u8) {
         win::VirtualFree(ptr as *mut std::ffi::c_void, 0, win::MEM_RELEASE);
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    /// Collapsing pages first written as 4 KB ones keeps their contents,
+    /// whether or not the kernel supports it or finds free 2 MB pages.
+    #[test]
+    fn collapse_keeps_contents() {
+        const MADV_NOHUGEPAGE: i32 = 15;
+        let layout = Layout::from_size_align(3 * HUGE + 4096, HUGE).unwrap();
+        // SAFETY: nonzero size; every access stays inside the allocation.
+        unsafe {
+            let p = alloc(layout);
+            assert!(!p.is_null());
+            madvise(p as *mut std::ffi::c_void, 3 * HUGE, MADV_NOHUGEPAGE);
+            let words = std::slice::from_raw_parts_mut(p as *mut u64, layout.size() / 8);
+            words.iter_mut().enumerate().for_each(|(i, w)| *w = (i as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
+            advise_huge(p, layout.size());
+            collapse_huge(p, layout.size());
+            assert!(words.iter().enumerate().all(|(i, &w)| w == (i as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)));
+            dealloc(p, layout);
+        }
+    }
+}
