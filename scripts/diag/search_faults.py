@@ -6,8 +6,9 @@
     python3 scripts/diag/search_faults.py --list
 
 Works on a copy of src/ (--work, default target/faults); the checkout is not touched. For every fault it
-says CAUGHT, with how many tests failed and one of them, or MISSED, separately for the rule tests
-(src/search_rules.rs, "rules") and for the other tests ("others", without those of the net, the
+says CAUGHT, with how many tests failed and one of them, or MISSED, separately for the search tests
+that always run (src/search_rules.rs, "intents"), for the descriptions of today's rules, which never fail
+a build (src/search_rules_today.rs, "today"), and for the other tests ("others", without those of the net, the
 tablebases and datagen, which see no search and need most of the time and memory). A fault whose text no longer occurs
 exactly once in the file is reported as STALE: the code was changed, so bring the fault up to date or
 delete it. A hang counts as caught. Faults only change what the search does; the slow release settings
@@ -145,6 +146,7 @@ FAULTS = [
     # Limits, stopping, threads
     ("stop-node-limit-off-by-one", S, "        if self.nodes >= self.node_limit {", "        if self.nodes > self.node_limit {"),
     ("stop-deadline-ignored", S, "                if Instant::now() >= dl {", "                if Instant::now() < dl {"),
+    ("stop-soft-limit-ignored", S, "                if elapsed >= target {", "                if false && elapsed >= target {"),
     ("stop-placeholder-stored", S, "        if search.stop {\n            cold_path();\n            return 0;\n        }\n\n        if score > best {", "        if score > best {"),
     ("stop-placeholder-stored-qs", S, "        if search.stop {\n            cold_path();\n            return 0;\n        }\n\n        if score >= beta {", "        if score >= beta {"),
     ("stop-unfinished-iteration-used", S, "            if !completed {\n                break;\n            }\n\n            let prev_score", "            let prev_score"),
@@ -239,7 +241,7 @@ def main():
     env = {**os.environ, "CARGO_TARGET_DIR": str(a.work / "target"), "CARGO_PROFILE_RELEASE_LTO": "off",
            "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "64", "CARGO_INCREMENTAL": "1"}
     build = ["cargo", "test", "--release", "--no-run", "--bin", "rustduck"]
-    totals = {"rules": 0, "others": 0, "either": 0}
+    totals = {"intents": 0, "today": 0, "others": 0, "any": 0}
     planted = 0
     for fault in [("none", S, "", "")] + faults:
         name, file = fault[:2]
@@ -258,20 +260,21 @@ def main():
             continue
         binary = str((a.work / found[1]).resolve())
         threads = ["--test-threads", a.threads]
-        rules, by_rules = verdict(binary, ["rules::", *threads], a.work, a.timeout)
-        others, by_others = verdict(binary, ["--skip", "rules::", *[w for m in ("nnue", "syzygy", "datagen") for w in ("--skip", m)], *threads], a.work, a.timeout)
-        if name != "none":
-            print(f"{name:34} rules {by_rules}\n{'':34} others {by_others}", flush=True)
-        else:
-            if rules or others:
-                print(f"The tests fail without a fault: {by_rules}, {by_others}")
+        skip = [w for m in ("rules::", "nnue", "syzygy", "datagen") for w in ("--skip", m)]
+        groups = {"intents": ["rules::"], "today": ["--ignored", "rules::today::"], "others": skip}
+        results = {g: verdict(binary, [*args, *threads], a.work, a.timeout) for g, args in groups.items()}
+        if name == "none":
+            if any(caught for caught, _ in results.values()):
+                print(f"The tests fail without a fault: {results}")
                 return 1
             continue
+        for k, (group, (_, text)) in enumerate(results.items()):
+            print(f"{'' if k else name:34} {group:8}{text}", flush=True)
         planted += 1
-        totals["rules"] += rules
-        totals["others"] += others
-        totals["either"] += rules or others
-    print(f"{planted} faults: rule tests caught {totals['rules']}, other tests {totals['others']}, either {totals['either']}")
+        for group, (caught, _) in results.items():
+            totals[group] += caught
+        totals["any"] += any(caught for caught, _ in results.values())
+    print(f"{planted} faults, caught by: " + ", ".join(f"{g} {n}" for g, n in totals.items()))
     return 0
 
 
