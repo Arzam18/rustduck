@@ -3196,8 +3196,8 @@ fn capture_stage_score_from_see(board: &Board, mv: Move, see_score: i32) -> i32 
     }
 }
 
-/// Mailbox-scan SEE (the see-fix scalar version), kept only as the
-/// reference for the differential test of the bitboard `see` below.
+/// Mailbox-scan SEE by recursive minimax: slow and simple, the reference for
+/// the tests of the bitboard `see` and `see_ge` below.
 #[cfg(test)]
 mod see_reference {
     use super::*;
@@ -3379,48 +3379,22 @@ mod see_reference {
             .map(|p| piece_value(p) - piece_value(PieceType::Pawn))
             .unwrap_or(0);
 
-        let mut gain = [0i32; 32];
-        let mut depth = 0usize;
-        gain[0] = captured_value + promo_delta;
+        captured_value + promo_delta - best_recapture(&squares, occ, mv.to(), board.side_to_move.opposite())
+    }
 
-        let mut side = board.side_to_move.opposite();
-        let target = mv.to();
-        let mut occupant_value = piece_value(placed.kind);
-
-        loop {
-            depth += 1;
-            if depth >= gain.len() {
-                depth -= 1;
-                break;
-            }
-
-            // No recapture: gain[depth] was never written, so step back to the
-            // last real entry before unwinding (otherwise the stale 0 clamps the
-            // previous capture's gain to <= 0).
-            let Some((from, attacker)) = least_valuable_attacker(&squares, occ, target, side) else {
-                depth -= 1;
-                break;
-            };
-
-            gain[depth] = occupant_value - gain[depth - 1];
-
-            squares[from as usize] = None;
-            occ &= !(1u64 << from);
-            squares[target as usize] = Some(attacker);
-            occupant_value = piece_value(attacker.kind);
-            side = side.opposite();
-
-            if gain[depth].max(-gain[depth - 1]) < 0 {
-                break;
-            }
-        }
-
-        while depth > 0 {
-            gain[depth - 1] = -std::cmp::max(-gain[depth - 1], gain[depth]);
-            depth -= 1;
-        }
-
-        gain[0]
+    /// The most `side` can win by capturing on `target` with its least
+    /// valuable attacker, or by leaving it alone (0). Plain minimax: nothing
+    /// is cut short, so the size is right and not only the sign.
+    fn best_recapture(squares: &[Option<Piece>; 64], occ: u64, target: u8, side: Color) -> i32 {
+        let Some((from, attacker)) = least_valuable_attacker(squares, occ, target, side) else {
+            return 0;
+        };
+        let taken = piece_value(squares[target as usize].unwrap().kind);
+        let mut after = *squares;
+        after[from as usize] = None;
+        after[target as usize] = Some(attacker);
+        let reply = best_recapture(&after, occ & !(1u64 << from), target, side.opposite());
+        (taken - reply).max(0)
     }
 }
 
@@ -3524,9 +3498,14 @@ fn see(board: &Board, mv: Move) -> i32 {
         .map(|p| piece_value(p) - piece_value(PieceType::Pawn))
         .unwrap_or(0);
 
-    let mut gain = [0i32; 32];
-    let mut depth = 0usize;
-    gain[0] = captured_value + promo_delta;
+    // `gain`: what the side that just captured has won if the swap ends here.
+    // Either side may stop before any capture, so this is a minimax along one
+    // line, kept as a window seen from the side that just captured: `best` is
+    // the most it can still get, `sure` what an earlier stop already gives it.
+    let mut gain = captured_value + promo_delta;
+    let mut best = gain;
+    let mut sure = -i32::MAX;
+    let mut flipped = false;
 
     let pc = &board.bb.pieces;
     let t = mv.to() as usize;
@@ -3543,31 +3522,27 @@ fn see(board: &Board, mv: Move) -> i32 {
     let mut occupant_value = piece_value(placed_kind);
 
     loop {
-        depth += 1;
-        if depth >= gain.len() {
-            depth -= 1;
-            break;
-        }
-
         // Pieces already used (and the captured en-passant pawn / mover)
         // are no longer in `occ`.
         attackers &= occ;
         let c = color_index(side);
         let mine = attackers & board.bb.occ[c];
-        // No recapture: gain[depth] was never written, so step back to the
-        // last real entry before unwinding (otherwise the stale 0 clamps the
-        // previous capture's gain to <= 0).
         if mine == 0 {
-            depth -= 1;
             break;
         }
 
         // Once a recapture exists its gain depends on the occupant, not
         // the recapturing piece. Only pick that piece for a further swap.
-        gain[depth] = occupant_value - gain[depth - 1];
-        if gain[depth].max(-gain[depth - 1]) < 0 {
+        gain = occupant_value - gain;
+        // This capture wins its side no more than an earlier choice already
+        // gives it, and the replies can only lower it: the rest cannot
+        // change the result. (Stopping because the sign is settled would
+        // return a wrong size.)
+        if gain <= -best {
             break;
         }
+        (best, sure) = (gain.min(-sure), -best);
+        flipped = !flipped;
 
         let (bit, value) = least_valuable(mine, &pc[c], t);
         occ &= !bit;
@@ -3579,17 +3554,12 @@ fn see(board: &Board, mv: Move) -> i32 {
         side = side.opposite();
     }
 
-    while depth > 0 {
-        gain[depth - 1] = -std::cmp::max(-gain[depth - 1], gain[depth]);
-        depth -= 1;
-    }
-
-    gain[0]
+    if flipped { -best } else { best }
 }
 
 /// Thresholded SEE: returns `see(board, mv) >= threshold` while building only
-/// as much of the swap list as the answer needs. The unwound `see` value is
-/// `min(gain[d], -A[d + 1])` at each ply, so the test alternates between
+/// as much of the swap list as the answer needs. The value at each ply is
+/// `min(gain[d], -A[d + 1])`, so the test alternates between
 /// `gain >= bound` and `gain <= bound`, flipping the bound's sign every ply.
 fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
     use crate::bitboard::{bishop_attacks, rook_attacks, KING_ATTACKS, KNIGHT_ATTACKS, PAWN_ATTACKERS};
@@ -3651,7 +3621,7 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
         | (rook_attacks(t, occ) & ortho_sliders);
 
     let mut side = board.side_to_move.opposite();
-    // Same maximum number of recaptures as the 32-entry full SEE.
+    // At most 31 pieces can recapture.
     for _ in 1..32 {
         attackers &= occ;
         let c = color_index(side);
@@ -3662,12 +3632,7 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
             return !ge;
         }
 
-        // Match the full SEE stopping rule before selecting the next piece.
-        let previous = gain;
-        gain = occupant_value - previous;
-        if gain.max(-previous) < 0 {
-            return if ge { gain >= bound } else { gain <= bound };
-        }
+        gain = occupant_value - gain;
         if ge {
             if gain < bound {
                 return false;
@@ -4217,7 +4182,7 @@ mod tests {
                     castles += mv.is_castle() as usize;
                     eps += mv.is_en_passant() as usize;
                     promos += mv.promotion().is_some() as usize;
-                    let v = see(&board, mv);
+                    let v = see_reference::see(&board, mv);
                     for t in (-2000..=2000).step_by(25) {
                         assert_eq!(
                             see_ge(&board, mv, t),
@@ -4314,6 +4279,21 @@ mod tests {
         // Undefended QxP wins a pawn; pawn-defended QxP loses Q for P.
         assert_eq!(see_of("4k3/8/4p3/8/8/8/8/4QK2 w - - 0 1", "e1e6"), 100);
         assert_eq!(see_of("4k3/3p4/4p3/8/8/8/8/4QK2 w - - 0 1", "e1e6"), -800);
+    }
+
+    #[test]
+    fn see_keeps_the_size_when_a_side_declines() {
+        // Two pawns guard g5. After hxg5 White gains nothing by fxg5 fxg5
+        // and stops: the knight is gone, and no pawn came back for it.
+        let fen = "rnbqkbnr/pp1pp1p1/2p2p1p/8/1P3P2/7N/P1PPP1PP/RNBQKB1R w KQkq - 0 4";
+        assert_eq!(see_of(fen, "h3g5"), -piece_value(PieceType::Knight));
+        let mut board = Board::new();
+        board.set_fen(fen);
+        let mv = parse_uci_move(&mut board, "h3g5").unwrap();
+        assert!(see_ge(&board, mv, -320) && !see_ge(&board, mv, -319) && !see_ge(&board, mv, -295));
+        // QxQ, guarded by a knight, with our pawn behind: Black takes back
+        // and loses the knight, so the trade wins a knight, not nothing.
+        assert_eq!(see_of("4k3/8/1n6/3q4/4P3/8/8/3QK3 w - - 0 1", "d1d5"), 320);
     }
 
     #[test]
