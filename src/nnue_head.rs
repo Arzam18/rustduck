@@ -504,18 +504,34 @@ impl HeadNet {
         unsafe {
             let (zero, one) = (vdupq_n_f32(0.0), vdupq_n_f32(1.0));
             let mut u = [0.0f32; H1];
+            // Bit k: u[k] > 0. Lane l of vector q is bit 4 (q % 4) + l of m[q / 4].
+            let mut m = [vdupq_n_u32(0); H1 / 16];
+            let bits = vld1q_u32([1u32 << 28, 2 << 28, 4 << 28, 8 << 28].as_ptr());
             let inv = vdupq_n_f32(1.0 / Z1_DIV);
             for q in 0..H1 / 4 {
                 let z = vaddq_f32(vmulq_f32(vcvtq_f32_s32(vld1q_s32(z1.as_ptr().add(4 * q))), inv), vld1q_f32(self.b1[b].as_ptr().add(4 * q)));
                 let c = vminq_f32(vmaxq_f32(z, zero), one);
                 vst1q_f32(u.as_mut_ptr().add(4 * q), vmulq_f32(c, c));
+                m[q / 4] = vsriq_n_u32::<4>(vandq_u32(vcgtq_f32(c, zero), bits), m[q / 4]);
             }
             let w2 = &self.w2[b];
             let mut z2 = [vdupq_n_f32(0.0); H2 / 4];
             for (r, z) in z2.iter_mut().enumerate() {
                 *z = vld1q_f32(self.b2[b].as_ptr().add(4 * r));
             }
-            for k in 0..KA {
+            // The neurons that are off (12 of 32 on average) add w * 0 to every
+            // z2, which changes no value; it can turn a -0 into +0, and the
+            // clamp below does that anyway.
+            let mut on = 0u32;
+            for (q, &m) in m.iter().enumerate() {
+                on |= (vaddvq_u32(m) >> 16) << (16 * q);
+            }
+            if SKIP {
+                on &= !(1 << (H1 - 1));
+            }
+            while on != 0 {
+                let k = on.trailing_zeros() as usize;
+                on &= on - 1;
                 let uk = vdupq_n_f32(u[k]);
                 for (r, z) in z2.iter_mut().enumerate() {
                     *z = vaddq_f32(*z, vmulq_f32(vld1q_f32(w2[k].as_ptr().add(4 * r)), uk));
