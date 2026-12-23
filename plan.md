@@ -34,6 +34,25 @@ Checked against our records:
 | Proof-number mate search | never built; already on the CPU ideas list | offline prototype, low priority |
 | Looped net and other 1/10 screens | untried | after the current net arms |
 
+**Non-speed research allocation, 23 Dec.** For the next month, aim for 65% of
+development time on current search and net candidates, 25% on one substantial
+research experiment, and 10% on cheap prototypes. Keep the LTC lane for candidates
+that earn a gate. Revisit the split when a research bet improves equal-clock play.
+
+- **Fund deep-search labels first**, after the current net work. Train the same
+  net on the same positions with shallow and deep Rustduck labels. Add an arm
+  with more shallow-labelled positions at the deep-label arm's CPU budget. Match
+  training samples across arms and decide in games. [Chess distillation research](https://arxiv.org/abs/2402.04494)
+- **Prototype where another ply pays** after 1.1. At the root or on the principal
+  variation, predict whether extra search improves a costly move choice. Compare
+  with a simple rule using score gap, stability and node share at equal search
+  budget, then use timed games. This tests a signal for clock allocation or
+  selective extensions. [Adaptive test-time compute research](https://arxiv.org/abs/2408.03314)
+- **Try a small shared refinement block at the root** as a later architecture
+  screen. Keep the incremental accumulator and compare one or two passes with a
+  conventional head at equal CPU time. Keep hybrid-search research in the
+  standalone MCTS project. [Looped-model research](https://arxiv.org/abs/2502.17416)
+
 ## Open work: who has it and what it waits for (22 Dec 23:25 UTC)
 
 | Item | Has it | Waits for | Then |
