@@ -602,7 +602,7 @@ impl Board {
 
         self.eval_acc = self.recompute_eval_acc();
         self.bb = self.recompute_bb();
-        // Same rule as make_move: drop an en passant square no pawn can capture
+        // Same rule as make_move: drop an en passant square no pawn may capture
         // on, and one that no double push can have left behind.
         let capturer = self.side_to_move;
         self.en_passant = self.en_passant.filter(|&ep| {
@@ -816,17 +816,40 @@ impl Board {
         (check_count, evasion_mask, pin_masks)
     }
 
-    /// Whether a `capturer` pawn stands beside the pawn just double-pushed to `pushed_to`.
+    /// Whether `capturer` may legally take, en passant, the pawn just
+    /// double-pushed to `pushed_to`. Nearly always settled by the first test.
+    #[inline(always)]
     fn ep_capturable(&self, pushed_to: u8, capturer: Color) -> bool {
-        let file = pushed_to % 8;
-        let mut beside = 0u64;
-        if file > 0 {
-            beside |= 1u64 << (pushed_to - 1);
+        let pushed = 1u64 << pushed_to;
+        let beside = ((pushed & !0x0101_0101_0101_0101) >> 1) | ((pushed & !0x8080_8080_8080_8080) << 1);
+        let pawns = self.bb.pieces[color_index(capturer)][0] & beside;
+        pawns != 0 && self.ep_legal(pushed_to, capturer, pawns)
+    }
+
+    /// Whether one of `pawns`, which stand beside `pushed_to`, can take without
+    /// leaving its king attacked.
+    #[cold]
+    #[inline(never)]
+    fn ep_legal(&self, pushed_to: u8, capturer: Color, mut pawns: u64) -> bool {
+        use crate::bitboard::{bishop_attacks, rook_attacks, KNIGHT_ATTACKS, PAWN_ATTACKERS};
+        let Some(king) = self.king_square(capturer) else { return true };
+        let k = king as usize;
+        let e = color_index(capturer.opposite());
+        let enemy = &self.bb.pieces[e];
+        let pushed = 1u64 << pushed_to;
+        let target = if capturer == Color::White { pushed << 8 } else { pushed >> 8 };
+        if (PAWN_ATTACKERS[e][k] & enemy[0] & !pushed) | (KNIGHT_ATTACKS[k] & enemy[1]) != 0 {
+            return false;
         }
-        if file < 7 {
-            beside |= 1u64 << (pushed_to + 1);
+        while pawns != 0 {
+            let from = pawns & pawns.wrapping_neg();
+            pawns ^= from;
+            let occ = (self.bb.occ_all() ^ from ^ pushed) | target;
+            if (bishop_attacks(k, occ) & (enemy[2] | enemy[4])) | (rook_attacks(k, occ) & (enemy[3] | enemy[4])) == 0 {
+                return true;
+            }
         }
-        self.bb.pieces[color_index(capturer)][0] & beside != 0
+        false
     }
 
     fn make_move(&mut self, mv: Move) -> Undo {
@@ -915,10 +938,10 @@ impl Board {
         if moving_piece.kind == PieceType::Pawn {
             let from_rank = mv.from() / 8;
             let to_rank = mv.to() / 8;
-            // Only record the square when an enemy pawn stands beside the
-            // pushed pawn: otherwise no capture is possible, and keeping it
-            // would give the same position two hash keys (1.d4 .. 2.e4 vs
-            // 1.e4 .. 2.d4) and hide repetitions and transpositions.
+            // Only record the square when an enemy pawn can legally take:
+            // otherwise keeping it would give the same position two hash
+            // keys (1.d4 .. 2.e4 vs 1.e4 .. 2.d4) and hide repetitions and
+            // transpositions.
             let double = (moving_piece.color == Color::White && from_rank == 1 && to_rank == 3)
                 || (moving_piece.color == Color::Black && from_rank == 6 && to_rank == 4);
             if double && self.ep_capturable(mv.to(), moving_piece.color.opposite()) {
