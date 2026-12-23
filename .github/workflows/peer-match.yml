@@ -39,6 +39,9 @@ on:
       hash:
         description: "Hash MB for both engines"
         default: "16"
+      time_margin:
+        description: "ms either engine may overrun before it loses on time; needed for fixed time per move (limit=st=2)"
+        default: "0"
       book:
         description: "Opening book (official-stockfish/books); epd or pgn"
         default: "UHO_Lichess_4852_v1.epd"
@@ -212,6 +215,7 @@ jobs:
           LIMIT: ${{ inputs.limit }}
           RD_LIMIT: ${{ inputs.rustduck_limit }}
           HASH: ${{ inputs.hash }}
+          TIME_MARGIN: ${{ inputs.time_margin }}
           BOOK: ${{ inputs.book }}
           OPPONENT: ${{ inputs.opponent }}
           ROUNDS: ${{ needs.build.outputs.rounds }}
@@ -232,7 +236,7 @@ jobs:
           engines/fastchess \
             -engine cmd=engines/rustduck name=rustduck option.OwnBook=false ${RD_L:+"$RD_L"} \
             -engine cmd=engines/peer name="$OPPONENT" $PEER_OPTIONS ${PEER_L:+"$PEER_L"} \
-            -each proto=uci "${EACH_L[@]}" option.Hash="$HASH" option.Threads=1 \
+            -each proto=uci "${EACH_L[@]}" timemargin="$TIME_MARGIN" option.Hash="$HASH" option.Threads=1 \
             -rounds "$ROUNDS" -repeat \
             -concurrency "$(nproc)" \
             -openings file="$BOOK" format="$FMT" order=random \
