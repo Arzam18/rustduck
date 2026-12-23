@@ -248,7 +248,8 @@ fn update_correction(
     corr_eval: i32,
     bound: Bound,
 ) {
-    if best.abs() >= MATE_SCORE - 2 * MAX_PLY as i32 {
+    // Tablebase and mate scores say who wins, not how far the eval is off.
+    if best.abs() >= syzygy::TB_WIN - MAX_PLY as i32 {
         return;
     }
     if best_move.is_some_and(|mv| mv.promotion().is_some() || is_capture_move(board, mv)) {
@@ -4446,6 +4447,29 @@ mod tests {
                 }
             }
             assert!(changed > 0, "the best move never changed");
+        }).unwrap().join().unwrap();
+    }
+
+    #[test]
+    fn tablebase_scores_do_not_train_the_correction() {
+        thread::Builder::new().stack_size(8 * 1024 * 1024).spawn(|| {
+            let mut engine = EngineState::new();
+            let mut board = Board::new();
+            board.set_fen("4k3/8/8/8/8/8/P7/4K3 w - - 0 1");
+            let idx = CorrIdx::new(&board, None);
+            let mut learnt = |best: i32| {
+                let bound = if best > 0 { Bound::Lower } else { Bound::Upper };
+                for _ in 0..5 {
+                    update_correction(&mut engine, &board, &idx, 8, best, None, 0, bound);
+                }
+                engine.corr.apply(&idx, 0)
+            };
+            for wdl in [2, -2] {
+                for ply in [1, MAX_PLY - 1] {
+                    assert_eq!(learnt(tb_score(wdl, ply).0), 0, "wdl {wdl} at ply {ply}");
+                }
+            }
+            assert!(learnt(200) > 0, "ordinary scores still do");
         }).unwrap().join().unwrap();
     }
 
