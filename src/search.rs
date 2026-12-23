@@ -162,7 +162,7 @@ impl CorrIdx {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub(crate) struct CorrectionHistory {
     /// [side to move][CK_* slice][key slot]
     tables: [[[i16; CORR_SIZE]; CK_COUNT]; 2],
@@ -171,8 +171,9 @@ pub(crate) struct CorrectionHistory {
 }
 
 impl CorrectionHistory {
-    pub(crate) fn new_boxed() -> Box<Self> {
-        Box::new(Self { tables: [[[0; CORR_SIZE]; CK_COUNT]; 2], cont: [[0; 12 * 64]; 2] })
+    pub(crate) fn new_boxed() -> crate::hugebox::HugeBox<Self> {
+        // SAFETY: all-zero is a valid table of integers.
+        unsafe { crate::hugebox::HugeBox::zeroed() }
     }
 
     pub(crate) fn clear(&mut self) {
@@ -1403,7 +1404,10 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
         // `go nodes` limits the total over all threads.
         search.smp = Some(Arc::new(SmpShared::new(search.node_limit)));
         helpers = take_helpers(engine);
-        helper_inputs = helpers.iter().map(|_| (board.clone(), rep_stack.clone(), root_moves.clone())).collect();
+        helper_inputs = helpers
+            .iter_mut()
+            .map(|h| (board.clone_with_net_state(h.net_state.take()), rep_stack.clone(), root_moves.clone()))
+            .collect();
     }
     let smp = search.smp.clone();
     let restricted_root = search.restricted_root;
@@ -1474,12 +1478,15 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
 
     if let Some(smp) = &smp {
         thread::scope(|scope| {
-            for (i, (h, (b, rs, rm))) in helpers.iter_mut().zip(helper_inputs).enumerate() {
+            for (i, (h, (mut b, rs, rm))) in helpers.iter_mut().zip(helper_inputs).enumerate() {
                 let smp = smp.clone();
                 thread::Builder::new()
                     .name(format!("helper{}", i + 1))
                     .stack_size(8 * 1024 * 1024)
-                    .spawn_scoped(scope, move || helper_search(b, h, rs, rm, depth, hash, smp, i + 1, restricted_root))
+                    .spawn_scoped(scope, move || {
+                        helper_search(&mut b, h, rs, rm, depth, hash, smp, i + 1, restricted_root);
+                        h.net_state = b.nnue.take();
+                    })
                     .expect("spawn a search thread");
             }
             run_main();
@@ -1565,12 +1572,12 @@ fn aspiration_search(
 /// (single-threaded ones included) probe a large stack frame on entry.
 #[inline(never)]
 #[cold]
-fn take_helpers(engine: &mut EngineState) -> Vec<EngineState> {
+fn take_helpers(engine: &mut EngineState) -> Vec<crate::hugebox::HugeBox<EngineState>> {
     let mut helpers = std::mem::take(&mut engine.helpers);
     let want = engine.threads - 1;
     helpers.truncate(want);
     while helpers.len() < want {
-        helpers.push(engine.helper_clone());
+        helpers.push(crate::hugebox::HugeBox::new(engine.helper_clone()));
     }
     for h in helpers.iter_mut() {
         engine.sync_helper(h);
@@ -1586,7 +1593,7 @@ fn take_helpers(engine: &mut EngineState) -> Vec<EngineState> {
 /// further ahead, so the threads spread over two depths instead of all
 /// repeating the same one.
 fn helper_search(
-    mut board: Board,
+    board: &mut Board,
     engine: &mut EngineState,
     mut rep_stack: Vec<u64>,
     mut root_moves: Vec<Move>,
@@ -1609,7 +1616,7 @@ fn helper_search(
             break;
         }
         let (score, mv, completed) =
-            aspiration_search(&mut board, d, best_score, hash, &mut search, engine, &mut root_moves, &mut rep_stack);
+            aspiration_search(board, d, best_score, hash, &mut search, engine, &mut root_moves, &mut rep_stack);
         if !completed {
             break;
         }
