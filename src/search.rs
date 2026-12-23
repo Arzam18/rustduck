@@ -2544,9 +2544,10 @@ fn negamax_body(
 
         // Let the next quiet's entries arrive while this move is searched: the
         // request at the top of the loop comes too late to hide main memory.
-        // Only on CPUs with the AVX-512 kernels, which can have many more
-        // loads under way: on a Broadwell server it cost 0.5-1%.
-        if crate::emit::vector_lists() {
+        // Only on Apple's CPUs (-3% time) and those with the AVX-512 kernels,
+        // which can have many more loads under way: on a Broadwell server it
+        // cost 0.5-1%.
+        if cfg!(target_vendor = "apple") || crate::emit::vector_lists() {
             if let Some(next) = picker.peek(stage) {
                 prefetch_child(key, board, next, engine);
             }
