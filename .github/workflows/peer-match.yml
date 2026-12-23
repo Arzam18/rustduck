@@ -37,8 +37,8 @@ on:
       shards:
         default: "6"
       hash:
-        description: "Hash MB for both engines"
-        default: "16"
+        description: "Hash MB for both engines (256 as on CCRL; 16 distorts long games)"
+        default: "256"
       time_margin:
         description: "ms either engine may overrun before it loses on time; needed for fixed time per move (limit=st=2)"
         default: "0"
