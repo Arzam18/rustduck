@@ -18,6 +18,10 @@ Worth another look, in its order: `search-hist-stack` in a combined match; cheap
 move ordering by node type (measure first-move cut rates on main); more king buckets at 1/10; null-move verification rebuilt (the rejected branch had the wrong
 sign and window); `search-qs-caphist` in one timed screen.
 
+**Where to point the agent army for a breakthrough: [note, 22 December](docs/agent-army-priorities-2026-12-22.md)** —
+ranked bets for #1 (deep-search-label distillation; policy head for ordering; data-mixing laws + held CC-BY
+pools; learned search control; proof-number probe), with the do-not-redo list.
+
 ## Open work: who has it and what it waits for (22 Dec 23:25 UTC)
 
 | Item | Has it | Waits for | Then |
