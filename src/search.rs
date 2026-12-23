@@ -377,6 +377,9 @@ pub(crate) struct Search {
     stop_on_input_close: bool,
     /// A score from a user-selected root subset is not a full-position bound.
     restricted_root: bool,
+    /// Best move of the last root search that did not fail low, for ordering a
+    /// restricted root: that one leaves no table entry to take it from.
+    root_best: Option<Move>,
     pub(crate) killers: [[Option<Move>; 2]; MAX_PLY],
     /// Singular extensions taken on the path from the root to each ply (the
     /// singular path budget below); written for ply + 1 by its parent.
@@ -427,6 +430,7 @@ impl Search {
             stop: false,
             stop_on_input_close: false,
             restricted_root: false,
+            root_best: None,
             killers: [[None; 2]; MAX_PLY],
             static_evals: [NO_EVAL; MAX_PLY],
             excluded: [None; MAX_PLY],
@@ -1688,7 +1692,10 @@ fn search_root(
 ) -> (i32, Option<Move>, bool) {
     let alpha_orig = alpha;
     let root_entry = engine.tt.probe(key);
-    let tt_move = root_entry.and_then(|e| e.best);
+    let mut tt_move = root_entry.and_then(|e| e.best);
+    if search.restricted_root && search.root_best.is_some() {
+        tt_move = search.root_best;
+    }
     // The root's static eval, computed as negamax computes a node's, so the
     // ply-2 nodes' `improving` has something to compare with (it was always
     // NO_EVAL here, so improving was false at every ply-2 node).
@@ -1839,6 +1846,8 @@ fn search_root(
     let tt_best = if bound == Bound::Upper { None } else { best_move };
     if !search.restricted_root {
         engine.tt.store(key, depth, score_to_tt(best_score, 0), None, bound, tt_best, true);
+    } else if tt_best.is_some() {
+        search.root_best = tt_best;
     }
 
     (best_score, best_move, true)
@@ -4404,6 +4413,38 @@ mod tests {
                 // the node with h8h7 available.
                 assert_eq!(score, 99, "verification depth {depth}");
             }
+        }).unwrap().join().unwrap();
+    }
+
+    #[test]
+    fn restricted_root_searches_its_last_best_move_first() {
+        thread::Builder::new().stack_size(8 * 1024 * 1024).spawn(|| {
+            let mut changed = 0;
+            for fen in crate::uci::BENCH_FENS {
+                let (mut board, mut engine) = (Board::new(), EngineState::new());
+                engine.set_hash(1);
+                board.set_fen(fen);
+                board.attach_nnue(engine.active_net());
+                let key = board_hash(&board, &engine.zobrist);
+                let mut moves = Vec::new();
+                board.generate_legal_moves(false, &mut moves);
+                moves.pop();
+                let mut search = Search::new(None);
+                search.restricted_root = true;
+                let mut last = None;
+                for depth in 1..=5 {
+                    let (_, best, _) = search_root(
+                        &mut board, depth, -INF, INF, key, &mut search, &mut engine, &mut moves, &mut vec![key],
+                    );
+                    // The list is left in the order it was searched.
+                    if last.is_some() {
+                        assert_eq!(last, moves.first().copied(), "depth {depth}, {fen}");
+                        changed += (best != last) as u32;
+                    }
+                    last = best;
+                }
+            }
+            assert!(changed > 0, "the best move never changed");
         }).unwrap().join().unwrap();
     }
 
