@@ -66,21 +66,27 @@ impl<const MM: bool> Sums<MM> {
         unsafe { Sums([[vdupq_n_u32(0); 3]; 2]) }
     }
 
-    /// 16 activations `c` of half `h`, their weights at `at` in `w`.
+    /// The weights as this flavour reads them.
     #[inline(always)]
-    unsafe fn add(&mut self, h: usize, c: uint8x16_t, w: &OutW, at: usize) {
-        // SAFETY: at + 16 <= H, and the caller enables dotprod (`MM`: i8mm).
+    fn weights(w: &OutW) -> *const i8 {
+        if MM { w.signed.as_ptr() } else { w.b.as_ptr() }
+    }
+
+    /// 16 activations `c` of half `h`, their `weights` at `w`.
+    #[inline(always)]
+    unsafe fn add(&mut self, h: usize, c: uint8x16_t, w: *const i8) {
+        // SAFETY: 16 weights at `w`; the caller enables dotprod (`MM`: i8mm).
         unsafe {
             let s0 = vreinterpretq_u8_u16(vmull_u8(vget_low_u8(c), vget_low_u8(c)));
             let s1 = vreinterpretq_u8_u16(vmull_high_u8(c, c));
             let (lo, hi) = (vuzp1q_u8(s0, s1), vuzp2q_u8(s0, s1));
             let s = &mut self.0[h];
             if MM {
-                let w = vld1q_s8(w.signed.as_ptr().add(at));
+                let w = vld1q_s8(w);
                 s[0] = vreinterpretq_u32_s32(usdot(vreinterpretq_s32_u32(s[0]), lo, w));
                 s[1] = vreinterpretq_u32_s32(usdot(vreinterpretq_s32_u32(s[1]), hi, w));
             } else {
-                let w = vld1q_u8((w.b.as_ptr() as *const u8).add(at));
+                let w = vld1q_u8(w as *const u8);
                 s[0] = udot(s[0], lo, w);
                 s[1] = udot(s[1], hi, w);
                 s[2] = udot(s[2], c, c);
@@ -117,12 +123,12 @@ unsafe fn add4<const ADD: bool>(v: [int16x8_t; 2], b: int8x16_t) -> [int16x8_t; 
     }
 }
 
-/// `v` plus (`ADD`) or minus lanes `at..at + 16` of the 8-bit row `r`.
+/// `v` plus (`ADD`) or minus the 16 lanes at `r` of a row of type `T`.
 #[inline(always)]
-unsafe fn add_row<const ADD: bool, T: FtRow>(v: [int16x8_t; 2], r: &T, at: usize) -> [int16x8_t; 2] {
-    // SAFETY: at + 16 <= H, and 8-bit rows hold H bytes.
+unsafe fn add_row<const ADD: bool, T: FtRow>(v: [int16x8_t; 2], r: *const i8) -> [int16x8_t; 2] {
+    // SAFETY: the caller has 16 bytes at `r`.
     unsafe {
-        let b = vld1q_s8((r as *const T as *const i8).add(at));
+        let b = vld1q_s8(r);
         if T::SHL2 {
             add4::<ADD>(v, b)
         } else if ADD {
@@ -133,16 +139,18 @@ unsafe fn add_row<const ADD: bool, T: FtRow>(v: [int16x8_t; 2], r: &T, at: usize
     }
 }
 
-/// The activation of 16 pairs, `a` holding lanes `at..at + 16` and `b` the
-/// lanes `HALF` further: their L1 input bytes; with `DOT` also the output sum.
+/// The activation of 16 pairs, `b` holding the lanes `HALF` after `a`'s:
+/// their L1 input bytes; with `DOT` also the output sum, `w` being the
+/// `Sums::weights` of `a`'s lanes.
 #[inline(always)]
-unsafe fn act16<const DOT: bool, const MM: bool>(s: &mut Sums<MM>, a: [int16x8_t; 2], b: [int16x8_t; 2], w: &OutW, at: usize) -> uint8x16_t {
-    // SAFETY: at + 16 <= HALF; the caller enables what `Sums::add` needs.
+unsafe fn act16<const DOT: bool, const MM: bool>(s: &mut Sums<MM>, a: [int16x8_t; 2], b: [int16x8_t; 2], w: *const i8) -> uint8x16_t {
+    // SAFETY: the weights of both halves are there; the caller enables what
+    // `Sums::add` needs.
     unsafe {
         let (a, b) = (clamp16(a), clamp16(b));
         if DOT {
-            s.add(0, a, w, at);
-            s.add(1, b, w, at + HALF);
+            s.add(0, a, w);
+            s.add(1, b, w.add(HALF));
         }
         // (ab + 256) >> 9 = ((ab >> 8) + 1) >> 1.
         let lo = vreinterpretq_u8_u16(vmull_u8(vget_low_u8(a), vget_low_u8(b)));
@@ -258,23 +266,28 @@ unsafe fn update_body<const MM: bool, const DOT: bool, const NA: usize, const NS
 ) -> (i64, usize) {
     assert!(T::NARROW && !T::LO2 && T::PAIR == 0 && HALF % 64 == 0);
     assert!(x.len() == HALF);
-    let (adds, subs): (&[&T; NA], &[&T; NS]) = (adds.try_into().unwrap(), subs.try_into().unwrap());
-    let (o, sp) = (out.as_mut_ptr(), src.as_ptr());
+    let adds: [*const i8; NA] = std::array::from_fn(|k| adds[k] as *const T as *const i8);
+    let subs: [*const i8; NS] = std::array::from_fn(|k| subs[k] as *const T as *const i8);
+    let w = Sums::<MM>::weights(w);
     // SAFETY: every lane offset is <= H - 16, every byte offset <= HALF - 16.
     unsafe {
         let mut s = Sums::<MM>::new();
         let mut m = [vdupq_n_u8(0); HALF / 64];
         for (j, m) in m.iter_mut().enumerate() {
+            // Pointers to this step's lanes, so that all offsets below are
+            // constants (`ldp` / `stp` with one base register per array).
+            let i = 64 * j;
+            let (o, sp, w, x) = (out.as_mut_ptr().add(i), src.as_ptr().add(i), w.add(i), x.as_mut_ptr().add(i));
             // Macros: closures called this often are not inlined, and as
             // a loop over the four groups `xs` went through the stack.
             macro_rules! run {
                 ($at:expr) => {{
                     let mut v = [vld1q_s16(sp.add($at)), vld1q_s16(sp.add($at + 8))];
                     for r in adds {
-                        v = add_row::<true, T>(v, r, $at);
+                        v = add_row::<true, T>(v, r.add(i + $at));
                     }
                     for r in subs {
-                        v = add_row::<false, T>(v, r, $at);
+                        v = add_row::<false, T>(v, r.add(i + $at));
                     }
                     vst1q_s16(o.add($at), v[0]);
                     vst1q_s16(o.add($at + 8), v[1]);
@@ -283,15 +296,13 @@ unsafe fn update_body<const MM: bool, const DOT: bool, const NA: usize, const NS
             }
             macro_rules! pairs {
                 ($at:expr) => {{
-                    let at = $at;
-                    let (a, b) = (run!(at), run!(at + HALF));
-                    let v = act16::<DOT, MM>(&mut s, a, b, w, at);
-                    vst1q_u8(x.as_mut_ptr().add(at), v);
+                    let (a, b) = (run!($at), run!($at + HALF));
+                    let v = act16::<DOT, MM>(&mut s, a, b, w.add($at));
+                    vst1q_u8(x.add($at), v);
                     v
                 }};
             }
-            let i = 64 * j;
-            *m = chunk_bytes([pairs!(i), pairs!(i + 16), pairs!(i + 32), pairs!(i + 48)]);
+            *m = chunk_bytes([pairs!(0), pairs!(16), pairs!(32), pairs!(48)]);
         }
         (if DOT { s.total() } else { 0 }, list(&m, nnz, n, base))
     }
@@ -316,39 +327,51 @@ unsafe fn refresh_body<const MM: bool, const DOT: bool, const ACT: bool, T: FtRo
 ) -> (i64, usize) {
     assert!(T::NARROW && !T::LO2 && T::PAIR == 0 && HALF % 64 == 0);
     assert!(!ACT || x.len() == HALF);
-    let (acc, out) = (acc.as_mut_ptr(), out.as_mut_ptr());
+    let w = Sums::<MM>::weights(w);
     // SAFETY: every lane offset is <= H - 16, every byte offset <= HALF - 16.
     unsafe {
         let mut s = Sums::<MM>::new();
         let mut m = [vdupq_n_u8(0); HALF / 64];
         for (j, m) in m.iter_mut().enumerate() {
             // 128 lanes per walk over the rows: 16 sums fit the registers.
+            // Pointers to this step's lanes, so that all offsets are constants.
             let i = 64 * j;
-            let at = [i, i + 16, i + 32, i + 48, i + HALF, i + HALF + 16, i + HALF + 32, i + HALF + 48];
+            let (ap, op) = (acc.as_mut_ptr().add(i), out.as_mut_ptr().add(i));
             macro_rules! each {
-                ($k:ident => $e:expr) => {
-                    [{ let $k = 0; $e }, { let $k = 1; $e }, { let $k = 2; $e }, { let $k = 3; $e },
-                     { let $k = 4; $e }, { let $k = 5; $e }, { let $k = 6; $e }, { let $k = 7; $e }]
+                ($at:ident, $k:ident => $e:expr) => {
+                    [
+                        { const $at: usize = 0; const $k: usize = 0; $e },
+                        { const $at: usize = 16; const $k: usize = 1; $e },
+                        { const $at: usize = 32; const $k: usize = 2; $e },
+                        { const $at: usize = 48; const $k: usize = 3; $e },
+                        { const $at: usize = HALF; const $k: usize = 4; $e },
+                        { const $at: usize = HALF + 16; const $k: usize = 5; $e },
+                        { const $at: usize = HALF + 32; const $k: usize = 6; $e },
+                        { const $at: usize = HALF + 48; const $k: usize = 7; $e },
+                    ]
                 };
             }
-            let mut v = each!(k => [vld1q_s16(acc.add(at[k])), vld1q_s16(acc.add(at[k] + 8))]);
-            for r in adds {
-                v = each!(k => add_row::<true, T>(v[k], r, at[k]));
+            let mut v = each!(AT, _K => [vld1q_s16(ap.add(AT)), vld1q_s16(ap.add(AT + 8))]);
+            for &r in adds {
+                let r = (r as *const T as *const i8).add(i);
+                v = each!(AT, K => add_row::<true, T>(v[K], r.add(AT)));
             }
-            for r in subs {
-                v = each!(k => add_row::<false, T>(v[k], r, at[k]));
+            for &r in subs {
+                let r = (r as *const T as *const i8).add(i);
+                v = each!(AT, K => add_row::<false, T>(v[K], r.add(AT)));
             }
-            each!(k => {
-                vst1q_s16(acc.add(at[k]), v[k][0]);
-                vst1q_s16(acc.add(at[k] + 8), v[k][1]);
-                vst1q_s16(out.add(at[k]), v[k][0]);
-                vst1q_s16(out.add(at[k] + 8), v[k][1]);
+            each!(AT, K => {
+                vst1q_s16(ap.add(AT), v[K][0]);
+                vst1q_s16(ap.add(AT + 8), v[K][1]);
+                vst1q_s16(op.add(AT), v[K][0]);
+                vst1q_s16(op.add(AT + 8), v[K][1]);
             });
             if ACT {
+                let (w, x) = (w.add(i), x.as_mut_ptr().add(i));
                 macro_rules! pairs {
                     ($g:expr) => {{
-                        let b = act16::<DOT, MM>(&mut s, v[$g], v[$g + 4], w, at[$g]);
-                        vst1q_u8(x.as_mut_ptr().add(at[$g]), b);
+                        let b = act16::<DOT, MM>(&mut s, v[$g], v[$g + 4], w.add(16 * $g));
+                        vst1q_u8(x.add(16 * $g), b);
                         b
                     }};
                 }
