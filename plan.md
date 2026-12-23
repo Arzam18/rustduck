@@ -34,7 +34,7 @@ Checked against our records:
 | Proof-number mate search | never built; already on the CPU ideas list | offline prototype, low priority |
 | Looped net and other 1/10 screens | untried | after the current net arms |
 
-**Non-speed research allocation, 23 Dec.** For the next month, aim for 65% of
+**Non-speed research allocation, 23 Dec: proposal, not adopted (owner, 23 Dec 13:05 UTC).** For the next month, aim for 65% of
 development time on current search and net candidates, 25% on one substantial
 research experiment, and 10% on cheap prototypes. Keep the LTC lane for candidates
 that earn a gate. Revisit the split when a research bet improves equal-clock play.
