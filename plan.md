@@ -22,6 +22,18 @@ sign and window); `search-qs-caphist` in one timed screen.
 ranked bets for #1 (deep-search-label distillation; policy head for ordering; data-mixing laws + held CC-BY
 pools; learned search control; proof-number probe), with the do-not-redo list.
 
+**Coordinator's triage, 23 Dec 00:12 UTC: nothing started tonight.** OpenBench has eight search screens, and the GPU is booked until about 07:00.
+Checked against our records:
+
+| Bet | Already known | Next step |
+|---|---|---|
+| Deep-search labels | 27 Nov: 20k-node labels barely improved loss over 5k, and five times more positions at equal CPU did far better. But loss predicts games poorly for target changes, and 100k-node labels were never trained on | first of the six: 5M positions at 100k nodes is ~185 core-hours (at 0.75M nodes/s per core), then a 1/10 net judged by games; needs a CPU window and a GPU slot |
+| Policy for move ordering | 25 Nov: a small scorer cost 4-7% speed and failed; perfect quiet ordering saves 12.8% of nodes (27.5% for all moves), so roughly +15 to +35 Elo at the very most | only as a prior at the root and PV nodes, where its cost is small; offline node count first, when an agent is free |
+| Data-mixing laws, CC-BY pools | other engines' data is on hold (owner, 22 Dec) | our own mixes: the two old-data-net matches being prepared now |
+| Learned search control | LMR safety rule and time-management net failed; parked until after 1.1 (owner, 18 Dec) | stays parked |
+| Proof-number mate search | never built; already on the CPU ideas list | offline prototype, low priority |
+| Looped net and other 1/10 screens | untried | after the current net arms |
+
 ## Open work: who has it and what it waits for (22 Dec 23:25 UTC)
 
 | Item | Has it | Waits for | Then |
@@ -30,7 +42,7 @@ pools; learned search control; proof-number probe), with the do-not-redo list.
 | Search bundle `stack-1222-r2` 351cbe63 | merge queue | LTC games overnight | merge or close |
 | Main 4130d70b against 1.0, 60+0.6 ([run](https://github.com/dukky/rustduck/actions/runs/51189560819)) | GitHub | games | compare with +24.9 [16.0, 33.8] on 18 Dec; read the Elo, the bounds only keep it running |
 | `idea-evasion-lmr-1222` (OpenBench 65), `idea-safe-check-ext-1222` (66); `idea-tm-root-stop-1222` (64) failed 22 Dec and is closed | OpenBench | games | a pass goes to a GitHub gate, with its call-site test |
-| On OpenBench since 22 Dec 23:00 UTC, all reviewed: `audit-childeval-1222-r2` (69), `audit-corrupper-1222-r2` (70), `audit-ttage-1222-r2` (71) (from the [search audit](https://github.com/dukky/rustduck/blob/search-audit-1222/docs/search-audit-2026-12-22.md), 13 findings), `cpw-rfp-history-1222-r2` (67), `retune-double-se-1222-r2` (68), `cpw-fail-high-reduction-1222-r2` (72) | OpenBench | games | a pass goes to a GitHub gate. Parked: `cpw-threat-move-1222` (reaches 0.3% of nodes) |
+| On OpenBench since 22 Dec 23:00 UTC, all reviewed: `audit-childeval-1222-r2` (69; failed 23 Dec, LLR −2.21 after 3,058 games, closed), `audit-corrupper-1222-r2` (70), `audit-ttage-1222-r2` (71) (from the [search audit](https://github.com/dukky/rustduck/blob/search-audit-1222/docs/search-audit-2026-12-22.md), 13 findings), `cpw-rfp-history-1222-r2` (67), `retune-double-se-1222-r2` (68), `cpw-fail-high-reduction-1222-r2` (72) | OpenBench | games | a pass goes to a GitHub gate. Parked: `cpw-threat-move-1222` (reaches 0.3% of nodes) |
 | `idea-corr-pair-1222` (OpenBench 63) | OpenBench | games | hold lifted (owner, 22 Dec 21:00 UTC): the [Chess Programming Wiki](https://www.chessprogramming.org/Static_Evaluation_Correction_History) describes a correction keyed on the last two moves, and our version follows from that. A pass goes to a GitHub gate with its call-site test; **the merge commit cites the wiki, not the development-build page** |
 | Null-move verification | – | closed (entry below) | – |
 | Stalemate fix: merged 22 Dec 22:43 UTC (4130d70b; −1.0 [−3.6, +1.6], 15,554 games) | – | done | – |
