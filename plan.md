@@ -51,7 +51,7 @@ Checked against our records:
 | Profile, shared net copy, BOLT, `MovePicker::next` split | – | done: nothing to nominate | – |
 | Cheaper final layers | – | closed for now (entry below) | – |
 | Queen routing `q4`: both seeds pass (−0.000057, −0.000061); 4,006 games +6.1 [−0.1, +12.2] | coordinator | the owner: a comparable full net needs ~32 GPU hours (three stages, not only the 21 h main stage); a 12 h route is being tested | one-page case |
-| King buckets `l5` seed 2 (ends ~00:15 UTC); if it passes, both layouts in one (`kb64-a`, seed 1) next, else `lev-lr-s1`; then the MCTS value nets and `policy-18` | night queue | training tonight | pair rule |
+| King buckets `l5`: seed 2 passed 23 Dec 00:15 UTC (val-g19 −0.000069, T80 March −0.000023 against `ctl-s2`); seed 1 played level (−1.8 ± 6.1, 4,000 games). **Both layouts in one, `kb64-a` seed 1, passed 02:30 UTC**: 0.019256, −0.000040 against `l5` seed 1, T80 March −0.000071. MCTS nets have the GPU until about 07:00 | coordinator | `kb64-a` against `ctl-s1`, 4,000 games at 100k nodes, being prepared; seed 2 after the MCTS nets | then the owner's choice of layout for a full-size net |
 | Training on searched positions | – | closed: failed its trial | – |
 | MCTS: exploration by value spread (question 18), 4-thread rating (15), untried moves judged by the node mean (19), earlier stopping (20) | MCTS lead | GitHub | adopt or drop |
 | MCTS threads; own value net; `policy-18` | `mcts-smp`; `mcts-vnet`; night GPU | build; timing; the Rustduck nets | review, rating |
