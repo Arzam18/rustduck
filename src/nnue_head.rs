@@ -952,6 +952,47 @@ pub(crate) mod kernels {
         }
     }
 
+    /// `neon::refresh_pw`; `None` (and nothing done) for rows that are not
+    /// 8-bit and CPUs without the dot product.
+    #[allow(clippy::too_many_arguments)]
+    #[inline(always)]
+    pub(crate) fn refresh_pw_t<const DOT: bool, const ACT: bool, T: FtRow>(
+        acc: &mut [i16; H],
+        out: &mut [i16; H],
+        adds: &[&T],
+        subs: &[&T],
+        w: &OutW,
+        x: &mut [u8],
+        base: usize,
+        nnz: &mut [u16; NNZ_BUF],
+        n: usize,
+    ) -> Option<(i64, usize)> {
+        if !(T::NARROW && !T::LO2 && T::PAIR == 0 && dotprod()) {
+            return None;
+        }
+        // SAFETY: FEAT_DotProd is available.
+        Some(unsafe { neon::refresh_pw::<DOT, ACT, T>(acc, out, adds, subs, w, x, base, nnz, n) })
+    }
+
+    /// Every refresh kernel this CPU can run, by name (tests).
+    #[cfg(test)]
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    pub(crate) fn refresh_pw_all<const DOT: bool, const ACT: bool, T: FtRow>(
+        acc: &[i16; H],
+        adds: &[&T],
+        subs: &[&T],
+        w: &OutW,
+        base: usize,
+        n: usize,
+    ) -> Vec<(&'static str, Box<[i16; H]>, Box<[i16; H]>, Vec<u8>, i64, Vec<u16>)> {
+        let (mut a, mut o) = (Box::new(*acc), Box::new([0i16; H]));
+        let (mut x, mut nnz) = (vec![0u8; if ACT { HALF } else { 0 }], [0u16; NNZ_BUF]);
+        match refresh_pw_t::<DOT, ACT, T>(&mut a, &mut o, adds, subs, w, &mut x, base, &mut nnz, n) {
+            Some((sum, m)) => vec![("neon", a, o, x, sum, nnz[n..m].to_vec())],
+            None => Vec::new(),
+        }
+    }
+
     #[inline(always)]
     fn dotprod() -> bool {
         if cfg!(target_feature = "dotprod") {
@@ -2475,7 +2516,7 @@ mod tests {
 
     /// The one-pass refresh kernels against scalar sums, for 0 to 32 rows a
     /// side, full-range weights (so the i16 lanes wrap) and all-zero chunks.
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     fn check_refresh<T: crate::nnue::FtRow>(as_row: fn(&[i8; H]) -> Box<T>) {
         let mut r = rng(41);
         let rows: Vec<Box<T>> = (0..64)
@@ -2492,8 +2533,8 @@ mod tests {
             *x = (r() % 255) as i16 - 127;
         }
         let ow = OutW::new(&w);
-        let counts = [(0, 0), (1, 0), (0, 1), (1, 1), (3, 2), (4, 4), (5, 9), (16, 16), (17, 3), (2, 31), (32, 32)];
-        for t in 0..66 {
+        let counts = [(0, 0), (1, 0), (0, 1), (1, 1), (1, 2), (2, 2), (3, 2), (4, 4), (5, 9), (16, 16), (17, 3), (2, 31), (32, 32)];
+        for t in 0..78 {
             let (na, ns) = counts[t % counts.len()];
             let adds: Vec<&T> = (0..na).map(|i| &*rows[(i + t) % 64]).collect();
             let subs: Vec<&T> = (0..ns).map(|i| &*rows[(i + t + 32) % 64]).collect();
@@ -2535,12 +2576,20 @@ mod tests {
                 assert!(!need || ran.contains(&"avx512"), "AVX-512 refresh kernel not tested");
             }
             same(true, dot, all);
+            if matches!((na, ns), (1, 1) | (1, 2) | (2, 2)) {
+                // The per-move update with 8-bit rows (the CPU's own kernel).
+                let (mut o, mut gx, mut gn) = ([0i16; H], [0u8; HALF], [0u16; NNZ_BUF]);
+                let got = kernels::update_pw_t::<true, T>(&mut o, &acc, &adds, &subs, &ow, &mut gx, base, &mut gn, n0);
+                assert_eq!((got, o == want, gx == x, &gn[n0..n]), ((dot, n), true, true, &nz[n0..n]), "update, case {t}");
+                let got = kernels::update_pw_t::<false, T>(&mut o, &acc, &adds, &subs, &ow, &mut gx, base, &mut gn, n0);
+                assert_eq!((got, o == want, gx == x), ((0, n), true, true), "update without sum, case {t}");
+            }
             same(true, 0, kernels::refresh_pw_all::<false, true, T>(&acc, &adds, &subs, &ow, base, n0));
             same(false, 0, kernels::refresh_pw_all::<false, false, T>(&acc, &adds, &subs, &ow, base, n0));
         }
     }
 
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     #[test]
     fn fused_refresh_matches_scalar() {
         use crate::nnue::{pair_pos, I8x4, I8x4Pair};

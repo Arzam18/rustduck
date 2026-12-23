@@ -216,3 +216,69 @@ pub(super) unsafe fn update_pw<const DOT: bool, const NA: usize, const NS: usize
         (if DOT { s.total() } else { 0 }, list(&m, nnz, n, base))
     }
 }
+
+/// A finny-table refresh in one pass over the lanes: `acc += Σ adds - Σ subs`
+/// in place, the result also to `out`, and with `ACT` the L1 input, the
+/// nonzero-chunk list and (`DOT`) the output sum of the result, as
+/// `update_pw` gives them. Any number of 8-bit rows.
+///
+/// # Safety
+/// Needs FEAT_DotProd.
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+#[target_feature(enable = "dotprod")]
+pub(super) unsafe fn refresh_pw<const DOT: bool, const ACT: bool, T: FtRow>(
+    acc: &mut [i16; H],
+    out: &mut [i16; H],
+    adds: &[&T],
+    subs: &[&T],
+    w: &OutW,
+    x: &mut [u8],
+    base: usize,
+    nnz: &mut [u16; NNZ_BUF],
+    n: usize,
+) -> (i64, usize) {
+    assert!(T::NARROW && !T::LO2 && T::PAIR == 0 && HALF % 64 == 0);
+    assert!(!ACT || x.len() == HALF);
+    let (acc, out) = (acc.as_mut_ptr(), out.as_mut_ptr());
+    // SAFETY: every lane offset is <= H - 16, every byte offset <= HALF - 16.
+    unsafe {
+        let mut s = Sums::new();
+        let mut m = [vdupq_n_u8(0); HALF / 64];
+        for (j, m) in m.iter_mut().enumerate() {
+            // 128 lanes per walk over the rows: 16 sums fit the registers.
+            let i = 64 * j;
+            let at = [i, i + 16, i + 32, i + 48, i + HALF, i + HALF + 16, i + HALF + 32, i + HALF + 48];
+            macro_rules! each {
+                ($k:ident => $e:expr) => {
+                    [{ let $k = 0; $e }, { let $k = 1; $e }, { let $k = 2; $e }, { let $k = 3; $e },
+                     { let $k = 4; $e }, { let $k = 5; $e }, { let $k = 6; $e }, { let $k = 7; $e }]
+                };
+            }
+            let mut v = each!(k => [vld1q_s16(acc.add(at[k])), vld1q_s16(acc.add(at[k] + 8))]);
+            for r in adds {
+                v = each!(k => add_row::<true, T>(v[k], r, at[k]));
+            }
+            for r in subs {
+                v = each!(k => add_row::<false, T>(v[k], r, at[k]));
+            }
+            each!(k => {
+                vst1q_s16(acc.add(at[k]), v[k][0]);
+                vst1q_s16(acc.add(at[k] + 8), v[k][1]);
+                vst1q_s16(out.add(at[k]), v[k][0]);
+                vst1q_s16(out.add(at[k] + 8), v[k][1]);
+            });
+            if ACT {
+                macro_rules! pairs {
+                    ($g:expr) => {{
+                        let b = act16::<DOT>(&mut s, v[$g], v[$g + 4], w, at[$g]);
+                        vst1q_u8(x.as_mut_ptr().add(at[$g]), b);
+                        b
+                    }};
+                }
+                *m = chunk_bytes([pairs!(0), pairs!(1), pairs!(2), pairs!(3)]);
+            }
+        }
+        (if ACT && DOT { s.total() } else { 0 }, if ACT { list(&m, nnz, n, base) } else { n })
+    }
+}
