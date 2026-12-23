@@ -1,0 +1,218 @@
+//! NEON kernels of the head that work on bytes (AArch64 with `dotprod`: every
+//! Apple Silicon Mac, most ARM servers and phones since 2018). They compute
+//! exactly what the scalar twins in `nnue_head.rs` compute; the older i16
+//! kernels there stay for CPUs without the dot product.
+//!
+//! Per 32 lanes (16 pairs) the i16 path took 12 instructions for an add and
+//! a subtract, 8 to clamp, 12 for the output sum, 5 for the pair products
+//! and 3 for the nonzero mask. Here:
+//!
+//! - rows of `w / 4` are added with `smlal` by +-4: widen, scale and add in one;
+//! - `sqxtun` narrows and clamps to 0..=255 at once, giving `c` as bytes;
+//! - `(c c' + 256) >> 9` is the high byte of `c c'` halved with rounding;
+//! - the output sum `Σ w c²` is two byte dot products, of the low and of the
+//!   high bytes of `c²`. `udot` wants unsigned weights, so they are stored as
+//!   `w + 128` (`OutW::b`) and `128 Σ c²`, one more `udot`, is taken off;
+//! - three pairwise maxima leave one byte per 4-byte chunk, so one compare
+//!   finds the nonzero chunks of 64 inputs.
+
+use super::*;
+use std::arch::aarch64::*;
+
+/// Appends the chunks `base + i` of the set bits `i` of `mask` (16 bits).
+#[inline(always)]
+fn push16(nnz: &mut [u16; NNZ_BUF], n: usize, base: usize, mask: u32) -> usize {
+    let n = push8(nnz, n, base, mask);
+    push8(nnz, n, base + 8, mask >> 8)
+}
+
+/// `acc += Σ_j a[4l+j] * b[4l+j]` per u32 lane.
+#[inline(always)]
+unsafe fn udot(mut acc: uint32x4_t, a: uint8x16_t, b: uint8x16_t) -> uint32x4_t {
+    // SAFETY: register-only instruction; callers enable dotprod.
+    unsafe {
+        std::arch::asm!("udot {0:v}.4s, {1:v}.16b, {2:v}.16b", inout(vreg) acc, in(vreg) a, in(vreg) b, options(pure, nomem, nostack, preserves_flags));
+    }
+    acc
+}
+
+/// `sqxtun` + `sqxtun2`: 16 lanes clamped to 0..=255. The empty `asm` hides
+/// where the bytes come from: the compiler would else narrow the high half a
+/// second time to turn each `umull2` into a `umull`.
+#[inline(always)]
+unsafe fn clamp16(v: [int16x8_t; 2]) -> uint8x16_t {
+    // SAFETY: NEON is baseline; the `asm` is empty.
+    unsafe {
+        let mut c = vqmovun_high_s16(vqmovun_s16(v[0]), v[1]);
+        std::arch::asm!("/* {0:v} */", inout(vreg) c, options(pure, nomem, nostack, preserves_flags));
+        c
+    }
+}
+
+/// The output sum in parts, per half of the lanes: `Σ lo(c²) (w + 128)`,
+/// `Σ hi(c²) (w + 128)` and `Σ c²`. A u32 lane gets at most `H / 4` products
+/// below 2^16 in each: exact up to H = 2^18.
+struct Sums([[uint32x4_t; 3]; 2]);
+
+impl Sums {
+    #[inline(always)]
+    unsafe fn new() -> Self {
+        // SAFETY: NEON is baseline.
+        unsafe { Sums([[vdupq_n_u32(0); 3]; 2]) }
+    }
+
+    /// 16 activations `c` of half `h`, with their weights + 128 at `w`.
+    #[inline(always)]
+    unsafe fn add(&mut self, h: usize, c: uint8x16_t, w: *const u8) {
+        // SAFETY: the caller has 16 bytes at `w` and dotprod.
+        unsafe {
+            let w = vld1q_u8(w);
+            let s0 = vreinterpretq_u8_u16(vmull_u8(vget_low_u8(c), vget_low_u8(c)));
+            let s1 = vreinterpretq_u8_u16(vmull_high_u8(c, c));
+            let s = &mut self.0[h];
+            s[0] = udot(s[0], vuzp1q_u8(s0, s1), w);
+            s[1] = udot(s[1], vuzp2q_u8(s0, s1), w);
+            s[2] = udot(s[2], c, c);
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn total(&self) -> i64 {
+        // SAFETY: NEON is baseline.
+        let s = |k: usize| unsafe { (vaddlvq_u32(self.0[0][k]) + vaddlvq_u32(self.0[1][k])) as i64 };
+        s(0) + 256 * s(1) - 128 * s(2)
+    }
+}
+
+/// `v + 4 b` (`ADD`) or `v - 4 b` on 16 lanes: a row of `w / 4`.
+#[inline(always)]
+unsafe fn add4<const ADD: bool>(v: [int16x8_t; 2], b: int8x16_t) -> [int16x8_t; 2] {
+    // SAFETY: NEON is baseline.
+    unsafe {
+        let four = vdupq_n_s8(4);
+        if ADD {
+            [vmlal_s8(v[0], vget_low_s8(b), vget_low_s8(four)), vmlal_high_s8(v[1], b, four)]
+        } else {
+            [vmlsl_s8(v[0], vget_low_s8(b), vget_low_s8(four)), vmlsl_high_s8(v[1], b, four)]
+        }
+    }
+}
+
+/// `v` plus (`ADD`) or minus lanes `at..at + 16` of the 8-bit row `r`.
+#[inline(always)]
+unsafe fn add_row<const ADD: bool, T: FtRow>(v: [int16x8_t; 2], r: &T, at: usize) -> [int16x8_t; 2] {
+    // SAFETY: at + 16 <= H, and 8-bit rows hold H bytes.
+    unsafe {
+        let b = vld1q_s8((r as *const T as *const i8).add(at));
+        if T::SHL2 {
+            add4::<ADD>(v, b)
+        } else if ADD {
+            [vaddw_s8(v[0], vget_low_s8(b)), vaddw_high_s8(v[1], b)]
+        } else {
+            [vsubw_s8(v[0], vget_low_s8(b)), vsubw_high_s8(v[1], b)]
+        }
+    }
+}
+
+/// The activation of 16 pairs, `a` holding lanes `at..at + 16` and `b` the
+/// lanes `HALF` further: their L1 input bytes; with `DOT` also the output sum.
+#[inline(always)]
+unsafe fn act16<const DOT: bool>(s: &mut Sums, a: [int16x8_t; 2], b: [int16x8_t; 2], w: &OutW, at: usize) -> uint8x16_t {
+    // SAFETY: at + 16 <= HALF; the caller enables dotprod.
+    unsafe {
+        let (a, b) = (clamp16(a), clamp16(b));
+        if DOT {
+            let w = w.b.as_ptr() as *const u8;
+            s.add(0, a, w.add(at));
+            s.add(1, b, w.add(at + HALF));
+        }
+        // (ab + 256) >> 9 = ((ab >> 8) + 1) >> 1.
+        let lo = vreinterpretq_u8_u16(vmull_u8(vget_low_u8(a), vget_low_u8(b)));
+        let hi = vreinterpretq_u8_u16(vmull_high_u8(a, b));
+        vrshrq_n_u8::<1>(vuzp2q_u8(lo, hi))
+    }
+}
+
+/// One byte per 4-byte chunk of the 64 bytes `x`: nonzero if the chunk is.
+#[inline(always)]
+unsafe fn chunk_bytes(x: [uint8x16_t; 4]) -> uint8x16_t {
+    // SAFETY: NEON is baseline.
+    unsafe { vpmaxq_u8(vpmaxq_u8(x[0], x[1]), vpmaxq_u8(x[2], x[3])) }
+}
+
+/// The nonzero-chunk list from `chunk_bytes`, 16 chunks per vector.
+#[inline(always)]
+unsafe fn list(m: &[uint8x16_t; HALF / 64], nnz: &mut [u16; NNZ_BUF], mut n: usize, base: usize) -> usize {
+    // SAFETY: NEON is baseline.
+    unsafe {
+        let bits = vreinterpretq_u8_u64(vdupq_n_u64(0x8040_2010_0804_0201));
+        for (j, &m) in m.iter().enumerate() {
+            let b = vandq_u8(vtstq_u8(m, m), bits);
+            let b = vpaddq_u8(b, b);
+            let b = vpaddq_u8(b, b);
+            let b = vpaddq_u8(b, b);
+            n = push16(nnz, n, base + 16 * j, vgetq_lane_u16::<0>(vreinterpretq_u16_u8(b)) as u32);
+        }
+        n
+    }
+}
+
+/// `scalar::update_pw_t` for 8-bit rows (not `I10`), `NA` added and `NS`
+/// subtracted.
+///
+/// # Safety
+/// Needs FEAT_DotProd.
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+#[target_feature(enable = "dotprod")]
+pub(super) unsafe fn update_pw<const DOT: bool, const NA: usize, const NS: usize, T: FtRow>(
+    out: &mut [i16; H],
+    src: &[i16; H],
+    adds: &[&T],
+    subs: &[&T],
+    w: &OutW,
+    x: &mut [u8],
+    base: usize,
+    nnz: &mut [u16; NNZ_BUF],
+    n: usize,
+) -> (i64, usize) {
+    assert!(T::NARROW && !T::LO2 && T::PAIR == 0 && HALF % 64 == 0);
+    assert!(x.len() == HALF);
+    let (adds, subs): (&[&T; NA], &[&T; NS]) = (adds.try_into().unwrap(), subs.try_into().unwrap());
+    let (o, sp) = (out.as_mut_ptr(), src.as_ptr());
+    // SAFETY: every lane offset is <= H - 16, every byte offset <= HALF - 16.
+    unsafe {
+        let mut s = Sums::new();
+        let mut m = [vdupq_n_u8(0); HALF / 64];
+        for (j, m) in m.iter_mut().enumerate() {
+            // Macros: closures called this often are not inlined, and as
+            // a loop over the four groups `xs` went through the stack.
+            macro_rules! run {
+                ($at:expr) => {{
+                    let mut v = [vld1q_s16(sp.add($at)), vld1q_s16(sp.add($at + 8))];
+                    for r in adds {
+                        v = add_row::<true, T>(v, r, $at);
+                    }
+                    for r in subs {
+                        v = add_row::<false, T>(v, r, $at);
+                    }
+                    vst1q_s16(o.add($at), v[0]);
+                    vst1q_s16(o.add($at + 8), v[1]);
+                    v
+                }};
+            }
+            macro_rules! pairs {
+                ($at:expr) => {{
+                    let at = $at;
+                    let (a, b) = (run!(at), run!(at + HALF));
+                    let v = act16::<DOT>(&mut s, a, b, w, at);
+                    vst1q_u8(x.as_mut_ptr().add(at), v);
+                    v
+                }};
+            }
+            let i = 64 * j;
+            *m = chunk_bytes([pairs!(i), pairs!(i + 16), pairs!(i + 32), pairs!(i + 48)]);
+        }
+        (if DOT { s.total() } else { 0 }, list(&m, nnz, n, base))
+    }
+}

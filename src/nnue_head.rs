@@ -215,6 +215,7 @@ pub(crate) struct OutW {
     /// (exact for |w| <= 127, all they are used for). In `lane` order, the
     /// vectors `b0` (second half, pairs i..i + 16) and `a0` (first half)
     /// share 32 bytes, `b0` in the even ones, then so do `b1` and `a1`.
+    /// On AArch64 (`neon`) plainly `w + 128`, to be read as u8.
     b: [i8; H],
 }
 
@@ -223,6 +224,10 @@ impl OutW {
 
     pub(crate) fn new(w: &[i16]) -> Self {
         let mut o = Self { w: w.try_into().expect("H output weights"), b: [0; H] };
+        if cfg!(target_arch = "aarch64") {
+            o.b.iter_mut().zip(w).for_each(|(b, &w)| *b = (w as u8 ^ 0x80) as i8);
+            return o;
+        }
         for (block, b) in w.chunks_exact(64).zip(o.b.chunks_exact_mut(64)) {
             for l in 0..32 {
                 b[2 * l] = block[32 + l] as i8;
@@ -754,6 +759,11 @@ pub(crate) mod scalar {
     }
 }
 
+/// The byte kernels for AArch64 with `dotprod`.
+#[cfg(target_arch = "aarch64")]
+#[path = "nnue_head_neon.rs"]
+mod neon;
+
 #[cfg(target_arch = "aarch64")]
 pub(crate) mod kernels {
     use super::*;
@@ -829,6 +839,17 @@ pub(crate) mod kernels {
             return scalar::update_pw_t::<DOT, T>(out, src, adds, subs, w, x, base, nnz, n);
         }
         // Fixed row counts, so the row loops unroll.
+        if T::NARROW && !T::LO2 && dotprod() {
+            // SAFETY: FEAT_DotProd is available.
+            unsafe {
+                match (adds.len(), subs.len()) {
+                    (1, 1) => return neon::update_pw::<DOT, 1, 1, T>(out, src, adds, subs, w, x, base, nnz, n),
+                    (1, 2) => return neon::update_pw::<DOT, 1, 2, T>(out, src, adds, subs, w, x, base, nnz, n),
+                    (2, 2) => return neon::update_pw::<DOT, 2, 2, T>(out, src, adds, subs, w, x, base, nnz, n),
+                    _ => {}
+                }
+            }
+        }
         match (adds.len(), subs.len()) {
             (1, 1) => update_pw_n::<DOT, 1, 1, T>(out, src, adds, subs, w, x, base, nnz, n),
             (1, 2) => update_pw_n::<DOT, 1, 2, T>(out, src, adds, subs, w, x, base, nnz, n),
