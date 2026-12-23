@@ -99,7 +99,7 @@ FAULTS = [
      "            if reduced && score > alpha && !search.stop {\n                score = -negamax(\n                    board,\n                    depth - 2,"),
     ("lmr-no-open-window", S, "            if score > alpha && score < beta && !search.stop {", "            if score > alpha + 5 && score < beta && !search.stop {", 1),
     ("lmr-cut-node-sign", S, "r += engine.search_params.lmr_cut_node * crate::tunables::LMR_ONE;", "r -= engine.search_params.lmr_cut_node * crate::tunables::LMR_ONE;", 0),
-    ("lmr-history-sign", S, "r -= crate::tunables::lmr_hist_offset_1024()\n                        + coupled", "r -= crate::tunables::lmr_hist_offset_1024()\n                        - coupled"),
+    ("lmr-history-sign", S, "} else if quiet_history > 0 || quiet_continuation > 0 {", "} else if quiet_history < 0 || quiet_continuation < 0 {"),
     ("lmr-improving-inverted", S, "                if !improving {\n", "                if improving {\n"),
     ("lmr-check-sign", S, "r -= crate::tunables::lmr_check_1024();", "r += crate::tunables::lmr_check_1024();", 0),
     ("lmr-former-pv-sign", S, "r -= crate::tunables::tt_pv_lmr_1024();", "r += crate::tunables::tt_pv_lmr_1024();"),

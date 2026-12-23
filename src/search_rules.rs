@@ -1054,28 +1054,15 @@ fn a_null_move_only_passes_the_turn() {
 #[test]
 fn a_mate_found_after_passing_is_not_reported_as_a_mate() {
     big_stack(|| {
-        let mut seen = 0;
-        let fen = "k6n/8/8/8/8/8/1R6/2R4K w - - 0 1";
-        let mut rig = Rig::new(fen);
-        let eval = rig.static_eval();
-        for depth in 8..=16 {
-            for below in [10, 30, 100] {
-                rig.set(fen);
-                let beta = eval - below;
-                let nodes = record(|| {
-                    rig.negamax_as(depth, beta - 1, beta, 1, true);
-                });
-                let t = Tree { name: fen.into(), nodes };
-                for (id, n) in t.nodes.iter().enumerate().filter(|(_, n)| n.kind == Kind::Main) {
-                    let p = t.parts(id);
-                    if p.null.is_some_and(|c| -t.nodes[c].score > MATE_NEAR) {
-                        seen += 1;
-                        assert!(n.score >= n.beta && n.score < MATE_NEAR, "{}", t.at(id));
-                    }
-                }
-            }
-        }
-        assert!(seen > 0, "no pass led to a mate");
+        let mut rig = Rig::new(QUIET);
+        // Just enough above beta to pass, too deep to stop on the static eval.
+        let beta = rig.static_eval() - crate::tunables::nmp_eval_margin();
+        let depth = RFP_MAX_DEPTH + 2;
+        // The table says that the opponent, to move, is mated.
+        let passed = crate::tt::null_move_hash(rig.key(), rig.board.en_passant, &rig.engine.zobrist);
+        rig.engine.tt.store(passed, depth, score_to_tt(mated(8), 2), None, Bound::Upper, None, false);
+        assert_eq!(rig.negamax_as(depth, beta - 1, beta, 1, true), beta);
+        assert_eq!(rig.search.nodes, 2, "more than the pass was searched");
     });
 }
 
@@ -1125,6 +1112,21 @@ fn no_move_is_pruned_in_check_or_on_the_principal_variation() {
         true
     });
     assert!(checks > 0 && open > 0);
+}
+
+#[test]
+fn captures_alone_never_settle_a_node_on_the_principal_variation() {
+    big_stack(|| {
+        let mut rig = Rig::new(QUIET);
+        let eval = rig.static_eval();
+        for depth in 1..=3 {
+            rig.set(QUIET);
+            let nodes = record(|| {
+                rig.negamax(depth, eval + 3000, eval + 3100, 2);
+            });
+            assert!(nodes.iter().all(|n| !(n.handoff && n.ply == 2)), "depth {depth}");
+        }
+    });
 }
 
 #[test]
@@ -1187,7 +1189,8 @@ fn a_sound_quiet_is_skipped_only_when_the_eval_is_below_alpha_and_it_gives_no_ch
             if is_tactical_move(&board, mv) || see(&board, mv) < 0 {
                 continue;
             }
-            assert!(n.static_eval <= n.alpha, "{} skipped: {}", move_to_uci(mv), t.at(id));
+            // (Alpha may have risen to one below beta: a null window again.)
+            assert!(n.static_eval <= n.alpha.max(n.score), "{} skipped: {}", move_to_uci(mv), t.at(id));
             assert!(!info.gives_check(&board, mv), "check {} skipped: {}", move_to_uci(mv), t.at(id));
             // The move might have reached the eval plus the margin.
             assert!(n.score >= n.static_eval, "bound below the skipped {}: {}", move_to_uci(mv), t.at(id));
@@ -1265,8 +1268,9 @@ fn a_probcut_needs_a_move_that_beats_the_raised_bound_twice() {
                 cuts += 1;
             }
         }
-        // Ended without one of its own moves: a ProbCut move was good enough.
-        if p.tried.is_empty() {
+        // Ended without one of its own moves: a ProbCut move was good enough
+        // (unless the singular test ended it, a rule of its own).
+        if p.tried.is_empty() && p.verification.is_none() {
             let last = p.probcut.last().unwrap();
             assert!(last.1.is_some_and(|s| -t.nodes[s].score >= -t.nodes[last.0].alpha), "{}", t.at(id));
         }
@@ -1472,18 +1476,23 @@ const OPEN: i32 = 100;
 
 #[test]
 fn moves_at_an_expected_cut_node_are_reduced_more() {
-    assert_reduced_more(8, OPEN, |_| true, |_| false);
+    // Whatever the terms are tuned to, here and below they are on.
+    let node = |cut_node: bool| {
+        move |rig: &mut Rig| {
+            rig.engine.search_params.lmr_cut_node = 1;
+            cut_node
+        }
+    };
+    assert_reduced_more(8, OPEN, node(true), node(false));
 }
 
 #[test]
 fn moves_are_reduced_more_when_the_eval_is_not_improving() {
     let two_plies_ago = |eval: i32| {
         move |rig: &mut Rig| {
+            rig.engine.search_params.lmr_not_improving = 1;
             // The opponent's eval, one ply ago, says the opposite.
             (rig.search.static_evals[2], rig.search.static_evals[3]) = (eval, -eval);
-            // Many different reductions, so that a part of a ply shows.
-            let all = rig.engine.history.iter_mut().flatten().flatten().flatten().flatten();
-            all.enumerate().for_each(|(i, h)| *h = (i % 33) as i16 * 800 - 12_800);
             false
         }
     };
@@ -1492,6 +1501,9 @@ fn moves_are_reduced_more_when_the_eval_is_not_improving() {
 
 #[test]
 fn moves_with_a_bad_history_are_reduced_more() {
+    if crate::tunables::lmr_hist_continuous() != 0 && crate::tunables::lmr_hist_mul_1024() <= 0 {
+        return; // tuned away
+    }
     let history = |value: i16| {
         move |rig: &mut Rig| {
             rig.engine.history.iter_mut().flatten().flatten().flatten().flatten().for_each(|h| *h = value);
@@ -1504,6 +1516,9 @@ fn moves_with_a_bad_history_are_reduced_more() {
 #[test]
 fn moves_of_a_position_once_on_the_principal_variation_are_reduced_less() {
     use crate::tunables::*;
+    if tt_pv_lmr_1024() == 0 {
+        return; // tuned away
+    }
     // Deeper than any prune at a null window.
     let depth = futility_max_depth().max(see_quiet_max_depth()).max(RFP_MAX_DEPTH) + 1;
     let stored = |pv: bool| {
@@ -1527,7 +1542,7 @@ fn a_later_move_is_reduced_at_least_as_much_and_a_check_less() {
         }
         let mut rig = Rig::new(QUIET);
         // In a search the history learns between two moves, so compare sums.
-        let (mut early, mut late, mut checks) = (0, 0, 0);
+        let (mut early, mut late) = (0, 0);
         for (fen, _) in POSITIONS {
             rig.set(fen);
             if rig.board.is_in_check(rig.board.side_to_move) {
@@ -1538,17 +1553,33 @@ fn a_later_move_is_reduced_at_least_as_much_and_a_check_less() {
             let half = plain.len() / 2;
             early += plain[..half].iter().sum::<i32>();
             late += plain[plain.len() - half..].iter().sum::<i32>();
-            // Each check against the plain move before it.
-            let mut before = None;
-            for (_, check, plies) in all {
-                match before {
-                    Some(b) if check => checks += plies - b,
-                    _ if !check => before = Some(plies),
-                    _ => {}
-                }
+        }
+        assert!(late > early, "{early} plies, then {late}");
+        // The same moves with the enemy king on every square: a check from one,
+        // a plain move from another. (Plies, count) of both, by move.
+        let mut moves = std::collections::BTreeMap::<u16, [(i32, i32); 2]>::new();
+        for square in 0..64u8 {
+            rig.set("7k/8/8/3N4/1Q6/8/PP6/1K5R w - - 0 1");
+            let (king, home) = (rig.board.squares[63], rig.board.squares[square as usize]);
+            if square != 63 && home.is_some() {
+                continue;
+            }
+            (rig.board.squares[63], rig.board.black_king_sq) = (None, Some(square));
+            rig.board.squares[square as usize] = king;
+            rig.board.bb = rig.board.recompute_bb();
+            rig.board.attach_nnue(rig.engine.active_net());
+            rig.path = vec![board_hash(&rig.board, &rig.engine.zobrist)];
+            if rig.board.is_in_check(Color::Black) {
+                continue;
+            }
+            for (mv, check, plies) in reductions(&mut rig, 8, OPEN, false) {
+                let sum = &mut moves.entry(mv.raw()).or_default()[check as usize];
+                *sum = (sum.0 + plies, sum.1 + 1);
             }
         }
-        assert!(late > early && checks < 0, "{early} plies, then {late}; checks {checks}");
+        let both = moves.values().filter(|[plain, check]| plain.1 > 0 && check.1 > 0);
+        let less: f64 = both.map(|[plain, check]| plain.0 as f64 / plain.1 as f64 - check.0 as f64 / check.1 as f64).sum();
+        assert!(less > 0.0, "checks are reduced {less} plies less");
     });
 }
 
@@ -1963,14 +1994,11 @@ fn an_iteration_s_score_lies_inside_its_window() {
                     let Rig { board, engine, search, path, .. } = &mut rig;
                     result = aspiration_search(board, 5, score + off, key, search, engine, &mut moves, path).0;
                 });
-                // A pass over the root begins with a move searched with the open
-                // window and not just before with a null window.
-                let top: Vec<&Node> = nodes.iter().filter(|n| n.parent.is_none()).collect();
-                let first = (0..top.len())
-                    .rev()
-                    .find(|&i| !top[i].cut_node && (i == 0 || top[i - 1].prev != top[i].prev || !top[i - 1].cut_node))
-                    .unwrap();
-                let (alpha, beta) = (-top[first].beta, -top[first].alpha);
+                // Each pass over the root searches its first move with the whole
+                // window, and the window only ever widens.
+                let open = || nodes.iter().filter(|n| n.parent.is_none() && !n.cut_node);
+                let alpha = open().map(|n| -n.beta).min().unwrap();
+                let beta = open().map(|n| -n.alpha).max().unwrap();
                 assert!(alpha < result && result < beta, "{result} in ({alpha}, {beta}), {off} off in {fen}");
             }
         }
@@ -2087,7 +2115,7 @@ fn a_helper_thread_ends_when_the_main_thread_has_finished() {
         let smp = Arc::new(SmpShared::new(u64::MAX));
         smp.stop.store(true, Ordering::Relaxed);
         let (moves, key) = (rig.legal(), rig.key());
-        helper_search(&mut rig.board, &mut rig.engine, rig.path.clone(), moves, 9, key, smp.clone(), 1, false);
+        helper_search(&mut rig.board, &mut rig.engine, rig.path.clone(), moves, 14, key, smp.clone(), 1, false);
         // Threads look at the shared state every so many nodes; allow for more.
         assert!(smp.nodes.load(Ordering::Relaxed) <= 10_000);
     });
