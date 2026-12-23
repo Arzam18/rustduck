@@ -217,17 +217,26 @@ pub(crate) struct OutW {
     /// share 32 bytes, `b0` in the even ones, then so do `b1` and `a1`.
     /// On AArch64 (`neon`) plainly `w + 128`, to be read as u8.
     b: [i8; H],
+    /// `w` in bytes, for CPUs with `usdot`.
+    #[cfg(target_arch = "aarch64")]
+    signed: [i8; H],
 }
 
 impl OutW {
-    pub(crate) const ZERO: Self = Self { w: [0; H], b: [0; H] };
+    pub(crate) const ZERO: Self = Self {
+        w: [0; H],
+        b: [0; H],
+        #[cfg(target_arch = "aarch64")]
+        signed: [0; H],
+    };
 
     pub(crate) fn new(w: &[i16]) -> Self {
-        let mut o = Self { w: w.try_into().expect("H output weights"), b: [0; H] };
-        if cfg!(target_arch = "aarch64") {
-            o.b.iter_mut().zip(w).for_each(|(b, &w)| *b = (w as u8 ^ 0x80) as i8);
-            return o;
+        let mut o = Self { w: w.try_into().expect("H output weights"), ..Self::ZERO };
+        #[cfg(target_arch = "aarch64")]
+        for (i, &w) in w.iter().enumerate() {
+            (o.b[i], o.signed[i]) = ((w as u8 ^ 0x80) as i8, w as i8);
         }
+        #[cfg(not(target_arch = "aarch64"))]
         for (block, b) in w.chunks_exact(64).zip(o.b.chunks_exact_mut(64)) {
             for l in 0..32 {
                 b[2 * l] = block[32 + l] as i8;
@@ -856,12 +865,15 @@ pub(crate) mod kernels {
         }
         // Fixed row counts, so the row loops unroll.
         if T::NARROW && !T::LO2 && dotprod() {
-            // SAFETY: FEAT_DotProd is available.
+            // SAFETY: the CPU features were checked.
             unsafe {
-                match (adds.len(), subs.len()) {
-                    (1, 1) => return neon::update_pw::<DOT, 1, 1, T>(out, src, adds, subs, w, x, base, nnz, n),
-                    (1, 2) => return neon::update_pw::<DOT, 1, 2, T>(out, src, adds, subs, w, x, base, nnz, n),
-                    (2, 2) => return neon::update_pw::<DOT, 2, 2, T>(out, src, adds, subs, w, x, base, nnz, n),
+                match (adds.len(), subs.len(), DOT && i8mm()) {
+                    (1, 1, true) => return neon::update_pw_mm::<DOT, 1, 1, T>(out, src, adds, subs, w, x, base, nnz, n),
+                    (1, 2, true) => return neon::update_pw_mm::<DOT, 1, 2, T>(out, src, adds, subs, w, x, base, nnz, n),
+                    (2, 2, true) => return neon::update_pw_mm::<DOT, 2, 2, T>(out, src, adds, subs, w, x, base, nnz, n),
+                    (1, 1, _) => return neon::update_pw::<DOT, 1, 1, T>(out, src, adds, subs, w, x, base, nnz, n),
+                    (1, 2, _) => return neon::update_pw::<DOT, 1, 2, T>(out, src, adds, subs, w, x, base, nnz, n),
+                    (2, 2, _) => return neon::update_pw::<DOT, 2, 2, T>(out, src, adds, subs, w, x, base, nnz, n),
                     _ => {}
                 }
             }
@@ -986,8 +998,14 @@ pub(crate) mod kernels {
         if !(T::NARROW && !T::LO2 && T::PAIR == 0 && dotprod()) {
             return None;
         }
-        // SAFETY: FEAT_DotProd is available.
-        Some(unsafe { neon::refresh_pw::<DOT, ACT, T>(acc, out, adds, subs, w, x, base, nnz, n) })
+        // SAFETY: the CPU features were checked.
+        Some(unsafe {
+            if DOT && i8mm() {
+                neon::refresh_pw_mm::<DOT, ACT, T>(acc, out, adds, subs, w, x, base, nnz, n)
+            } else {
+                neon::refresh_pw::<DOT, ACT, T>(acc, out, adds, subs, w, x, base, nnz, n)
+            }
+        })
     }
 
     /// Every refresh kernel this CPU can run, by name (tests).
@@ -1016,6 +1034,15 @@ pub(crate) mod kernels {
         }
         static HAVE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         *HAVE.get_or_init(|| std::arch::is_aarch64_feature_detected!("dotprod"))
+    }
+
+    /// Not on the M1, which released Mac builds must run on: asked at run
+    /// time. `RUSTDUCK_NO_I8MM=1` turns it off, to test the M1's kernels.
+    #[inline(always)]
+    fn i8mm() -> bool {
+        static HAVE: std::sync::LazyLock<bool> =
+            std::sync::LazyLock::new(|| std::arch::is_aarch64_feature_detected!("i8mm") && crate::env_var("NO_I8MM").is_err());
+        *HAVE
     }
 
     #[inline(always)]

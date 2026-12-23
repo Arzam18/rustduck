@@ -12,7 +12,8 @@
 //! - `(c c' + 256) >> 9` is the high byte of `c c'` halved with rounding;
 //! - the output sum `Σ w c²` is two byte dot products, of the low and of the
 //!   high bytes of `c²`. `udot` wants unsigned weights, so they are stored as
-//!   `w + 128` (`OutW::b`) and `128 Σ c²`, one more `udot`, is taken off;
+//!   `w + 128` (`OutW::b`) and `128 Σ c²`, one more `udot`, is taken off.
+//!   CPUs with `i8mm` have `usdot` and need no detour;
 //! - three pairwise maxima leave one byte per 4-byte chunk, so one compare
 //!   finds the nonzero chunks of 64 inputs.
 
@@ -36,6 +37,16 @@ unsafe fn udot(mut acc: uint32x4_t, a: uint8x16_t, b: uint8x16_t) -> uint32x4_t 
     acc
 }
 
+/// `acc += Σ_j a[4l+j] * b[4l+j]` per i32 lane, `a` unsigned and `b` signed.
+#[inline(always)]
+unsafe fn usdot(mut acc: int32x4_t, a: uint8x16_t, b: int8x16_t) -> int32x4_t {
+    // SAFETY: register-only instruction; callers enable i8mm.
+    unsafe {
+        std::arch::asm!("usdot {0:v}.4s, {1:v}.16b, {2:v}.16b", inout(vreg) acc, in(vreg) a, in(vreg) b, options(pure, nomem, nostack, preserves_flags));
+    }
+    acc
+}
+
 /// `sqxtun` + `sqxtun2`: 16 lanes clamped to 0..=255. The empty `asm` hides
 /// where the bytes come from: the compiler would else narrow the high half a
 /// second time to turn each `umull2` into a `umull`.
@@ -49,38 +60,53 @@ unsafe fn clamp16(v: [int16x8_t; 2]) -> uint8x16_t {
     }
 }
 
-/// The output sum in parts, per half of the lanes: `Σ lo(c²) (w + 128)`,
-/// `Σ hi(c²) (w + 128)` and `Σ c²`. A u32 lane gets at most `H / 4` products
-/// below 2^16 in each: exact up to H = 2^18.
-struct Sums([[uint32x4_t; 3]; 2]);
+/// The output sum in parts, per half of the lanes. With `MM` (`usdot`):
+/// `Σ lo(c²) w` and `Σ hi(c²) w`, as i32. Without: the same with `w + 128`,
+/// and `Σ c²` to take the 128 off, as u32. A lane gets at most `H / 8`
+/// products below 2^16 in each: exact up to H = 2^18.
+struct Sums<const MM: bool>([[uint32x4_t; 3]; 2]);
 
-impl Sums {
+impl<const MM: bool> Sums<MM> {
     #[inline(always)]
     unsafe fn new() -> Self {
         // SAFETY: NEON is baseline.
         unsafe { Sums([[vdupq_n_u32(0); 3]; 2]) }
     }
 
-    /// 16 activations `c` of half `h`, with their weights + 128 at `w`.
+    /// 16 activations `c` of half `h`, their weights at `at` in `w`.
     #[inline(always)]
-    unsafe fn add(&mut self, h: usize, c: uint8x16_t, w: *const u8) {
-        // SAFETY: the caller has 16 bytes at `w` and dotprod.
+    unsafe fn add(&mut self, h: usize, c: uint8x16_t, w: &OutW, at: usize) {
+        // SAFETY: at + 16 <= H, and the caller enables dotprod (`MM`: i8mm).
         unsafe {
-            let w = vld1q_u8(w);
             let s0 = vreinterpretq_u8_u16(vmull_u8(vget_low_u8(c), vget_low_u8(c)));
             let s1 = vreinterpretq_u8_u16(vmull_high_u8(c, c));
+            let (lo, hi) = (vuzp1q_u8(s0, s1), vuzp2q_u8(s0, s1));
             let s = &mut self.0[h];
-            s[0] = udot(s[0], vuzp1q_u8(s0, s1), w);
-            s[1] = udot(s[1], vuzp2q_u8(s0, s1), w);
-            s[2] = udot(s[2], c, c);
+            if MM {
+                let w = vld1q_s8(w.signed.as_ptr().add(at));
+                s[0] = vreinterpretq_u32_s32(usdot(vreinterpretq_s32_u32(s[0]), lo, w));
+                s[1] = vreinterpretq_u32_s32(usdot(vreinterpretq_s32_u32(s[1]), hi, w));
+            } else {
+                let w = vld1q_u8((w.b.as_ptr() as *const u8).add(at));
+                s[0] = udot(s[0], lo, w);
+                s[1] = udot(s[1], hi, w);
+                s[2] = udot(s[2], c, c);
+            }
         }
     }
 
     #[inline(always)]
     unsafe fn total(&self) -> i64 {
         // SAFETY: NEON is baseline.
-        let s = |k: usize| unsafe { (vaddlvq_u32(self.0[0][k]) + vaddlvq_u32(self.0[1][k])) as i64 };
-        s(0) + 256 * s(1) - 128 * s(2)
+        let s = |k: usize| unsafe {
+            let (a, b) = (self.0[0][k], self.0[1][k]);
+            if MM {
+                vaddlvq_s32(vreinterpretq_s32_u32(a)) + vaddlvq_s32(vreinterpretq_s32_u32(b))
+            } else {
+                (vaddlvq_u32(a) + vaddlvq_u32(b)) as i64
+            }
+        };
+        s(0) + 256 * s(1) - if MM { 0 } else { 128 * s(2) }
     }
 }
 
@@ -117,14 +143,13 @@ unsafe fn add_row<const ADD: bool, T: FtRow>(v: [int16x8_t; 2], r: &T, at: usize
 /// The activation of 16 pairs, `a` holding lanes `at..at + 16` and `b` the
 /// lanes `HALF` further: their L1 input bytes; with `DOT` also the output sum.
 #[inline(always)]
-unsafe fn act16<const DOT: bool>(s: &mut Sums, a: [int16x8_t; 2], b: [int16x8_t; 2], w: &OutW, at: usize) -> uint8x16_t {
-    // SAFETY: at + 16 <= HALF; the caller enables dotprod.
+unsafe fn act16<const DOT: bool, const MM: bool>(s: &mut Sums<MM>, a: [int16x8_t; 2], b: [int16x8_t; 2], w: &OutW, at: usize) -> uint8x16_t {
+    // SAFETY: at + 16 <= HALF; the caller enables what `Sums::add` needs.
     unsafe {
         let (a, b) = (clamp16(a), clamp16(b));
         if DOT {
-            let w = w.b.as_ptr() as *const u8;
-            s.add(0, a, w.add(at));
-            s.add(1, b, w.add(at + HALF));
+            s.add(0, a, w, at);
+            s.add(1, b, w, at + HALF);
         }
         // (ab + 256) >> 9 = ((ab >> 8) + 1) >> 1.
         let lo = vreinterpretq_u8_u16(vmull_u8(vget_low_u8(a), vget_low_u8(b)));
@@ -157,15 +182,39 @@ unsafe fn list(m: &[uint8x16_t; HALF / 64], nnz: &mut [u16; NNZ_BUF], mut n: usi
     }
 }
 
-/// `scalar::update_pw_t` for 8-bit rows (not `I10`), `NA` added and `NS`
-/// subtracted.
+/// A kernel's body compiled twice: `$name` for CPUs with `dotprod` (M1) and
+/// `$mm` for those with `i8mm` too (M2 and later).
 ///
 /// # Safety
-/// Needs FEAT_DotProd.
+/// The kernels need those CPU features.
+macro_rules! flavours {
+    ($name:ident, $mm:ident, $body:ident, [$($c:ident: $ct:ty),*], ($($a:ident: $t:ty),*)) => {
+        #[allow(clippy::too_many_arguments)]
+        #[inline(never)]
+        #[target_feature(enable = "dotprod")]
+        pub(super) unsafe fn $name<$(const $c: $ct,)* T: FtRow>($($a: $t),*) -> (i64, usize) {
+            // SAFETY: passed on to the caller.
+            unsafe { $body::<false, $($c,)* T>($($a),*) }
+        }
+        #[allow(clippy::too_many_arguments)]
+        #[inline(never)]
+        #[target_feature(enable = "dotprod,i8mm")]
+        pub(super) unsafe fn $mm<$(const $c: $ct,)* T: FtRow>($($a: $t),*) -> (i64, usize) {
+            // SAFETY: passed on to the caller.
+            unsafe { $body::<true, $($c,)* T>($($a),*) }
+        }
+    };
+}
+flavours!(update_pw, update_pw_mm, update_body, [DOT: bool, NA: usize, NS: usize],
+    (out: &mut [i16; H], src: &[i16; H], adds: &[&T], subs: &[&T], w: &OutW, x: &mut [u8], base: usize, nnz: &mut [u16; NNZ_BUF], n: usize));
+flavours!(refresh_pw, refresh_pw_mm, refresh_body, [DOT: bool, ACT: bool],
+    (acc: &mut [i16; H], out: &mut [i16; H], adds: &[&T], subs: &[&T], w: &OutW, x: &mut [u8], base: usize, nnz: &mut [u16; NNZ_BUF], n: usize));
+
+/// `scalar::update_pw_t` for 8-bit rows (not `I10`), `NA` added and `NS`
+/// subtracted.
 #[allow(clippy::too_many_arguments)]
-#[inline(never)]
-#[target_feature(enable = "dotprod")]
-pub(super) unsafe fn update_pw<const DOT: bool, const NA: usize, const NS: usize, T: FtRow>(
+#[inline(always)]
+unsafe fn update_body<const MM: bool, const DOT: bool, const NA: usize, const NS: usize, T: FtRow>(
     out: &mut [i16; H],
     src: &[i16; H],
     adds: &[&T],
@@ -182,7 +231,7 @@ pub(super) unsafe fn update_pw<const DOT: bool, const NA: usize, const NS: usize
     let (o, sp) = (out.as_mut_ptr(), src.as_ptr());
     // SAFETY: every lane offset is <= H - 16, every byte offset <= HALF - 16.
     unsafe {
-        let mut s = Sums::new();
+        let mut s = Sums::<MM>::new();
         let mut m = [vdupq_n_u8(0); HALF / 64];
         for (j, m) in m.iter_mut().enumerate() {
             // Macros: closures called this often are not inlined, and as
@@ -205,7 +254,7 @@ pub(super) unsafe fn update_pw<const DOT: bool, const NA: usize, const NS: usize
                 ($at:expr) => {{
                     let at = $at;
                     let (a, b) = (run!(at), run!(at + HALF));
-                    let v = act16::<DOT>(&mut s, a, b, w, at);
+                    let v = act16::<DOT, MM>(&mut s, a, b, w, at);
                     vst1q_u8(x.as_mut_ptr().add(at), v);
                     v
                 }};
@@ -221,13 +270,9 @@ pub(super) unsafe fn update_pw<const DOT: bool, const NA: usize, const NS: usize
 /// in place, the result also to `out`, and with `ACT` the L1 input, the
 /// nonzero-chunk list and (`DOT`) the output sum of the result, as
 /// `update_pw` gives them. Any number of 8-bit rows.
-///
-/// # Safety
-/// Needs FEAT_DotProd.
 #[allow(clippy::too_many_arguments)]
-#[inline(never)]
-#[target_feature(enable = "dotprod")]
-pub(super) unsafe fn refresh_pw<const DOT: bool, const ACT: bool, T: FtRow>(
+#[inline(always)]
+unsafe fn refresh_body<const MM: bool, const DOT: bool, const ACT: bool, T: FtRow>(
     acc: &mut [i16; H],
     out: &mut [i16; H],
     adds: &[&T],
@@ -243,7 +288,7 @@ pub(super) unsafe fn refresh_pw<const DOT: bool, const ACT: bool, T: FtRow>(
     let (acc, out) = (acc.as_mut_ptr(), out.as_mut_ptr());
     // SAFETY: every lane offset is <= H - 16, every byte offset <= HALF - 16.
     unsafe {
-        let mut s = Sums::new();
+        let mut s = Sums::<MM>::new();
         let mut m = [vdupq_n_u8(0); HALF / 64];
         for (j, m) in m.iter_mut().enumerate() {
             // 128 lanes per walk over the rows: 16 sums fit the registers.
@@ -271,7 +316,7 @@ pub(super) unsafe fn refresh_pw<const DOT: bool, const ACT: bool, T: FtRow>(
             if ACT {
                 macro_rules! pairs {
                     ($g:expr) => {{
-                        let b = act16::<DOT>(&mut s, v[$g], v[$g + 4], w, at[$g]);
+                        let b = act16::<DOT, MM>(&mut s, v[$g], v[$g + 4], w, at[$g]);
                         vst1q_u8(x.as_mut_ptr().add(at[$g]), b);
                         b
                     }};
