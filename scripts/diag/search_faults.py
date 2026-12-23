@@ -222,6 +222,7 @@ def main():
     ap.add_argument("--work", type=Path, default=ROOT / "target" / "faults")
     ap.add_argument("--threads", default="2", help="test threads (default 2)")
     ap.add_argument("--timeout", type=float, default=240, help="seconds for one run of the tests")
+    ap.add_argument("--groups", default="intents,today,others", help="which tests to run (default all three)")
     ap.add_argument("--prefix", default="", help='put before every build and test run, such as "nice -n 19"')
     ap.add_argument("--min-free-mb", type=int, default=0, help="wait before each step until this much memory is free")
     a = ap.parse_args()
@@ -262,7 +263,7 @@ def main():
         threads = ["--test-threads", a.threads]
         skip = [w for m in ("rules::", "nnue", "syzygy", "datagen") for w in ("--skip", m)]
         groups = {"intents": ["rules::"], "today": ["--ignored", "rules::today::"], "others": skip}
-        results = {g: verdict(binary, [*args, *threads], a.work, a.timeout) for g, args in groups.items()}
+        results = {g: verdict(binary, [*groups[g], *threads], a.work, a.timeout) for g in a.groups.split(",")}
         if name == "none":
             if any(caught for caught, _ in results.values()):
                 print(f"The tests fail without a fault: {results}")

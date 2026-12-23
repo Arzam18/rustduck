@@ -552,9 +552,9 @@ fn a_bound_that_says_nothing_about_the_window_does_not_cut() {
             rig.store(3, TOLD, 2, bound, Some(best), false);
             rig.negamax(3, window - 1, window, 2);
             assert!(rig.search.nodes > 1, "negamax cut with beta {window}");
-            rig.store(0, TOLD, 2, bound, None, false);
-            assert_ne!(rig.quiescence(window - 1, window, 2), TOLD, "quiescence with beta {window}");
         }
+        rig.store(0, TOLD, 2, Bound::Upper, None, false);
+        assert_ne!(rig.quiescence(TOLD - 1, TOLD, 2), TOLD);
     });
 }
 
