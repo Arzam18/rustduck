@@ -1317,7 +1317,8 @@ pub(crate) fn handle_go(cmd: &str, board: &mut Board, engine: &mut EngineState) 
     let (soft_ms, deadline) = if infinite {
         (None, None)
     } else if let Some(ms) = movetime {
-        (None, Some(Instant::now() + Duration::from_millis(ms.max(1))))
+        let ms = ms.saturating_sub(engine.move_overhead).max(1);
+        (None, Some(Instant::now() + Duration::from_millis(ms)))
     } else if let Some(t) = time_left {
         let (soft, hard) = clock_limits(
             t,
