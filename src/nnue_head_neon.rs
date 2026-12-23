@@ -20,13 +20,6 @@
 use super::*;
 use std::arch::aarch64::*;
 
-/// Appends the chunks `base + i` of the set bits `i` of `mask` (16 bits).
-#[inline(always)]
-fn push16(nnz: &mut [u16; NNZ_BUF], n: usize, base: usize, mask: u32) -> usize {
-    let n = push8(nnz, n, base, mask);
-    push8(nnz, n, base + 8, mask >> 8)
-}
-
 /// `acc += Σ_j a[4l+j] * b[4l+j]` per u32 lane.
 #[inline(always)]
 unsafe fn udot(mut acc: uint32x4_t, a: uint8x16_t, b: uint8x16_t) -> uint32x4_t {
@@ -165,18 +158,56 @@ unsafe fn chunk_bytes(x: [uint8x16_t; 4]) -> uint8x16_t {
     unsafe { vpmaxq_u8(vpmaxq_u8(x[0], x[1]), vpmaxq_u8(x[2], x[3])) }
 }
 
-/// The nonzero-chunk list from `chunk_bytes`, 16 chunks per vector.
+/// For each byte, the positions of its set bits packed first, one per byte.
+static BIT_LIST: [u64; 256] = {
+    let mut t = [0u64; 256];
+    let mut m = 0;
+    while m < 256 {
+        let (mut bit, mut n) = (0, 0);
+        while bit < 8 {
+            if m >> bit & 1 == 1 {
+                t[m] |= bit << (8 * n);
+                n += 1;
+            }
+            bit += 1;
+        }
+        m += 1;
+    }
+    t
+};
+
+/// The nonzero-chunk list (from entry `n` on) of 16 chunks per vector of `m`
+/// (`chunk_bytes`), numbered from `base`: 64 chunks at a time, whose eight
+/// parts all know at once where they go, from the running sum of the bit
+/// counts that one multiplication gives.
 #[inline(always)]
 unsafe fn list(m: &[uint8x16_t; HALF / 64], nnz: &mut [u16; NNZ_BUF], mut n: usize, base: usize) -> usize {
-    // SAFETY: NEON is baseline.
+    const { assert!(HALF / 64 % 4 == 0) };
+    debug_assert!(n + HALF / 4 <= CHUNKS);
+    // SAFETY: at most HALF / 4 entries are added to n <= CHUNKS - HALF / 4, and
+    // the last store ends at most 8 entries past them: NNZ_BUF = CHUNKS + 8.
     unsafe {
         let bits = vreinterpretq_u8_u64(vdupq_n_u64(0x8040_2010_0804_0201));
-        for (j, &m) in m.iter().enumerate() {
-            let b = vandq_u8(vtstq_u8(m, m), bits);
-            let b = vpaddq_u8(b, b);
-            let b = vpaddq_u8(b, b);
-            let b = vpaddq_u8(b, b);
-            n = push16(nnz, n, base + 16 * j, vgetq_lane_u16::<0>(vreinterpretq_u16_u8(b)) as u32);
+        let (mut from, eight) = (vdupq_n_u16(base as u16), vdupq_n_u16(8));
+        let to = nnz.as_mut_ptr();
+        for m in m.chunks_exact(4) {
+            let b = |k: usize| vandq_u8(vtstq_u8(m[k], m[k]), bits);
+            let v = vpaddq_u8(vpaddq_u8(b(0), b(1)), vpaddq_u8(b(2), b(3)));
+            let v = vpaddq_u8(v, v);
+            let mask = vgetq_lane_u64::<0>(vreinterpretq_u64_u8(v));
+            let count = vgetq_lane_u64::<0>(vreinterpretq_u64_u8(vcntq_u8(v)));
+            // Byte k: the entries of parts 0..=k, at most 64.
+            let ends = count.wrapping_mul(0x0101_0101_0101_0101);
+            let starts = ends << 8;
+            macro_rules! part {
+                ($($k:literal)*) => {$(
+                    let l = vcreate_u8(BIT_LIST[(mask >> (8 * $k)) as usize & 0xFF]);
+                    vst1q_u16(to.add(n + ((starts >> (8 * $k)) as usize & 0xFF)), vaddw_u8(from, l));
+                    from = vaddq_u16(from, eight);
+                )*};
+            }
+            part!(0 1 2 3 4 5 6 7);
+            n += (ends >> 56) as usize;
         }
         n
     }
