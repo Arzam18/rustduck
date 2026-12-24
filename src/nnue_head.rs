@@ -1877,6 +1877,7 @@ pub(crate) mod kernels {
                     _mm256_cvtepi8_epi16(_mm_loadu_si128((*$r as *const T as *const u8).add($o) as *const __m128i))
                 };
             }
+            const LOOK_AHEAD: usize = 256;
             // Paired rows (`I8x4Pair`): one list of (added, subtracted) rows, the
             // shorter side filled up with the zero row, so each walk is one loop.
             let mut pairs = [std::mem::MaybeUninit::<[*const u8; 2]>::uninit(); 64];
@@ -1884,10 +1885,14 @@ pub(crate) mod kernels {
             assert!(m <= pairs.len());
             for (k, p) in pairs[..m].iter_mut().enumerate() {
                 let row = |r: &[&T]| r.get(k).map_or_else(|| T::zero_row() as *const T, |&r| r as *const T) as *const u8;
-                p.write([row(adds), row(subs)]);
+                for &r in p.write([row(adds), row(subs)]).iter() {
+                    // The lines the look-ahead below is too late for.
+                    for o in (0..LOOK_AHEAD).step_by(64) {
+                        _mm_prefetch::<_MM_HINT_T0>(r.wrapping_add(o) as *const i8);
+                    }
+                }
             }
             let pairs = std::slice::from_raw_parts(pairs.as_ptr().cast::<[*const u8; 2]>(), m);
-            const LOOK_AHEAD: usize = 256;
             let by4 = _mm256_set1_epi16(i16::from_le_bytes([4, -4i8 as u8]));
             // The `$q`-th 32 bytes of a pair of rows, as `ftp::x86::pairs256`.
             // Written out for each `$q`: as a loop it was unrolled in some
@@ -1908,11 +1913,13 @@ pub(crate) mod kernels {
                     for &[a, s] in pairs {
                         // Ask for each row's lines two steps ahead: with a dozen
                         // rows at once the hardware prefetcher keeps up on Zen 5
-                        // but not on Intel servers. Past a row's end it is a
-                        // harmless hint.
-                        for r in [a, s] {
-                            _mm_prefetch::<_MM_HINT_T0>(r.wrapping_add(2 * i + LOOK_AHEAD) as *const i8);
-                            _mm_prefetch::<_MM_HINT_T0>(r.wrapping_add(2 * i + LOOK_AHEAD + 64) as *const i8);
+                        // but not on Intel servers. Not past the row's end:
+                        // that would fetch lines of a row nobody asked for.
+                        if 2 * i + LOOK_AHEAD < H {
+                            for r in [a, s] {
+                                _mm_prefetch::<_MM_HINT_T0>(r.wrapping_add(2 * i + LOOK_AHEAD) as *const i8);
+                                _mm_prefetch::<_MM_HINT_T0>(r.wrapping_add(2 * i + LOOK_AHEAD + 64) as *const i8);
+                            }
                         }
                         let (a, s) = (a.add(2 * i), s.add(2 * i));
                         pair!(d, a, s, 0 1 2 3);
