@@ -1,0 +1,166 @@
+name: Build Rustduck Android ARM64
+
+on:
+  workflow_dispatch:
+    inputs:
+      nnue_sha256:
+        description: "Optional SHA-256 of net/nnue.bin (leave empty to use the checked-in network as-is)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rustduck-android-arm64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Android Bionic ARM64 (NEON + runtime DotProd)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust and Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android NDK r27c
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools ndk;27.2.12479018'
+
+      - name: Validate embedded NNUE network
+        env:
+          EXPECTED_SHA256: ${{ inputs.nnue_sha256 }}
+        run: |
+          set -euo pipefail
+          NET="net/nnue.bin"
+          if [[ ! -s "$NET" ]]; then
+            echo "::error::Missing $NET. src/main.rs embeds this exact file with include_bytes!; restore the matching Rustduck NNUE network before building."
+            exit 1
+          fi
+          bytes=$(wc -c < "$NET" | tr -d ' ')
+          echo "Embedded NNUE present: $NET ($bytes bytes)"
+          sha256sum "$NET"
+          if [[ -n "${EXPECTED_SHA256:-}" ]]; then
+            printf '%s  %s\n' "$EXPECTED_SHA256" "$NET" | sha256sum --check --status || {
+              echo "::error::NNUE SHA-256 does not match nnue_sha256 input."
+              exit 1
+            }
+            echo "NNUE SHA-256 verified."
+          fi
+
+      - name: Configure NDK linker (Android API 24)
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [[ -z "$SDK_ROOT" ]]; then
+            echo "::error::Android SDK root was not provided by setup-android."
+            exit 1
+          fi
+          NDK="$SDK_ROOT/ndk/27.2.12479018"
+          TOOLBIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          LINKER="$TOOLBIN/aarch64-linux-android24-clang"
+          test -x "$LINKER"
+          test -x "$TOOLBIN/llvm-readelf"
+          test -x "$TOOLBIN/llvm-objdump"
+          {
+            echo "ANDROID_NDK_HOME=$NDK"
+            echo "RUSTDUCK_NDK_TOOLBIN=$TOOLBIN"
+            echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$LINKER"
+          } >> "$GITHUB_ENV"
+          echo "$TOOLBIN" >> "$GITHUB_PATH"
+          "$LINKER" --version | head -n 1
+
+      - name: Build Android ARM64 release
+        env:
+          # Keep the whole binary at the AArch64/NEON baseline. Rustduck's
+          # NNUE head dispatches SDOT only after runtime DotProd detection.
+          RUSTFLAGS: >-
+            -C link-arg=-Wl,-z,max-page-size=16384
+            -C link-arg=-Wl,-z,common-page-size=16384
+        run: |
+          set -euo pipefail
+          cargo build --locked --release --target aarch64-linux-android
+
+      - name: Verify Android ELF and emitted SIMD instructions
+        run: |
+          set -euo pipefail
+          BIN="target/aarch64-linux-android/release/rustduck"
+          test -s "$BIN"
+          file "$BIN"
+
+          "$RUSTDUCK_NDK_TOOLBIN/llvm-readelf" -hW "$BIN" > build-elf-header.txt
+          "$RUSTDUCK_NDK_TOOLBIN/llvm-readelf" -lW "$BIN" > build-elf-program-headers.txt
+          "$RUSTDUCK_NDK_TOOLBIN/llvm-readelf" -dW "$BIN" > build-elf-dynamic.txt
+
+          grep -qE 'Machine:.*AArch64' build-elf-header.txt || {
+            echo "::error::Output is not an AArch64 ELF."
+            exit 1
+          }
+          grep -qE 'Type:.*DYN' build-elf-header.txt || {
+            echo "::error::Output is not a PIE/shared-object ELF (expected Android PIE)."
+            exit 1
+          }
+          grep -Fq '/system/bin/linker64' build-elf-program-headers.txt || {
+            echo "::error::Android ARM64 interpreter /system/bin/linker64 is missing."
+            exit 1
+          }
+          awk '/LOAD/ { seen=1; if ($NF != "0x4000") bad=1 } END { exit (!seen || bad) }' build-elf-program-headers.txt || {
+            echo "::error::One or more PT_LOAD segments are not 16 KiB aligned."
+            exit 1
+          }
+
+          "$RUSTDUCK_NDK_TOOLBIN/llvm-objdump" -d "$BIN" > build-android-disassembly.txt
+          if ! grep -Eqi '[[:space:]](add|sub|smax|smin|smlal|sqrdmulh|uaddlv)[[:space:]]+v[0-9]+' build-android-disassembly.txt; then
+            echo "::error::Expected AArch64 NEON vector instructions were not found."
+            exit 1
+          fi
+          if ! grep -Eqi '[[:space:]]sdot[[:space:]]+v[0-9]+' build-android-disassembly.txt; then
+            echo "::error::Rustduck's guarded DotProd SDOT kernel was not found in the executable."
+            exit 1
+          fi
+
+          echo "Android AArch64 PIE verified."
+          echo "NEON instructions verified."
+          echo "SDOT kernel present; runtime dispatch decides whether the device may execute it."
+
+      - name: Package binary and build information
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^version *= *"\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          BASE="rustduck-${VERSION}-android-arm64-neon-runtime-dotprod"
+          mkdir -p dist
+          install -m 755 target/aarch64-linux-android/release/rustduck "dist/$BASE"
+          {
+            echo "Engine: Rustduck $VERSION"
+            echo "Target: aarch64-linux-android"
+            echo "Minimum Android API: 24 (NDK r27c 27.2.12479018 linker)"
+            echo "Baseline: AArch64 NEON / AdvSIMD"
+            echo "DotProd: SDOT kernel included; guarded by runtime feature detection"
+            echo "NNUE: embedded from net/nnue.bin"
+            echo "ELF: Android PIE, /system/bin/linker64, 16 KiB PT_LOAD alignment"
+            echo "RUSTFLAGS: 16 KiB max-page-size and common-page-size linker options"
+            echo "Source revision: $GITHUB_SHA"
+          } > "dist/$BASE.BUILD-INFO.txt"
+          (cd dist && sha256sum "$BASE" > "$BASE.SHA256SUM")
+          cat "dist/$BASE.BUILD-INFO.txt"
+
+      - name: Upload Android ARM64 binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rustduck-Android-ARM64-NEON-runtime-DotProd
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 9
