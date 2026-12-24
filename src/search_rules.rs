@@ -997,6 +997,21 @@ fn quiescence_never_stands_pat_when_mated_and_may_decline_captures_otherwise() {
     });
 }
 
+/// Stand pat or a draw in hand may narrow the window, nothing may widen it.
+#[test]
+fn a_quiescence_child_gets_no_wider_a_window_than_its_parent_has() {
+    every_node(|t, id, n| {
+        if n.kind != Kind::Quiescence {
+            return false;
+        }
+        for child in n.children.iter().map(|&c| &t.nodes[c]) {
+            assert!(child.alpha >= -n.beta && child.beta <= -n.alpha, "({}, {}) below {}", child.alpha, child.beta, t.at(id));
+            assert!(child.alpha < child.beta, "{}", t.at(id));
+        }
+        !n.children.is_empty()
+    });
+}
+
 // ---- Move picker -----------------------------------------------------------
 
 #[test]
@@ -1036,6 +1051,63 @@ fn an_illegal_table_move_is_never_played() {
 
 // ---- What the search learns ------------------------------------------------
 
+/// Signs and sides only: how much is learnt, and by which moves, is free.
+#[test]
+fn a_cutoff_never_rewards_a_failed_move_or_blames_its_own() {
+    big_stack(|| {
+        let mut rig = Rig::new(QUIET);
+        let (mut quiets, mut captures) = (0, 0);
+        for (fen, _) in POSITIONS {
+            rig.set(fen);
+            for first in rig.legal() {
+                let start = |rig: &mut Rig| {
+                    rig.set(fen);
+                    rig.make(first);
+                };
+                start(&mut rig);
+                if rig.board.is_in_check(rig.board.side_to_move) {
+                    continue;
+                }
+                // One ply deep, so that no other node of this side learns.
+                let best = rig.negamax(1, -INF, INF, 3);
+                start(&mut rig);
+                let nodes = record(|| {
+                    rig.negamax(1, best - 200, best, 3);
+                });
+                let t = Tree { name: fen.into(), nodes };
+                let mut failed: Vec<Move> = t.parts(0).tried.iter().map(|m| m.mv).collect();
+                let (board, engine) = (&rig.board, &rig.engine);
+                let side = board.side_to_move;
+                // A reply is remembered for the side that made it.
+                assert!(counter_move_for(engine, side.opposite(), Some(first)).is_none(), "{} in {fen}", move_to_uci(first));
+                let Some(cutter) = failed.pop().filter(|_| t.nodes[0].score >= best) else { continue };
+                let maps = node_threat_maps(board, &engine.search_params);
+                let threats = history_threats(&maps, &engine.search_params);
+                let learnt = |mv: Move| {
+                    if is_capture_move(board, mv) {
+                        (capture_history_score(engine, side, board, mv), 0)
+                    } else {
+                        (history_score(&engine.history, side, threats, mv), continuation_history_score(engine, board, Some(first), mv))
+                    }
+                };
+                // Two pieces of a kind that go to the same square share a slot.
+                let slot = |mv: Move| (mover_kind(board, mv), mv.to());
+                let what = |mv: Move| format!("{} after the cutoff by {} in {fen}", move_to_uci(mv), move_to_uci(cutter));
+                for &mv in failed.iter().filter(|&&mv| slot(mv) != slot(cutter)) {
+                    let (a, b) = learnt(mv);
+                    assert!(a <= 0 && b <= 0, "rewarded: {}", what(mv));
+                    *(if is_capture_move(board, mv) { &mut captures } else { &mut quiets }) += 1;
+                }
+                if failed.iter().all(|&mv| slot(mv) != slot(cutter)) {
+                    let (a, b) = learnt(cutter);
+                    assert!(a >= 0 && b >= 0, "blamed: {}", what(cutter));
+                }
+            }
+        }
+        assert!(quiets > 0 && captures > 0);
+    });
+}
+
 #[test]
 fn history_stays_bounded_and_follows_the_last_results() {
     let mut h = 0i16;
@@ -1056,6 +1128,9 @@ fn the_correction_moves_the_eval_towards_an_exact_result_and_ignores_mates() {
     big_stack(|| {
         let mut rig = Rig::new(QUIET);
         let idx = CorrIdx::new(&rig.board, None);
+        rig.board.side_to_move = rig.board.side_to_move.opposite();
+        let other_side = CorrIdx::new(&rig.board, None);
+        rig.board.side_to_move = rig.board.side_to_move.opposite();
         let quiet = parse_uci_move(&mut rig.board, "a2a3");
         for (result, effect) in [(200, 1), (-200, -1), (-mated(9), 0), (mated(9), 0)] {
             let Rig { board, engine, .. } = &mut rig;
@@ -1064,6 +1139,8 @@ fn the_correction_moves_the_eval_towards_an_exact_result_and_ignores_mates() {
                 update_correction(engine, board, &idx, 8, result, quiet, 0, Bound::Exact);
             }
             assert_eq!(engine.corr.apply(&idx, 0).signum(), effect, "result {result}");
+            // What is good for one side is never good for the other.
+            assert!(engine.corr.apply(&other_side, 0) * result <= 0, "result {result} for the other side");
         }
     });
 }
