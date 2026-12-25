@@ -44,7 +44,7 @@ on:
         type: boolean
         default: false
       seed:
-        description: "fastchess -srand base (each shard appends its index). Empty = the run id. Two runs with the same seed, anchors, tc and games_per_anchor play the same openings and colours per shard (scripts/ladder_delta.py)"
+        description: "fastchess -srand base (each shard appends its index and a number from its anchor's name). Empty = the run id. Two runs with the same seed, anchors, tc and games_per_anchor play the same openings and colours per shard (scripts/ladder_delta.py)"
         default: ""
       engine_ref:
         description: "Git ref or sha to build as the tested rustduck. Empty = the dispatched ref"
@@ -380,6 +380,10 @@ jobs:
           fi
           # OPTIONS is intentionally unquoted: it holds space-separated option.X=Y words.
           ownbook=(); [ "$TESTED" = rustduck ] && ownbook=(option.OwnBook=false)
+          # Each anchor its own openings: with one seed for all, every anchor played the same 100
+          # openings and the games were less independent than the printed error assumes (25 Dec 2026).
+          SEED="$SEED$(printf '%05d' $(( $(printf %s "$NAME" | cksum | cut -d' ' -f1) % 100000 )))"
+          echo "openings seed $SEED"
           engines/fastchess \
             -engine cmd="engines/$TESTED" name="$TESTED" "${ownbook[@]}" "${rf_tb[@]}" \
             -engine cmd="engines/$NAME" name="$NAME" $OPTIONS "${anchor_tb[@]}" \
