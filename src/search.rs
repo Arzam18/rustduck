@@ -313,6 +313,8 @@ const ROOT_LMR_MIN_DEPTH: i32 = 5;
 const ROOT_LMR_MIN_INDEX: usize = 4;
 const ROOT_LMR_REDUCTION: i32 = 1;
 
+/// The late move reduction before any adjustment, by depth and move index, in
+/// 1/1024 ply (`tunables::LMR_ONE`).
 pub(crate) fn build_lmr_table() -> [[i32; LMR_MAX_MOVES]; LMR_MAX_DEPTH] {
     let mut table = [[0i32; LMR_MAX_MOVES]; LMR_MAX_DEPTH];
     for d in 1..LMR_MAX_DEPTH {
@@ -356,11 +358,11 @@ pub(crate) fn build_lmr_table() -> [[i32; LMR_MAX_MOVES]; LMR_MAX_DEPTH] {
                 }
                 result
             };
-            // Base reduction: ln(d) * ln(m) / 2.0
-            // Defaults 2000 / 500: ln d * ln m / 2.0 + 0.5 exactly (both divisions are exact).
+            // ln d * ln m / div + base, kept in 1/1024 ply: the terms added at
+            // the node could not tip the final rounding from a whole-ply table.
             let div = crate::tunables::lmr_table_div() as f64 / 1000.0;
             let base = crate::tunables::lmr_table_base() as f64 / 1000.0;
-            table[d][m] = (ln_d * ln_m / div + base) as i32;
+            table[d][m] = ((ln_d * ln_m / div + base) * crate::tunables::LMR_ONE as f64).round() as i32;
         }
     }
     table
@@ -713,6 +715,59 @@ fn apply_capture_history_delta(engine: &mut EngineState, side: Color, board: &Bo
 // shifts its threshold by capture history / tunables::capture_history_see_div():
 // a losing capture that has often cut is kept to a deeper SEE loss, one that
 // keeps failing is pruned sooner (at the default 64 the bound is worth 256 cp).
+
+/// What late move reductions look at for one quiet move.
+struct LateQuiet {
+    /// Deep and late enough for the extra term.
+    extra: bool,
+    gives_check: bool,
+    /// The refutation or history term, in 1/1024 ply.
+    history: i32,
+    cut_node: bool,
+    pv_node: bool,
+    /// The position was on the principal variation before (not a PV node now).
+    was_pv: bool,
+    improving: bool,
+    /// The move's static result already reaches (nearly) alpha.
+    near_alpha: bool,
+}
+
+impl LateQuiet {
+    /// The reduction in 1/1024 ply: `base`, the table's value, and every term
+    /// in the same unit. Rounded only by `whole_plies`.
+    #[inline(always)]
+    fn reduction(&self, base: i32, depth: i32, p: &SearchParams) -> i32 {
+        use crate::tunables as t;
+        let when = |on: bool, term: i32| if on { term } else { 0 };
+        let mut r = base;
+        r += when(self.extra, t::lmr_extra_1024());
+        // Quiet checks are more forcing than ordinary quiets, so they are
+        // reduced less rather than exempt.
+        r -= when(self.gives_check, t::lmr_check_1024());
+        r -= self.history;
+        // Node type: expected cut nodes reduce more, PV nodes less.
+        r += when(self.cut_node, p.lmr_cut_node_1024);
+        r -= when(self.pv_node, p.lmr_pv_node * t::LMR_ONE);
+        r += when(
+            !self.pv_node && !self.cut_node,
+            t::lmr_all_node_slope_1024() * (depth - t::lmr_all_node_min_depth()).max(0),
+        );
+        r -= when(self.was_pv, t::tt_pv_lmr_1024());
+        r += when(!self.improving, p.lmr_not_improving * t::LMR_ONE + t::lmr_not_improving_1024());
+        // This is where a reduction hides a fail high.
+        r -= when(self.near_alpha, t::lmr_child_eval_1024());
+        r
+    }
+}
+
+/// A reduction in 1/1024 ply as whole plies, leaving at least one ply to search
+/// (`max(0)`: LmrMinDepth = 1 allows depth-1 nodes).
+#[inline(always)]
+fn whole_plies(r: i32, depth: i32) -> i32 {
+    (r + crate::tunables::lmr_round_1024())
+        .div_euclid(crate::tunables::LMR_ONE)
+        .clamp(0, (depth - 2).max(0))
+}
 
 fn counter_move_for(engine: &EngineState, side: Color, prev_move: Option<Move>) -> Option<Move> {
     prev_move.and_then(|mv| engine.counter_moves[color_index(side)][mv.from() as usize][mv.to() as usize])
@@ -1667,7 +1722,7 @@ fn root_node_index(mv: Move) -> usize {
 /// (TmBasePct); the hard limit allows a few times that but never more than
 /// 4/5 of the usable clock.
 ///
-/// TmBasePct defaults to 107: the ladder analysis of 2026-12-10 (1760 games,
+/// TmBasePct went from 100 to 107 before the 24 Dec tune: the ladder analysis of 2026-12-10 (1760 games,
 /// 120+1) found our total think time per game 3-5% below the opponents'
 /// (145-170 s vs 147-178 s), and we finish long games with 14.6 s left vs
 /// their 10.7 s, with no time losses. 100 = the old allocation.
@@ -2179,7 +2234,8 @@ fn negamax_body(
             rep_stack.push(child_key);
             let null_idx_before = search.null_idx;
             search.null_idx = rep_stack.len() - 1;
-            let reduction = engine.search_params.null_reduction_base + depth / engine.search_params.null_reduction_depth_div;
+            let p = &engine.search_params;
+            let reduction = (p.null_reduction_base_1024 + depth * p.null_reduction_depth_1024) / crate::tunables::LMR_ONE;
             let score = -negamax(
                 board,
                 depth - 1 - reduction,
@@ -2652,69 +2708,34 @@ fn negamax_body(
             {
                 let d = (depth as usize).min(LMR_MAX_DEPTH - 1);
                 let m = idx.min(LMR_MAX_MOVES - 1);
-                // Fractional: 1/1024 ply (tunables::LMR_ONE), rounded once below.
-                let mut r = engine.lmr_table[d][m] * crate::tunables::LMR_ONE;
-                if depth >= engine.search_params.lmr_extra_depth && idx >= engine.search_params.lmr_extra_move_index {
-                    r += crate::tunables::lmr_extra_1024();
-                }
-                // Quiet checks are more forcing than ordinary quiets, so they
-                // are reduced one ply less rather than exempt from LMR.
-                if gives_check {
-                    r -= crate::tunables::lmr_check_1024();
-                }
-                // Killers and the counter-move reduce LmrPriority1024 less, as
-                // before. Every other quiet gets a continuous history term in
-                // place of the old step (LmrPriority1024 off when main or
-                // continuation history was > 0): r -= LmrHistOffset1024 +
-                // (main + cont history) * LmrHistMul1024 / HIST_UNIT. The
-                // defaults are an OLS fit of that step on the history sum over
-                // 935k LMR'd non-killer quiets (bench at depth 15: mean step
-                // 172/1024, offset 293, slope 1067 per HIST_UNIT; rounded to
-                // 288 and 1024), so the mean reduction matches the old step at
-                // depth ~15; shallower searches (smaller histories) reduce
-                // somewhat less on average. LmrHistContinuous = 0 restores the
-                // old step exactly.
-                if prune_exempt {
-                    r -= crate::tunables::lmr_priority_1024();
+                // Killers and the counter-move are reduced LmrPriority1024 less,
+                // and so are quiets with positive main or continuation history.
+                // LmrHistContinuous = 1 replaces that history step by
+                // LmrHistOffset1024 + (main + cont history) * LmrHistMul1024 / HIST_UNIT,
+                // an OLS fit of the step on the history sum over 935k late quiets.
+                let history = if prune_exempt {
+                    crate::tunables::lmr_priority_1024()
                 } else if crate::tunables::lmr_hist_continuous() != 0 {
-                    r -= crate::tunables::lmr_hist_offset_1024()
-                        + coupled_history * crate::tunables::lmr_hist_mul_1024() / HIST_UNIT;
+                    crate::tunables::lmr_hist_offset_1024()
+                        + coupled_history * crate::tunables::lmr_hist_mul_1024() / HIST_UNIT
                 } else if quiet_history > 0 || quiet_continuation > 0 {
-                    r -= crate::tunables::lmr_priority_1024();
-                }
-                // Node type: expected cut nodes reduce more, PV nodes less.
-                if cut_node {
-                    r += engine.search_params.lmr_cut_node * crate::tunables::LMR_ONE;
-                }
-                if pv_node {
-                    r -= engine.search_params.lmr_pv_node * crate::tunables::LMR_ONE;
-                }
-                if !pv_node && !cut_node {
-                    r += crate::tunables::lmr_all_node_slope_1024()
-                        * (depth - crate::tunables::lmr_all_node_min_depth()).max(0);
-                }
-                // Positions that were on the PV earlier reduce less
-                // (TtPvLmr1024, 0 = off).
-                if tt_pv && !pv_node {
-                    r -= crate::tunables::tt_pv_lmr_1024();
-                }
-                // Reduce more when our static eval is not improving.
-                if !improving {
-                    r += engine.search_params.lmr_not_improving * crate::tunables::LMR_ONE + crate::tunables::lmr_not_improving_1024();
-                }
-                // A move whose static result already reaches (nearly) alpha is
-                // where a reduction hides a fail high: reduce it one ply less.
-                // The child evaluates itself from the same cache entry anyway.
-                if !gives_check
-                    && -engine.eval_cache.eval(board, child_key) > alpha - crate::tunables::lmr_child_eval_margin()
-                {
-                    r -= crate::tunables::lmr_child_eval_1024();
-                }
-                // Round once; with whole-ply terms any offset in 0..1024 is exact.
-                let r = (r + crate::tunables::lmr_round_1024()).div_euclid(crate::tunables::LMR_ONE);
-                // `max(0)`: with LmrMinDepth = 1 (inside the UCI and SPSA
-                // ranges) a depth-1 node gives clamp(0, -1), which panics.
-                r.clamp(0, (depth - 2).max(0))
+                    crate::tunables::lmr_priority_1024()
+                } else {
+                    0
+                };
+                let late = LateQuiet {
+                    extra: depth >= engine.search_params.lmr_extra_depth && idx >= engine.search_params.lmr_extra_move_index,
+                    gives_check,
+                    history,
+                    cut_node,
+                    pv_node,
+                    was_pv: tt_pv && !pv_node,
+                    improving,
+                    // The child evaluates itself from the same cache entry anyway.
+                    near_alpha: !gives_check
+                        && -engine.eval_cache.eval(board, child_key) > alpha - crate::tunables::lmr_child_eval_margin(),
+                };
+                whole_plies(late.reduction(engine.lmr_table[d][m], depth, &engine.search_params), depth)
             } else if !quiet
                 && crate::tunables::lmr_capture_1024() > 0
                 && !in_check
@@ -2725,15 +2746,14 @@ fn negamax_body(
             {
                 let d = (depth as usize).min(LMR_MAX_DEPTH - 1);
                 let m = idx.min(LMR_MAX_MOVES - 1);
-                let mut r = engine.lmr_table[d][m] * crate::tunables::lmr_capture_1024();
+                let mut r = engine.lmr_table[d][m] * crate::tunables::lmr_capture_1024() / crate::tunables::LMR_ONE;
                 if gives_check {
                     r -= crate::tunables::lmr_check_1024();
                 }
                 if cut_node {
-                    r += engine.search_params.lmr_cut_node * crate::tunables::LMR_ONE;
+                    r += engine.search_params.lmr_cut_node_1024;
                 }
-                let r = (r + crate::tunables::lmr_round_1024()).div_euclid(crate::tunables::LMR_ONE);
-                r.clamp(0, (depth - 2).max(0))
+                whole_plies(r, depth)
             } else {
                 0
             };
@@ -3196,8 +3216,8 @@ fn capture_stage_score_from_see(board: &Board, mv: Move, see_score: i32) -> i32 
     }
 }
 
-/// Mailbox-scan SEE (the see-fix scalar version), kept only as the
-/// reference for the differential test of the bitboard `see` below.
+/// Mailbox-scan SEE by recursive minimax: slow and simple, the reference for
+/// the tests of the bitboard `see` and `see_ge` below.
 #[cfg(test)]
 mod see_reference {
     use super::*;
@@ -3379,48 +3399,22 @@ mod see_reference {
             .map(|p| piece_value(p) - piece_value(PieceType::Pawn))
             .unwrap_or(0);
 
-        let mut gain = [0i32; 32];
-        let mut depth = 0usize;
-        gain[0] = captured_value + promo_delta;
+        captured_value + promo_delta - best_recapture(&squares, occ, mv.to(), board.side_to_move.opposite())
+    }
 
-        let mut side = board.side_to_move.opposite();
-        let target = mv.to();
-        let mut occupant_value = piece_value(placed.kind);
-
-        loop {
-            depth += 1;
-            if depth >= gain.len() {
-                depth -= 1;
-                break;
-            }
-
-            // No recapture: gain[depth] was never written, so step back to the
-            // last real entry before unwinding (otherwise the stale 0 clamps the
-            // previous capture's gain to <= 0).
-            let Some((from, attacker)) = least_valuable_attacker(&squares, occ, target, side) else {
-                depth -= 1;
-                break;
-            };
-
-            gain[depth] = occupant_value - gain[depth - 1];
-
-            squares[from as usize] = None;
-            occ &= !(1u64 << from);
-            squares[target as usize] = Some(attacker);
-            occupant_value = piece_value(attacker.kind);
-            side = side.opposite();
-
-            if gain[depth].max(-gain[depth - 1]) < 0 {
-                break;
-            }
-        }
-
-        while depth > 0 {
-            gain[depth - 1] = -std::cmp::max(-gain[depth - 1], gain[depth]);
-            depth -= 1;
-        }
-
-        gain[0]
+    /// The most `side` can win by capturing on `target` with its least
+    /// valuable attacker, or by leaving it alone (0). Plain minimax: nothing
+    /// is cut short, so the size is right and not only the sign.
+    fn best_recapture(squares: &[Option<Piece>; 64], occ: u64, target: u8, side: Color) -> i32 {
+        let Some((from, attacker)) = least_valuable_attacker(squares, occ, target, side) else {
+            return 0;
+        };
+        let taken = piece_value(squares[target as usize].unwrap().kind);
+        let mut after = *squares;
+        after[from as usize] = None;
+        after[target as usize] = Some(attacker);
+        let reply = best_recapture(&after, occ & !(1u64 << from), target, side.opposite());
+        (taken - reply).max(0)
     }
 }
 
@@ -3524,9 +3518,14 @@ fn see(board: &Board, mv: Move) -> i32 {
         .map(|p| piece_value(p) - piece_value(PieceType::Pawn))
         .unwrap_or(0);
 
-    let mut gain = [0i32; 32];
-    let mut depth = 0usize;
-    gain[0] = captured_value + promo_delta;
+    // `gain`: what the side that just captured has won if the swap ends here.
+    // Either side may stop before any capture, so this is a minimax along one
+    // line, kept as a window seen from the side that just captured: `best` is
+    // the most it can still get, `sure` what an earlier stop already gives it.
+    let mut gain = captured_value + promo_delta;
+    let mut best = gain;
+    let mut sure = -i32::MAX;
+    let mut flipped = false;
 
     let pc = &board.bb.pieces;
     let t = mv.to() as usize;
@@ -3543,31 +3542,27 @@ fn see(board: &Board, mv: Move) -> i32 {
     let mut occupant_value = piece_value(placed_kind);
 
     loop {
-        depth += 1;
-        if depth >= gain.len() {
-            depth -= 1;
-            break;
-        }
-
         // Pieces already used (and the captured en-passant pawn / mover)
         // are no longer in `occ`.
         attackers &= occ;
         let c = color_index(side);
         let mine = attackers & board.bb.occ[c];
-        // No recapture: gain[depth] was never written, so step back to the
-        // last real entry before unwinding (otherwise the stale 0 clamps the
-        // previous capture's gain to <= 0).
         if mine == 0 {
-            depth -= 1;
             break;
         }
 
         // Once a recapture exists its gain depends on the occupant, not
         // the recapturing piece. Only pick that piece for a further swap.
-        gain[depth] = occupant_value - gain[depth - 1];
-        if gain[depth].max(-gain[depth - 1]) < 0 {
+        gain = occupant_value - gain;
+        // This capture wins its side no more than an earlier choice already
+        // gives it, and the replies can only lower it: the rest cannot
+        // change the result. (Stopping because the sign is settled would
+        // return a wrong size.)
+        if gain <= -best {
             break;
         }
+        (best, sure) = (gain.min(-sure), -best);
+        flipped = !flipped;
 
         let (bit, value) = least_valuable(mine, &pc[c], t);
         occ &= !bit;
@@ -3579,17 +3574,12 @@ fn see(board: &Board, mv: Move) -> i32 {
         side = side.opposite();
     }
 
-    while depth > 0 {
-        gain[depth - 1] = -std::cmp::max(-gain[depth - 1], gain[depth]);
-        depth -= 1;
-    }
-
-    gain[0]
+    if flipped { -best } else { best }
 }
 
 /// Thresholded SEE: returns `see(board, mv) >= threshold` while building only
-/// as much of the swap list as the answer needs. The unwound `see` value is
-/// `min(gain[d], -A[d + 1])` at each ply, so the test alternates between
+/// as much of the swap list as the answer needs. The value at each ply is
+/// `min(gain[d], -A[d + 1])`, so the test alternates between
 /// `gain >= bound` and `gain <= bound`, flipping the bound's sign every ply.
 fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
     use crate::bitboard::{bishop_attacks, rook_attacks, KING_ATTACKS, KNIGHT_ATTACKS, PAWN_ATTACKERS};
@@ -3651,7 +3641,7 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
         | (rook_attacks(t, occ) & ortho_sliders);
 
     let mut side = board.side_to_move.opposite();
-    // Same maximum number of recaptures as the 32-entry full SEE.
+    // At most 31 pieces can recapture.
     for _ in 1..32 {
         attackers &= occ;
         let c = color_index(side);
@@ -3662,12 +3652,7 @@ fn see_ge(board: &Board, mv: Move, threshold: i32) -> bool {
             return !ge;
         }
 
-        // Match the full SEE stopping rule before selecting the next piece.
-        let previous = gain;
-        gain = occupant_value - previous;
-        if gain.max(-previous) < 0 {
-            return if ge { gain >= bound } else { gain <= bound };
-        }
+        gain = occupant_value - gain;
         if ge {
             if gain < bound {
                 return false;
@@ -3753,6 +3738,60 @@ mod rules;
 mod tests {
     use super::*;
     use std::thread;
+
+    const PLAIN: LateQuiet = LateQuiet {
+        extra: false, gives_check: false, history: 0, cut_node: false,
+        pv_node: false, was_pv: false, improving: true, near_alpha: false,
+    };
+
+    #[test]
+    fn lmr_terms_move_the_total_by_their_own_amount() {
+        use crate::tunables as t;
+        let p = SearchParams::default();
+        let table = build_lmr_table();
+        for (depth, m) in [(3, 3), (6, 11), (12, 20), (30, 40)] {
+            let base = table[depth][m];
+            // Expected all-nodes (neither cut nor PV node), PLAIN among them,
+            // carry a depth-scaled term of their own, 0 by default.
+            let all_node = t::lmr_all_node_slope_1024() * (depth as i32 - t::lmr_all_node_min_depth()).max(0);
+            assert_eq!(PLAIN.reduction(base, depth as i32, &p), base + all_node);
+            let r = |q: LateQuiet| q.reduction(base, depth as i32, &p) - base - all_node;
+            assert_eq!(r(LateQuiet { extra: true, ..PLAIN }), t::lmr_extra_1024());
+            assert_eq!(r(LateQuiet { gives_check: true, ..PLAIN }), -t::lmr_check_1024());
+            assert_eq!(r(LateQuiet { history: 77, ..PLAIN }), -77);
+            assert_eq!(r(LateQuiet { cut_node: true, ..PLAIN }) + all_node, p.lmr_cut_node_1024);
+            assert_eq!(r(LateQuiet { pv_node: true, ..PLAIN }) + all_node, -p.lmr_pv_node * 1024);
+            assert_eq!(r(LateQuiet { was_pv: true, ..PLAIN }), -t::tt_pv_lmr_1024());
+            assert_eq!(r(LateQuiet { improving: false, ..PLAIN }), p.lmr_not_improving * 1024 + t::lmr_not_improving_1024());
+            assert_eq!(r(LateQuiet { near_alpha: true, ..PLAIN }), -t::lmr_child_eval_1024());
+        }
+    }
+
+    /// A term of x / 1024 ply must change the whole-ply reduction for about
+    /// x in 1024 of the (depth, move) pairs. With the table rounded to whole
+    /// plies it changed all of them or none.
+    #[test]
+    fn lmr_small_terms_survive_the_rounding() {
+        let table = build_lmr_table();
+        let mut cells = 0;
+        let mut moved = [0; 3];
+        for depth in 6..40usize {
+            for m in 3..LMR_MAX_MOVES {
+                // Far from both clamps, so only the rounding is tested.
+                let base = table[depth][m] + 20 * 1024;
+                let plies = |r: i32| whole_plies(r, 64);
+                cells += 1;
+                for (k, x) in [crate::tunables::lmr_not_improving_1024(), 64, 512].into_iter().enumerate() {
+                    moved[k] += plies(base + x) - plies(base);
+                }
+            }
+        }
+        for (k, x) in [crate::tunables::lmr_not_improving_1024(), 64, 512].into_iter().enumerate() {
+            let expected = cells * x / 1024;
+            assert!((moved[k] - expected).abs() <= cells / 40, "term {x}: {} of {cells}, expected {expected}", moved[k]);
+        }
+    }
+
 
     #[test]
     fn clock_limits_honour_movestogo() {
@@ -4217,7 +4256,7 @@ mod tests {
                     castles += mv.is_castle() as usize;
                     eps += mv.is_en_passant() as usize;
                     promos += mv.promotion().is_some() as usize;
-                    let v = see(&board, mv);
+                    let v = see_reference::see(&board, mv);
                     for t in (-2000..=2000).step_by(25) {
                         assert_eq!(
                             see_ge(&board, mv, t),
@@ -4314,6 +4353,21 @@ mod tests {
         // Undefended QxP wins a pawn; pawn-defended QxP loses Q for P.
         assert_eq!(see_of("4k3/8/4p3/8/8/8/8/4QK2 w - - 0 1", "e1e6"), 100);
         assert_eq!(see_of("4k3/3p4/4p3/8/8/8/8/4QK2 w - - 0 1", "e1e6"), -800);
+    }
+
+    #[test]
+    fn see_keeps_the_size_when_a_side_declines() {
+        // Two pawns guard g5. After hxg5 White gains nothing by fxg5 fxg5
+        // and stops: the knight is gone, and no pawn came back for it.
+        let fen = "rnbqkbnr/pp1pp1p1/2p2p1p/8/1P3P2/7N/P1PPP1PP/RNBQKB1R w KQkq - 0 4";
+        assert_eq!(see_of(fen, "h3g5"), -piece_value(PieceType::Knight));
+        let mut board = Board::new();
+        board.set_fen(fen);
+        let mv = parse_uci_move(&mut board, "h3g5").unwrap();
+        assert!(see_ge(&board, mv, -320) && !see_ge(&board, mv, -319) && !see_ge(&board, mv, -295));
+        // QxQ, guarded by a knight, with our pawn behind: Black takes back
+        // and loses the knight, so the trade wins a knight, not nothing.
+        assert_eq!(see_of("4k3/8/1n6/3q4/4P3/8/8/3QK3 w - - 0 1", "d1d5"), 320);
     }
 
     #[test]
