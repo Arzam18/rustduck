@@ -57,8 +57,8 @@
       "elo1": 5,
       "shards": 18,
       "rounds_per_shard": 6,
-      "max_rounds_per_shard": 32,
-      "max_waves": 10
+      "max_rounds_per_shard": 24,
+      "max_waves": 24
     },
     "nonreg": {
       "tc": "10+0.1",
