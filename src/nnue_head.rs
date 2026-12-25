@@ -157,7 +157,9 @@ impl Merged {
 
     /// The split to use for `w1` (its `w` part goes to `w`), if any pays.
     fn new(w1: &W1Bucket, w: &mut W1Bucket) -> Option<Self> {
-        [4, 2].into_iter().map(|k| Self::split(k, w1, w)).find(|m| m.fix.iter().map(Vec::len).sum::<usize>() <= Self::MAX_FIX)
+        // By four only where it pays (`fewer_lines`; tests build both).
+        let by: &[usize] = if cfg!(test) || kernels::fewer_lines() { &[4, 2] } else { &[2] };
+        by.iter().map(|&k| Self::split(k, w1, w)).find(|m| m.fix.iter().map(Vec::len).sum::<usize>() <= Self::MAX_FIX)
     }
 
     /// The split of `w1` for `k` chunks at a time; its `w` part goes to `w`.
@@ -1499,6 +1501,27 @@ pub(crate) mod kernels {
     ) -> usize {
         // SAFETY: AVX2 is enabled; without STORE `out` is not used.
         unsafe { update_pw_body::<false, false, NA, NS, 0, T>(std::ptr::null_mut(), src, adds, subs, &OutW::ZERO, x, base, nnz, n).1 }
+    }
+
+    /// Whether to spare multiplications and cache lines at the price of more
+    /// bookkeeping: input chunks merged by four, finny entries and
+    /// accumulators written only when they look needed, finny entries
+    /// requested early. All of it plays the same. Time per node, 25 December
+    /// 2026: -2.6 +-0.2% on a Broadwell server, but on Zen 5 +1.7 +-0.2% with
+    /// the 256-bit kernels and +0.4 +-0.1% with the 512-bit ones. So: with the
+    /// 256-bit kernels, on CPUs not made by AMD.
+    /// `RUSTDUCK_FEWER_LINES=0` / `=1` overrides the CPU choice (tests).
+    #[inline(always)]
+    pub(crate) fn fewer_lines() -> bool {
+        static HAVE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *HAVE.get_or_init(|| {
+            pw512() == 0
+                && match crate::env_var("FEWER_LINES").ok().as_deref() {
+                    Some("0") => false,
+                    Some("1") => true,
+                    _ => amd_family() == 0,
+                }
+        })
     }
 
     /// Which 512-bit fused update to use: 0 = none (the 256-bit kernels),

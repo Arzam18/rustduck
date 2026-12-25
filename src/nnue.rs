@@ -1615,13 +1615,12 @@ fn diff_rows<'a, 'b, R: FtRow>(
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 const NEAR_ROWS: usize = 4;
 
-/// Whether refreshes near their entry leave it: not timed with the 512-bit
-/// kernel or on AArch64.
+/// Whether refreshes near their entry leave it: not timed on AArch64.
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 #[inline(always)]
 fn spares_entries() -> bool {
     #[cfg(target_arch = "x86_64")]
-    return head::kernels::pw512() == 0;
+    return head::kernels::fewer_lines();
     #[cfg(not(target_arch = "x86_64"))]
     false
 }
@@ -1983,7 +1982,7 @@ impl<L: Layout> NnueState<L> {
                 // entry, usually long gone from the near caches: without
                 // this it waits for that first, then for the rows.
                 #[cfg(target_arch = "x86_64")]
-                {
+                if head::kernels::fewer_lines() {
                     let e = self.cache.borrow().as_ptr().wrapping_add(pi * 2 * L::KB + slot.ctx[pi].slot()) as *const u8;
                     prefetch_row(e.wrapping_add(std::mem::offset_of!(CacheEntry, bb)));
                     prefetch_row(e);
@@ -2109,7 +2108,7 @@ struct Dst<'a> {
 #[inline(always)]
 fn unstored_kind(kind: u8) -> bool {
     #[cfg(target_arch = "x86_64")]
-    return head::SKIP && kind == ROW_PAIR32 && head::kernels::has_unstored::<I8x4Pair<32>>();
+    return head::SKIP && head::kernels::fewer_lines() && kind == ROW_PAIR32 && head::kernels::has_unstored::<I8x4Pair<32>>();
     #[cfg(not(target_arch = "x86_64"))]
     {
         let _ = kind;
