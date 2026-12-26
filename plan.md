@@ -13,6 +13,8 @@ detail to a new log file under `docs/archive/` rather than growing this one.
 
 [Codex audit, 26 December](docs/codex-audit-2026-12-26.md) gives reproductions for the Syzygy clock and UCI readiness bugs, checks the ladder and merge gates, and proposes two speed experiments.
 
+[Single-thread follow-up, 26 December](docs/one-cpu-2026-12-26.md) on 1.1 candidate `0172b9e0` found about 48% of cycles in evaluation on cache misses. The capture-key prototype showed no clear gain. At the next CPU speed pass, split accumulator updates, refreshes and activation on high-material positions before choosing a kernel to change.
+
 [Search efficiency roadmap, 21 December](docs/search-roadmap-2026-12-21.md) covers tree work, throughput, and the Clover checkpoints.
 
 **Before relying on an older "closed", "ruled out" or ceiling in this file, check the [claims audit, 22 December](docs/claims-audit-2026-12-22.md).**
