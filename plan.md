@@ -11,6 +11,8 @@ How changes are tested and merged: [`docs/development.md`](docs/development.md).
 **https://rustduck-dash.dev.duk.im**. Update this file whenever work starts, lands or is closed; add dated
 detail to a new log file under `docs/archive/` rather than growing this one.
 
+[Codex audit, 26 December](docs/codex-audit-2026-12-26.md) gives reproductions for the Syzygy clock and UCI readiness bugs, checks the ladder and merge gates, and proposes two speed experiments.
+
 [Search efficiency roadmap, 21 December](docs/search-roadmap-2026-12-21.md) covers tree work, throughput, and the Clover checkpoints.
 
 **Before relying on an older "closed", "ruled out" or ceiling in this file, check the [claims audit, 22 December](docs/claims-audit-2026-12-22.md).**
