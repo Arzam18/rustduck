@@ -1,0 +1,127 @@
+{
+ "openbench_test": "162",
+ "games": 24002,
+ "engine": "33205298f4e4a56e15b7ed5c748bb474c6a277aa",
+ "params": {
+  "AspirationWindow": {
+   "before": 21,
+   "tuned": 20.4442,
+   "z": -0.76,
+   "used": 20
+  },
+  "LmrTableDiv": {
+   "before": 1940,
+   "tuned": 1921.0961333333335,
+   "z": -0.52,
+   "used": 1920
+  },
+  "LmrTableBase": {
+   "before": -260,
+   "tuned": -249.1458,
+   "z": 0.74,
+   "used": -250
+  },
+  "LmrCutNode1024": {
+   "before": 2240,
+   "tuned": 2246.1192,
+   "z": 0.1,
+   "used": 2240
+  },
+  "LmrPriority1024": {
+   "before": 1040,
+   "tuned": 1012.7478,
+   "z": -0.6,
+   "used": 1016
+  },
+  "NmpBase1024": {
+   "before": 4608,
+   "tuned": 4711.4324,
+   "z": 0.81,
+   "used": 4704
+  },
+  "ReverseFutilityMarginD2": {
+   "before": 90,
+   "tuned": 94.0578,
+   "z": 1.01,
+   "used": 94
+  },
+  "ReverseFutilityMarginD3": {
+   "before": 249,
+   "tuned": 234.93293333333335,
+   "z": -1.71,
+   "used": 235
+  },
+  "FutilityMarginD1": {
+   "before": 75,
+   "tuned": 74.28880000000001,
+   "z": -0.26,
+   "used": 74
+  },
+  "SeeQuietMargin": {
+   "before": 17,
+   "tuned": 15.790000000000001,
+   "z": -1.66,
+   "used": 16
+  },
+  "SeMarginPerDepth16": {
+   "before": 28,
+   "tuned": 29.054000000000002,
+   "z": 0.83,
+   "used": 29
+  },
+  "SeDoubleMargin": {
+   "before": 48,
+   "tuned": 44.4182,
+   "z": -1.22,
+   "used": 44
+  },
+  "TtPvLmr1024": {
+   "before": 1024,
+   "tuned": 1104.2276,
+   "z": 1.76,
+   "used": 1104
+  },
+  "LmrFull1024": {
+   "before": 0,
+   "tuned": 27.569,
+   "z": 0.69,
+   "used": 0
+  },
+  "MarginFullPct": {
+   "before": 0,
+   "tuned": -7.887266666666666,
+   "z": -2.88,
+   "used": -8
+  },
+  "TmBasePct": {
+   "before": 120,
+   "tuned": 130.9745,
+   "z": 1.87,
+   "used": 131
+  },
+  "TmOpponentClockPct": {
+   "before": 25,
+   "tuned": 29.1279,
+   "z": 0.7,
+   "used": 29
+  },
+  "LmrChildEval1024": {
+   "before": 1056,
+   "tuned": 1168.1598000000001,
+   "z": 2.8,
+   "used": 1168
+  },
+  "LmrExtra1024": {
+   "before": 1143,
+   "tuned": 1109.8917999999999,
+   "z": -0.79,
+   "used": 1112
+  },
+  "NodeTmBase": {
+   "before": 168,
+   "tuned": 159.6234,
+   "z": -1.07,
+   "used": 160
+  }
+ }
+}
