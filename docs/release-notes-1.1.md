@@ -43,7 +43,7 @@ The short version is on the [release page](https://github.com/dukky/rustduck/rel
 - Memory: earlier prefetches, smaller attack tables, 2 MB pages for the network and its working memory.
 - Apple Silicon: NEON kernels and prefetches, 16% less time per position on an M3.
 - The `avx2` files are profile-guided builds.
-- Windows uses large pages if the account has the "Lock pages in memory" right; an `info string` says whether it got them.
+- Windows uses large pages if the account has been given the "Lock pages in memory" right (from an administrator account, also start it with "Run as administrator"); an `info string` says whether it got them.
 
 ## Fixes
 
