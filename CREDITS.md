@@ -25,6 +25,10 @@ If you believe something is missing or wrong, please open an issue.
   Björnsson and Tony Marsland ([wiki](https://www.chessprogramming.org/Multi-Cut)). Ours follows the common
   Stockfish-style form (search the node again without the table move), with the negative extension
   described [on TalkChess](https://talkchess.com/viewtopic.php?t=82750); see also the parameters below.
+- **Piece-square tables of the hand-written evaluation** (the fallback, `UseNNUE=false`; the network does not use
+  them): the first version's middlegame tables were those of Tomasz Michniewski's
+  [Simplified Evaluation Function](https://www.chessprogramming.org/Simplified_Evaluation_Function). Since
+  30 October 2026 the engine uses values fitted to our own positions, with those tables as the starting point.
 - **Static exchange evaluation**: the swap-list algorithm described on the
   [Chess Programming Wiki](https://www.chessprogramming.org/SEE_-_The_Swap_Algorithm).
 - **Threat-escape bonus** (quiets that take a piece away from a cheaper attacker are tried earlier): known from
@@ -38,12 +42,15 @@ If you believe something is missing or wrong, please open an issue.
 - **Transposition-table replacement**: the age-penalised, depth-preferred scheme is textbook. Its same-key slack of 4 plies
   matches Stockfish's value and was kept after our own Elo grid found 2 and 6 no better; its age weight
   (10) comes from that grid (see `docs/provenance-review.md`, items 2a-2c).
-- **Singular extension parameters**: the technique is textbook (see above). Its margin and minimum depth are
-  tuned by our own SPSA; its TT-depth requirement, verification depth, multi-cut return and negative
-  extension originally matched one public engine's code of about 2020 and were then measured one at a time
-  in our own grid: the verification depth changed and the other three were kept because no alternative
-  measured better; a later SPSA of ours then moved the margin and the TT-depth requirement
-  (`docs/provenance-review.md`, items 3d and 4l).
+- **Singular extension parameters**: the technique is textbook (see above). All six originally matched one
+  public engine's code of about 2020. In 1.1 two of them have moved by our own SPSA: the margin (from 2 to 1.81 cp per
+  ply of depth) and the minimum depth (from 8 to 7). The other four have their original values: TT-depth
+  requirement (3 plies), verification depth, multi-cut return and negative extension (1 ply). We measured these four
+  one at a time in our own grid. Rustduck 1.0 shipped the first two of the four changed; both changes were undone
+  after longer tests of the groups they belonged to (`docs/provenance-review.md`, items 3d, 4l, 5a, 5g and 5h).
+- **Double singular extension** (new in 1.1: two plies instead of one when every alternative is far worse): a publicly
+  described refinement used by several open-source engines (we have not established who first published it). Our limit on
+  such extensions along one line is our own, and the margin came from our own counts and tuning.
 - **Correction history** (learned corrections to the static eval, keyed by slices of the position): a
   publicly described technique used by several open-source engines (we have not established who first
   published it; corrections welcome). Our tables, update rule and SPSA-tuned weights are our own
@@ -55,6 +62,8 @@ If you believe something is missing or wrong, please open an issue.
   Methods we use that are common in current NNUE engines: king-bucketed and factorised inputs, clipped and
   squared-clipped activations (SCReLU), pairwise products of the accumulator halves, a sparse first layer, output
   buckets, and the accumulator refresh cache ("finny tables", generally attributed to Finn Eggers of Koivisto).
+  In 1.1 one of the 16 neurons of the first small layer goes straight to the output instead of a separate linear output;
+  that split is known from Stockfish's networks.
   Many of them are described with [Stockfish's nnue-pytorch](https://github.com/official-stockfish/nnue-pytorch/blob/master/docs/nnue.md).
 - **Material experts in the network's input layer** (after 1.0): the idea comes from the public write-ups of
   [Triumviratus](https://github.com/Tors3/Triumviratus) 8.0 (input weights chosen by the material on the board) and
