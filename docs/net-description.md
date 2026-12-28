@@ -24,7 +24,7 @@ Every fast evaluation (engine, card, trainers) stays hand-written and is compare
 | Change | In the description | By hand besides |
 |---|---|---|
 | Width of the relations, 256 or 512 | the `columns` of `relations` | engine: nothing (`rel.rs` reads it from the file); card: its kernel |
-| 1,024 columns instead of 1,536 | `columns`, and the columns of `pieces` and `relations` | engine: `H` and the neuron order (`netloop.py embed`); card: three rounds of 32 threads become two, in every kernel |
+| 1,024 columns instead of 1,536 | `columns`, and the columns of `pieces` and `relations` | engine: nothing by hand (`netloop.py embed --hidden 1024` sets `H` and the neuron order; `net/desc/h1024.net`); card: three rounds of 32 threads become two, in every kernel |
 | Another king map | a `.map` file | engine and trainers: their tables; card: nothing (`netref.py cardmap`, `--net NET:@FILE`) |
 | Small layers' widths, linear output, last neuron straight through | one word each | engine: constants, up to 32 wide; card: `evaluate_any` |
 | Another numbering of rows, or a set made of pairs of pieces | `order`, `victims` | every program |

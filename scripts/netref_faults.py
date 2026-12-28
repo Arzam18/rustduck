@@ -40,7 +40,7 @@ FAULTS = [
     ("relations: rook and queen swapped as victims", "victims PNBRQ", "victims PNBQR"),
     ("relations: victim's side before its kind reversed", "victim_side victim victims", "victim victim_side victims"),
     ("relations: to before from", "kind from to", "kind to from"),
-    ("relations: second half's columns one off", ("768-1023", "769-1024"), ("768-895", "769-896")),
+    ("relations: second half's columns one off", ("768-1023", "769-1024"), ("768-895", "769-896"), ("512-767", "513-768")),
 ]
 
 

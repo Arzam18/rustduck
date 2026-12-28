@@ -409,6 +409,16 @@ def signature(engine):
     return sig
 
 
+def write_order(path, perm, fit):
+    """Put the neuron order `perm` and where it comes from into src/nnue_layout.rs."""
+    rows = "".join("    " + ", ".join(map(str, perm[i:i + 16])) + ",\n" for i in range(0, len(perm), 16))
+    src, n = re.subn(r"(ORDER: \[usize; )\d+(\] = \[\n).*?(\];)", rf"\g<1>{len(perm)}\g<2>{rows}\g<3>", path.read_text(), count=1, flags=re.S)
+    src, k = re.subn(r"^//! Fit: .*$", f"//! Fit: {fit}.", src, flags=re.M)
+    if (n, k) != (1, 1):
+        die(f"{path}: no ORDER table or Fit line")
+    path.write_text(src)
+
+
 def refit_layout(wt, engine, name):
     """Refit src/nnue_layout.rs (which neuron pairs share a chunk of four; speed only) to the
     net embedded in `wt` and rebuild; the columns relations add to stay in their block. The new
@@ -429,13 +439,7 @@ def refit_layout(wt, engine, name):
     new, cur = map(float, m.groups())
     if new > cur - 2:
         return f"Neuron order kept: {cur} nonzero chunks per eval on held-out games, refit {new}.\n"
-    perm, path = json.loads(order.read_text()), wt / "src/nnue_layout.rs"
-    rows = "".join("    " + ", ".join(map(str, perm[i:i + 16])) + ",\n" for i in range(0, len(perm), 16))
-    src, n = re.subn(r"(ORDER: \[usize; \d+\] = \[\n).*?(\];)", rf"\g<1>{rows}\g<2>", path.read_text(), count=1, flags=re.S)
-    src, k = re.subn(r"^//! Fit: .*$", f"//! Fit: net {name}, {cur} -> {new} nonzero chunks per eval on held-out games.", src, flags=re.M)
-    if (n, k) != (1, 1):
-        die(f"{path}: no ORDER table or Fit line")
-    path.write_text(src)
+    write_order(wt / "src/nnue_layout.rs", json.loads(order.read_text()), f"net {name}, {cur} -> {new} nonzero chunks per eval on held-out games")
     run(["cargo", "build", "--release", "--quiet"], cwd=wt)
     after = signature(engine)
     if after != before:
@@ -560,16 +564,24 @@ def cmd_embed(args):
         shape_change = shape_change or base_cols != rel_cols
         if getattr(args, "fixture", None):
             shutil.copyfile(Path(args.fixture).expanduser(), wt / "net/head_fixture.txt")
+        layout_rs = wt / "src/nnue_layout.rs"
+        order_len = re.search(r"ORDER: \[usize; (\d+)\]", layout_rs.read_text()) if layout_rs.exists() else None
+        # A net of another width has no order yet: the one given, or the file's until the refit.
+        new_order = json.loads(Path(args.order).expanduser().read_text()) if getattr(args, "order", None) else None
+        if new_order is None and args.head and order_len and args.hidden != 2 * int(order_len.group(1)):
+            new_order = list(range(args.hidden // 2))
+        if new_order is not None:
+            if not order_len or sorted(new_order) != list(range(args.hidden // 2)):
+                die(f"--order: not an order of {args.hidden // 2} pairs, or {args.base} has no order table")
+            write_order(layout_rs, new_order, f"given with net {args.name} ({Path(args.order).name})" if getattr(args, "order", None) else "none, the order of the net file")
 
         run(["cargo", "build", "--release", "--quiet"], cwd=wt)
         # The package name of the tree being built (rustduck; rustfish before the rename).
         cargo = wt / "Cargo.toml"
         m = re.search(r'^name\s*=\s*"([^"]+)"', cargo.read_text(), re.M) if cargo.exists() else None
         engine = wt / "target/release" / (m.group(1) if m else "rustduck")
-        layout_rs = wt / "src/nnue_layout.rs"
-        order_len = re.search(r"ORDER: \[usize; (\d+)\]", layout_rs.read_text()) if layout_rs.exists() else None
         # The engine applies the order to pairwise nets of exactly this width.
-        fits = args.head and order_len and args.hidden == 2 * int(order_len.group(1))
+        fits = args.head and order_len and (new_order is not None or args.hidden == 2 * int(order_len.group(1)))
         refit = fits and not args.no_refit
         if not fits:
             print(f"neuron order not refitted: no order table for {'head' if args.head else 'headless'} nets of width {args.hidden}")
@@ -600,7 +612,7 @@ def cmd_embed(args):
                + f"\n{exp}\n\nBench: {nodes}\n\n"
                "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n")
         run(["git", "add", "net/nnue.bin", *(["net/rel.bin"] if rel_bin.exists() else []), *(["net/head_fixture.txt"] if args.fixture else []),
-             "src/nnue.rs", *(["src/nnue_layout.rs"] if refit else [])], cwd=wt)
+             "src/nnue.rs", *(["src/nnue_layout.rs"] if refit or new_order is not None else [])], cwd=wt)
         run(["git", "commit", "--quiet", "-F", "-"], cwd=wt, input=msg, text=True)
         if args.no_push:
             print(f"--no-push: branch {branch} committed, not pushed")
@@ -1598,6 +1610,8 @@ def main():
     p.add_argument("--notes", default="", help="extra line for the commit message")
     p.add_argument("--fixture", help="the trainer's evals of this net (`fen-eval` output, 1,000 positions or more; head_check.py "
                    "makes them): committed as net/head_fixture.txt, which cargo test checks the engine against")
+    p.add_argument("--order", metavar="FILE", help="neuron order to start from, a JSON list of hidden / 2 pairs (e.g. fitted beforehand to a "
+                   "checkpoint; with --no-refit it is final). A net of another width without it starts from the file's order")
     p.add_argument("--no-refit", action="store_true", help="keep the neuron order fitted to the old net (speed only)")
     p.add_argument("--no-push", action="store_true")
     p.add_argument("--keep-worktree", action="store_true", help="keep the temp worktree on failure")

@@ -434,9 +434,11 @@ class EmbedRecords(unittest.TestCase):
                         (wt / "net/rel.bin").write_bytes(rel_base)
                     (wt / "src/nnue.rs").write_text("pub(crate) const H: usize = 16;\npub(crate) const HEAD: bool = true;\n")
                     if order:
-                        (wt / "src/nnue_layout.rs").write_text(f"pub(super) const ORDER: [usize; {order}] = [];\n")
+                        (wt / "src/nnue_layout.rs").write_text(f"//! Fit: old.\npub(super) const ORDER: [usize; {order}] = [\n];\n")
                 if "commit" in cmd:
                     self.message = kw["input"]
+                    layout = Path(kw["cwd"]) / "src/nnue_layout.rs"
+                    self.layout = layout.read_text() if layout.exists() else None
                     self.files = {p.name: p.read_bytes() for p in (Path(kw["cwd"]) / "net").iterdir()}
                 return subprocess.CompletedProcess(cmd, 0)
 
@@ -481,12 +483,26 @@ class EmbedRecords(unittest.TestCase):
         self.assertIn("src/nnue_layout.rs", self.staged(calls))
         self.assertIn("REFITTED.", self.message)
 
-    def test_no_refit_or_other_width_keeps_the_order(self):
-        for extra, order, said in ((["--no-refit"], 8, False), ([], 12, True)):
-            calls, _ = self.embed("--head", "--no-record", *extra, order=order, data=self.head_net())
+    def test_no_refit_keeps_the_order(self):
+        calls, _ = self.embed("--head", "--no-record", "--no-refit", order=8, data=self.head_net())
+        self.assertEqual(self.refits, [])
+        self.assertNotIn("src/nnue_layout.rs", self.staged(calls))
+
+    def test_another_width_gets_an_order_of_its_length(self):
+        calls, _ = self.embed("--head", "--no-record", order=12, data=self.head_net())
+        self.assertEqual(len(self.refits), 1)
+        self.assertIn("src/nnue_layout.rs", self.staged(calls))
+        self.assertIn("ORDER: [usize; 8] = [\n    0, 1, 2, 3, 4, 5, 6, 7,\n];", self.layout)
+        with tempfile.TemporaryDirectory() as d:
+            given = Path(d, "order.json")
+            given.write_text("[7, 6, 5, 4, 3, 2, 1, 0]")
+            calls, _ = self.embed("--head", "--no-record", "--no-refit", "--order", str(given), order=12, data=self.head_net())
             self.assertEqual(self.refits, [])
-            self.assertNotIn("src/nnue_layout.rs", self.staged(calls))
-            self.assertEqual(any("neuron order not refitted" in p for p in self.printed), said)
+            self.assertIn("src/nnue_layout.rs", self.staged(calls))
+            self.assertIn("    7, 6, 5, 4, 3, 2, 1, 0,\n];", self.layout)
+            given.write_text("[7, 6, 5, 4, 3, 2, 1, 1]")
+            with self.assertRaisesRegex(SystemExit, "not an order of 8 pairs"):
+                self.embed("--head", "--no-record", "--order", str(given), order=12, data=self.head_net())
 
     def test_compact_net_with_output_shifts_is_accepted(self):
         for h1 in (16, 32):

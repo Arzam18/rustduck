@@ -1,4 +1,4 @@
-//! Inference layout of the embedded H1536 pairwise network.
+//! Inference layout of the embedded pairwise network.
 //! Any bijection preserves the integer sums, but the profitable groupings
 //! depend on which pairs activate together, so `netloop.py embed` refits the
 //! order to every new net (`refit_layout`: `datagen` positions, then the
@@ -68,7 +68,7 @@ const _: () = {
 
 /// `ORDER` as it is used. The columns relations add to (`crate::rel`) must be their half's first; a fit to a net
 /// that has them leaves them there (`netloop.py`), another one, built with some net by EVALFILE, is sorted here.
-pub(super) const SLOTS: [usize; 768] = {
+pub(super) const SLOTS: [usize; ORDER.len()] = {
     let first = if crate::rel::EMBEDDED.is_empty() { 0 } else { crate::rel::COLS / 2 };
     let mut to = [0; ORDER.len()];
     let (mut i, mut a, mut b) = (0, 0, first);
