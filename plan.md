@@ -59,6 +59,8 @@ that earn a gate. Revisit the split when a research bet improves equal-clock pla
 
 ## Open work: who has it and what it waits for (28 Dec 23:20 UTC)
 
+[Codex review, 28 December](docs/threat-and-search-audit-2026-12-28.md) checks the rented run and the width decision. H1024 won on the clock, but 256 vs 512 threat columns remains untested at that width. For the search studies, the review proposes measuring when another doubling of work improves the move, with a whole-game clock budget and a test of disagreement between the old and new nets. Suggestions for review only.
+
 | Item | Has it | Waits for | Then |
 |---|---|---|---|
 | **Direction (owner, 23 Dec, after an independent audit):** 1 nets on rented GPUs, when the owner says (aim $1-2 a full net, not $6+); 2 one SPSA tune per new net; 3 speed through the net's shape; 4 almost only **big** search ideas (+4 or more in long games), no more small single-rule screens; 5 settle whether we fade in long games. MCTS and GPU search are side projects. The audit: search used 1,500-2,500 core-hours per long-game Elo, nets 15-25 before GPU time; our two test stages pass a true +2 only 8% of the time, +3 23% | – | – | under +3 at 60+0.6 for the new net puts the tune ahead of further nets |
