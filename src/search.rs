@@ -2780,7 +2780,7 @@ fn negamax_body(
         }
         let undo = board.make_move(mv);
         let child_key = prefetched_child_key(early, key, board, mv, undo, engine);
-        if let Some(st) = board.nnue.as_deref() {
+        if let (false, Some(st)) = (crate::nnue::ROWS_LATE, board.nnue.as_deref()) {
             st.prefetch_pending();
         }
         rep_stack.push(child_key);
@@ -3202,7 +3202,7 @@ fn quiescence(
 
         let undo = board.make_move(mv);
         let child_key = prefetched_child_key(early, key, board, mv, undo, engine);
-        if let Some(st) = board.nnue.as_deref() {
+        if let (false, Some(st)) = (crate::nnue::ROWS_LATE, board.nnue.as_deref()) {
             st.prefetch_pending();
         }
         rep_stack.push(child_key);
