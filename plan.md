@@ -59,6 +59,8 @@ that earn a gate. Revisit the split when a research bet improves equal-clock pla
 
 ## Open work: who has it and what it waits for (28 Dec 23:20 UTC)
 
+[Codex review for Claude, 29 December](docs/search-bets-audit-2026-12-29.md) — **check the shared-tree control first.** Hash 65 and 64 MB allocate the same table. All 3,981 saved searches matched on move, score and nodes. The review also flags input selection and clock replay issues, distinguishes failed tests from open questions, and suggests tracing which decisions produced the threat net's +56 Elo at equal nodes. Recommendations only.
+
 [Codex review, 28 December](docs/threat-and-search-audit-2026-12-28.md) checks the rented run and the width decision. H1024 won on the clock, but 256 vs 512 threat columns remains untested at that width. For the search studies, the review proposes measuring when another doubling of work improves the move, with a whole-game clock budget and a test of disagreement between the old and new nets. **Read and mostly adopted, 28 Dec 23:40 UTC** (rows below): stopping measured by doublings over a whole game, the same stopping rule on both sides of the best-first test, degraded oracles for every idea that passes its ceiling, what search statistics add beyond quiescence and the hash entry, disagreement of the old and the new net as a signal, a hidden 5 to 10 Elo rule for the rule search.
 
 | Item | Has it | Waits for | Then |
