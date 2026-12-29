@@ -1475,17 +1475,16 @@ impl Network {
     }
 
     /// The most (`sign` 1) or the negated least (-1) the feature of piece `code` (colour * 8 + kind) on `sq` adds to each
-    /// neuron, over all king buckets; and the bias of neuron `i`. In the file's order. `ft`: `ft_i16`.
+    /// neuron, in king bucket `kb` of `king_buckets`; and the bias of neuron `i`. In the file's order. `ft`: `ft_i16`.
     #[cfg(test)]
-    pub(crate) fn most_of_piece(&self, ft: &[i16], code: usize, sq: usize, sign: i32) -> Vec<i32> {
-        let mut most = vec![i32::MIN; H];
-        for kb in 0..self.kb {
-            let row = &ft[(kb * INPUTS + code / 8 * 384 + code % 8 * 64 + sq) * H..][..H];
-            for (i, m) in most.iter_mut().enumerate() {
-                *m = (*m).max(sign * row[head::lane(i)] as i32);
-            }
-        }
-        most
+    pub(crate) fn most_of_piece(&self, ft: &[i16], kb: usize, code: usize, sq: usize, sign: i32) -> Vec<i32> {
+        let row = &ft[(kb * INPUTS + code / 8 * 384 + code % 8 * 64 + sq) * H..][..H];
+        (0..H).map(|i| sign * row[head::lane(i)] as i32).collect()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn king_buckets(&self) -> usize {
+        self.kb
     }
 
     #[cfg(test)]

@@ -1610,7 +1610,9 @@ mod tests {
     }
 
     /// No position can take an accumulator with the embedded rows beyond 16 bits: a bound per lane from what one piece
-    /// on each of 32 squares can add at most, alone and by all it could attack.
+    /// on each of 32 squares can add at most, alone and by all it could attack; and, if that is not enough, from the
+    /// pieces a side can have in a game: king, queen, two rooks, bishops and knights, and eight more, each a pawn or
+    /// what it became. The second bound lets pieces of different kinds share a square, so it is still never too low.
     #[test]
     fn embedded_sums_fit_their_lanes() {
         if EMBEDDED.is_empty() {
@@ -1618,13 +1620,13 @@ mod tests {
         }
         let net = Network::embedded_as_file();
         let (rows, ft) = (&EMBEDDED[HEADER..], net.ft_i16());
-        let mut most = 0;
+        let (mut most, mut loose) = (0, 0);
         for sign in [1i32, -1] {
-            // By square and column.
-            let mut best = vec![[0i32; COLS]; 64];
+            // What a piece adds by all it could attack, by code (the colour, 0 or 8, plus pawn, knight, bishop, rook,
+            // queen, king), square and column.
+            let mut attacks = vec![vec![[0i32; COLS]; 64]; 16];
             for (code, from) in FROM.iter().enumerate().filter(|(c, _)| c % 8 < 6) {
                 for (a, f) in from.iter().enumerate() {
-                    let mut sum = [0i32; COLS];
                     // A ray holds one victim at most, and so does each other square.
                     let mut rays = std::collections::BTreeMap::<(i32, i32), [i32; COLS]>::new();
                     for v in (0..64).filter(|v| f.reach >> v & 1 == 1) {
@@ -1637,22 +1639,49 @@ mod tests {
                         }
                     }
                     for ray in rays.values() {
-                        sum.iter_mut().zip(ray).for_each(|(s, x)| *s += x);
-                    }
-                    let own = net.most_of_piece(&ft, code, a, sign);
-                    for c in 0..COLS {
-                        best[a][c] = best[a][c].max(sum[c] + own[c / (COLS / 2) * (H / 2) + c % (COLS / 2)]);
+                        attacks[code][a].iter_mut().zip(ray).for_each(|(s, x)| *s += x);
                     }
                 }
             }
-            for c in 0..COLS {
-                let mut by_square: Vec<i32> = best.iter().map(|b| b[c]).collect();
-                by_square.sort_unstable_by_key(|&x| -x);
-                let bias = sign * net.bias(c / (COLS / 2) * (H / 2) + c % (COLS / 2)) as i32;
-                most = most.max(bias + by_square[..32].iter().sum::<i32>());
+            // The perspective's own king is in one bucket, for all pieces.
+            for kb in 0..net.king_buckets() {
+                let mut by_piece = attacks.clone();
+                for code in (0..16).filter(|c| c % 8 < 6) {
+                    for a in 0..64 {
+                        let own = net.most_of_piece(&ft, kb, code, a, sign);
+                        for (c, x) in by_piece[code][a].iter_mut().enumerate() {
+                            *x += own[c / (COLS / 2) * (H / 2) + c % (COLS / 2)];
+                        }
+                    }
+                }
+                for c in 0..COLS {
+                    let bias = sign * net.bias(c / (COLS / 2) * (H / 2) + c % (COLS / 2)) as i32;
+                    let mut by_square: Vec<i32> = (0..64)
+                        .map(|a| (0..16).filter(|p| p % 8 < 6).map(|p| by_piece[p][a][c]).max().unwrap())
+                        .collect();
+                    by_square.sort_unstable_by_key(|&x| -x);
+                    let any = by_square[..32].iter().sum::<i32>();
+                    let mut game = 0;
+                    for colour in [0, 8] {
+                        let mut more = Vec::new();
+                        for (kind, first) in [(0, 0), (1, 2), (2, 2), (3, 2), (4, 1), (5, 1)] {
+                            let mut v: Vec<i32> = by_piece[colour + kind].iter().map(|b| b[c]).collect();
+                            v.sort_unstable_by_key(|&x| -x);
+                            // The king is always there, the others may be gone.
+                            game += v[..first].iter().map(|&x| if kind == 5 { x } else { x.max(0) }).sum::<i32>();
+                            if kind != 5 {
+                                more.extend_from_slice(&v[first..first + 8]);
+                            }
+                        }
+                        more.sort_unstable_by_key(|&x| -x);
+                        game += more[..8].iter().map(|&x| x.max(0)).sum::<i32>();
+                    }
+                    loose = loose.max(bias + any);
+                    most = most.max(bias + any.min(game));
+                }
             }
         }
-        eprintln!("no lane can go beyond {most} of 32767");
+        eprintln!("no lane can go beyond {most} of 32767 ({loose} with any 32 pieces)");
         assert!(most <= 32767, "an accumulator lane could overflow ({most})");
     }
 }
