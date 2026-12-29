@@ -28,6 +28,15 @@ The two measures are not the same test (benchmark positions against one middlega
 - An offer's reliability, memory and price of traffic (0.3 to 5 cents a GB) matter as much as its price.
 - Not tried: one shared copy of the net for all engines of a machine. It should help every machine with many games.
 
+## Evening of 29 December: the end of the tune, about 15 cents
+| Machine | games at once | million nodes/s (6 s searches side by side) | $ an hour, interruptible |
+|---|---|---|---|
+| 2 x Xeon E5-2690 v3 (24 cores, 2014), 128 GB, Alberta | 24 | 12.6; 12.5 with 36, 12.4 with 42 | 0.077 |
+| 2 x Xeon E5-2696 v4 (22 of 44 threads' worth, 2016), 64 GB, Norway | 22 | 10.1; 9.1 with 33, 8.5 with 38 | 0.069 |
+| two 36-core machines of one host in Vietnam | – | never started: 10 minutes "Preparing GPUs", given up | about 2 cents lost |
+
+One game a core is best here too. From order to first game: 3 to 5 minutes. `scripts/vast_cpu/cpurent.py` now measures the speed itself and puts it into the client.
+
 ## Graphics cards, for training
 | Card | 1.1 net type, million positions/s | net with attack inputs | $ an hour, guaranteed | billion positions for a dollar |
 |---|---|---|---|---|
