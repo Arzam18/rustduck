@@ -7,7 +7,7 @@ Speed: many copies of main (net with attack inputs, 89 MB a copy) think at once 
 
 | Machine | games at once | million nodes/s | each, thousand | $ an hour | million nodes/s for a dollar |
 |---|---|---|---|---|---|
-| **2 x 64 threads used of 1 x EPYC 7B12 (64 cores, Zen 2), 256 GB, Denmark** | 64 | 39.9 | 623 | 0.37 interruptible | **108** |
+| **EPYC 7B12 (64 cores, Zen 2), 256 GB, Denmark** | 64 | 39.9 | 623 | 0.37 interruptible | **108** |
 | the same | 96 | 42.1 | 438 | | 114 |
 | EPYC 7B13 (64 cores, Zen 3), 512 GB, Quebec | 64 | 44.3 | 693 | 0.87 guaranteed, 0.21 interruptible | 51 |
 | the same | 128 | 62.2 | 486 | | **71** guaranteed |
