@@ -1851,6 +1851,8 @@ struct Slot {
     related: Cell<bool>,
     /// The last ply below this one whose sums are known.
     known: Option<usize>,
+    /// How many of the positions one move on were evaluated while this one's sums were not known (`relate_for_more`).
+    strangers: Cell<u8>,
     bb: PieceBBs,
 }
 
@@ -1863,6 +1865,7 @@ impl Slot {
         wanted: Cell::new(true),
         related: Cell::new(false),
         known: None,
+        strangers: Cell::new(0),
         bb: [[0; 6]; 2],
     };
 
@@ -1962,9 +1965,25 @@ impl<L: Layout> NnueState<L> {
         self.accs.borrow()[self.top]
     }
 
+    /// Relation sums of the current position, `board`, which was not evaluated itself (in check, or its value was in a
+    /// table): positions one move on have been, and each of them had to start from one further away. The next ones will
+    /// start from here.
+    #[inline(never)]
+    fn relate_for_more(&mut self, board: &Board) {
+        let m = &self.stack.get_mut()[self.top];
+        m.strangers.set(0);
+        if let (Some(rows), false) = (&self.net.rel, m.related.get()) {
+            self.rel.get_mut().update(rows, &board.bb, &board.squares, self.top, m.known, [0, 1].map(|p| m.ctx[p].flip != 0));
+            m.related.set(true);
+        }
+    }
+
     /// Called by `make_move` before the board changes.
     #[inline]
     pub(crate) fn push_move(&mut self, board: &Board, mv: Move) {
+        if crate::rel::ON && self.stack.get_mut()[self.top].strangers.get() >= 2 {
+            self.relate_for_more(board);
+        }
         let stack = self.stack.get_mut();
         self.top += 1;
         if self.top == stack.len() {
@@ -1984,6 +2003,7 @@ impl<L: Layout> NnueState<L> {
         slot.valid.set(0);
         if crate::rel::ON {
             slot.related.set(false);
+            slot.strangers.set(0);
             let last = &below[self.top - 1];
             slot.known = if last.related.get() { Some(self.top - 1) } else { last.known };
         }
@@ -2147,6 +2167,10 @@ impl<L: Layout> NnueState<L> {
             if !m.related.get() {
                 rel.update(rows, &board.bb, &board.squares, self.top, m.known, [0, 1].map(|p| m.ctx[p].flip != 0));
                 m.related.set(true);
+                if self.top > 0 && m.known != Some(self.top - 1) {
+                    let below = &stack[self.top - 1].strangers;
+                    below.set(below.get().saturating_add(1));
+                }
             }
         }
         self.evaluate_with(stm, pieces, Some(rel.sums(self.top)))
