@@ -1271,7 +1271,7 @@ def check_reviewed(items, reviewed):
             continue
         sh("git", "fetch", "-q", "origin", "main", branch)
         tip = out("git", "rev-parse", f"origin/{branch}")
-        if not any(is_code(f) for f in out("git", "diff", "--name-only", f"origin/main...{tip}").splitlines()):
+        if not any(is_code(f) for f in out("git", "diff", "--name-only", "--no-renames", f"origin/main...{tip}").splitlines()):
             continue
         note = next((" ".join(g) for g in given if tip.startswith(g[0])), None)
         if not note:
