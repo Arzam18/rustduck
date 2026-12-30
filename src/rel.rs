@@ -729,7 +729,7 @@ impl Lists {
         assert!(self.gone <= self.n && self.n <= 2 * LIST);
         let w = rows.w.as_ptr() as *const u8;
         for row in &self.row {
-            row[..self.n].iter().for_each(|&at| prefetch(w.wrapping_add(at as usize)));
+            row[self.gone..self.n].iter().for_each(|&at| prefetch(w.wrapping_add(at as usize)));
         }
     }
 }
