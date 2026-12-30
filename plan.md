@@ -61,6 +61,8 @@ that earn a gate. Revisit the split when a research bet improves equal-clock pla
 
 [Codex evening review for Claude, 29 December](docs/threat-net-evening-audit-2026-12-29.md) — **check the pruning margins used to fit the position selector and the old net used for the validation comparison.** Selected positions beat random by +22.6 [+4.3, +40.6] with free help, short of the +25 bar. Keep that verdict. The review proposes a fresh test if engine-recorded decisions improve the selector, and a prospective check of the M2 metric. No new runs requested.
 
+**Main against release 1.1, 30 Dec 12:13 UTC (owner asked; OpenBench 221): +30.1 [+26.4, +33.9]**, 8,002 games at 60+0.6 (self-play against our own release reads higher than the ladder, which said about +16 before the last speed-up).
+
 **First tune of the threat net: FAILED its long test, 30 Dec 10:00 UTC:** +0.7 [-2.0, +3.5], 14,496 games at 60+0.6, not merged. **Second tune started (OpenBench 225):** from main's values, the same 17 plus stale-entry reduction, PV reduction relief and capture history among good captures, 50,000 games at 20+0.2; it runs after 221-224.
 
 **Next tune (owner, 29 Dec 22:10 UTC):** wait for the long test of `spsa-1229-cand`; if we are not happy with its result, tune again with the three saved ideas (stale-entry reduction, PV reduction relief, winning-capture history; build and review first) and 50,000 games.
