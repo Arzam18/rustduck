@@ -63,6 +63,8 @@ that earn a gate. Revisit the split when a research bet improves equal-clock pla
 
 **Main against release 1.1, 30 Dec 12:13 UTC (owner asked; OpenBench 221): +30.1 [+26.4, +33.9]**, 8,002 games at 60+0.6 (self-play against our own release reads higher than the ladder, which said about +16 before the last speed-up).
 
+**The three new ideas alone, 30 Dec (100k nodes, 4,000 games each, OpenBench 222-224):** stale-entry reduction +2.7 [-3.1, +8.4], one ply less PV reduction +2.4 [-3.2, +8.1], capture history weight 64 -3.6 [-9.2, +2.1]: none clear either way; all three stay in the second tune.
+
 **First tune of the threat net: FAILED its long test, 30 Dec 10:00 UTC:** +0.7 [-2.0, +3.5], 14,496 games at 60+0.6, not merged. **Second tune started (OpenBench 225):** from main's values, the same 17 plus stale-entry reduction, PV reduction relief and capture history among good captures, 50,000 games at 20+0.2; it runs after 221-224.
 
 **Next tune (owner, 29 Dec 22:10 UTC):** wait for the long test of `spsa-1229-cand`; if we are not happy with its result, tune again with the three saved ideas (stale-entry reduction, PV reduction relief, winning-capture history; build and review first) and 50,000 games.
