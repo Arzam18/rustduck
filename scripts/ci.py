@@ -280,7 +280,8 @@ def cmd_ladder_delta(args):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ladder_delta
     anchors_file = os.path.join(ROOT, LADDER_ANCHORS["anchors_file"])
-    anchors = args.anchors or ",".join(ladder_delta.delta_anchors(anchors_file))
+    anchors = args.anchors or ",".join(
+        ladder_delta.delta_anchors(anchors_file, names=LADDER_ANCHORS["anchors"].split(",")))
     print(f"anchors: {anchors}")
     if args.games_per_anchor % 4:
         sys.exit("--games-per-anchor must be a multiple of 4 (2 shards x 2 colours)")

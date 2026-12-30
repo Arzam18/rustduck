@@ -247,6 +247,10 @@ jobs:
           NET_URL: ${{ matrix.net_url }}
           NET_SHA256: ${{ matrix.net_sha256 }}
           NET_PATH: ${{ matrix.net_path }}
+          ASSET_URL: ${{ matrix.asset_url }}
+          ASSET_SHA256: ${{ matrix.asset_sha256 }}
+          ASSET_ENV: ${{ matrix.asset_env }}
+          ASSET_LIB: ${{ matrix.asset_lib }}
         run: |
           git clone --quiet --depth 1 --branch "$REF" "https://github.com/$REPO.git" anchor-src
           # Nets kept outside the anchor's repo: commit-pinned URL plus sha256, so a
@@ -270,6 +274,17 @@ jobs:
             # options in the anchor file (UCI_LimitStrength/UCI_Elo).
             stockfish) make -C anchor-src/src -j"$(nproc)" build ARCH=x86-64-avx2 \
                      && cp anchor-src/src/stockfish "engines/$NAME" ;;
+            # The project's own published Linux file, pinned by sha256 (as in peer-match.yml).
+            # ASSET_ENV: variables to run it with; ASSET_LIB: a system library it needs.
+            release)
+              curl -sSfL --retry 3 -o "engines/$NAME.bin" "$ASSET_URL"
+              echo "$ASSET_SHA256  engines/$NAME.bin" | sha256sum -c -
+              if [ -n "$ASSET_LIB" ] && ! ldconfig -p | grep -q "$ASSET_LIB"; then
+                sudo apt-get update -qq && { sudo apt-get install -y -qq libasound2t64 || sudo apt-get install -y -qq libasound2; }
+              fi
+              chmod +x "engines/$NAME.bin"
+              printf '#!/bin/sh\nexec env %s "$(dirname "$0")/%s.bin" "$@"\n' "$ASSET_ENV" "$NAME" > "engines/$NAME"
+              chmod +x "engines/$NAME" ;;
             *)     echo "unknown kind $KIND"; exit 1 ;;
           esac
           # Sleep before quit so threaded searchers answer; grep the captured

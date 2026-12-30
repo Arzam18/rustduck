@@ -44,10 +44,12 @@ FILE_RE = re.compile(r"games-(.+)-(\d+)\.pgn$")
 CURRENT_CCRL, WINDOW = 3666, 120
 
 
-def delta_anchors(anchors_file, center=CURRENT_CCRL, window=WINDOW):
+def delta_anchors(anchors_file, center=CURRENT_CCRL, window=WINDOW, names=None):
+    """Anchors within the window; `names` limits them to the queue ladder's set."""
     with open(anchors_file) as fh:
         anchors = json.load(fh)["anchors"]
-    return [a["name"] for a in anchors if abs(a["ccrl"] - center) <= window]
+    return [a["name"] for a in anchors if abs(a["ccrl"] - center) <= window
+            and (names is None or a["name"] in names)]
 
 
 def extract(paths, engine="rustduck"):
