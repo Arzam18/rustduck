@@ -89,6 +89,8 @@ jobs:
   # GitHub runner, unlike target-cpu=native binaries.
   build:
     needs: plan
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       # Waves 2+ of the same test reuse wave 1's binaries (same SHAs, same
@@ -101,6 +103,7 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.cache.outputs.cache-hit != 'true'
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Build candidate and base
         if: steps.cache.outputs.cache-hit != 'true'
@@ -147,6 +150,7 @@ jobs:
       - uses: actions/checkout@v4
         if: env.TB != 'none' && steps.tbcache.outputs.cache-hit != 'true'
         with:
+          persist-credentials: false
           clean: false
           path: tb-src
       - name: Download Syzygy 3-4-5
@@ -160,6 +164,8 @@ jobs:
 
   play:
     needs: [plan, build]
+    permissions:
+      contents: read   # runs fastchess, a program of others: the token must not write
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
@@ -171,6 +177,7 @@ jobs:
       # Only the runner profile script (scripts/runner_profile.py).
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           sparse-checkout: scripts/runner_profile.py
           sparse-checkout-cone-mode: false
           path: meta
