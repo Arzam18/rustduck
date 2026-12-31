@@ -61,7 +61,7 @@ that earn a gate. Revisit the split when a research bet improves equal-clock pla
 
 | Running | State | Next |
 |---|---|---|
-| **Second joint tune** (OpenBench 225) | **finished 11:25 UTC, 50,000 games** | values averaged with tune 217 by games, candidate `spsa-1231-cand`, independent review, 4,000 games at 60+0.6, merged at 0 or better (trial rule below) |
+| **Second joint tune** (OpenBench 225) | finished 11:25 UTC, 50,000 games; shared values averaged with tune 217 by games: `spsa-1231-cand` 68736973 (bench 134095), reviewed | **4,000 games at 60+0.6 running (OpenBench 229)**, merged at 0 or better (trial rule below) |
 | **Full-size net with blended labels** (`h1024bl`) | last stage, ends about 14:30. Validation loss 0.01802 against 0.01795 for main's net at the same stage; labels differ, so the loss leans against it. Forecast written beforehand +4 ± 10 | forecast file, embed, review, long match against main |
 | **Card after that** | armed | extra inputs (`xray-inputs-1230`, control and arm, 6 to 8 h), then **piece states** (`piece-states-1231`, about 8 h, after its review), then the narrower net |
 | **Ladder anchors: old and new set on the same engine** (6f4805ab) | first 7 of 23 engines played, 16 running on GitHub | old set minus new set, 0 to +19 plausible; then the queue switches to the new set |
@@ -70,8 +70,8 @@ that earn a gate. Revisit the split when a research bet improves equal-clock pla
 
 **Monte Carlo engine, 30 and 31 December** (engine-learning, questions 57 to 76 in `MATCHES.md` there; a measurement against other engines unless "against itself"): threaded search rebuilt, **+67 [+54, +80]** against itself
 with 4 threads; joint tune of eight settings, **+30 [+24, +35]** against itself, both in its main line. Against Monty (development build of May 2026): 1 thread -20 [-42, +2], 4 threads -47 [-79, -16] (was -133), 4 threads with four times the
-clock +47 [+18, +77] (was -56): more search now pays, which was the settings and not the nets alone. Hybrids with Rustduck closed (owner's rule). Running: rating on the CCRL Blitz scale with 1 and 4 threads (question 73; last rating 3384 [3356, 3413]);
-Jackal again (72); a log of its own trees that decides four search ideas; its use on a graphics chip and against Leela (laptop now, GTX 1080 Ti later); whether it loses less than alpha-beta from 8 threads (74).
+clock +47 [+18, +77] (was -56). Against Jackal 2.0.0 (CCRL Blitz 3461 ± 14, one CPU): 1 thread +16 [-14, +45] (was -48), 4 threads +12 [-29, +53] (was -31): more search now pays, which was the settings and not the nets alone. Hybrids with Rustduck closed (owner's rule). Running: rating on the CCRL Blitz scale with 1 and 4 threads (question 73; last rating 3384 [3356, 3413]);
+a log of its own trees that decides four search ideas; its use on a graphics chip and against Leela (laptop now, GTX 1080 Ti later); whether it loses less than alpha-beta from 8 threads (74).
 
 ## Open work: who has it and what it waits for (28 Dec 23:20 UTC)
 
