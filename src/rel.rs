@@ -528,7 +528,16 @@ fn codes(b: &BoardBB, squares: &[Option<Piece>; 64], out: &mut Codes) {
             _mm256_storeu_si256((out.as_mut_ptr() as *mut __m256i).add(i), v);
         }
     }
-    #[cfg(not(target_feature = "avx2"))]
+    #[cfg(target_arch = "aarch64")]
+    // SAFETY: NEON is baseline; a square is two bytes, colour and kind (asserted above).
+    unsafe {
+        use std::arch::aarch64::*;
+        for i in 0..4 {
+            let v = vld2q_u8((squares.as_ptr() as *const u8).add(32 * i));
+            vst1q_u8(out.as_mut_ptr().add(16 * i), vmlaq_u8(v.1, v.0, vdupq_n_u8(8)));
+        }
+    }
+    #[cfg(not(any(target_feature = "avx2", target_arch = "aarch64")))]
     for (c, p) in out.iter_mut().zip(squares) {
         *c = p.map_or(0, |p| p.color as u8 * 8 + p.kind as u8);
     }
@@ -762,7 +771,25 @@ fn find(b: &BoardBB, old: &Seen, at: u64, new: &mut Seen, flip: [usize; 2], l: &
         m ^= swap ^ swap << 2;
         m
     };
-    #[cfg(not(target_feature = "avx2"))]
+    #[cfg(target_arch = "aarch64")]
+    // SAFETY: NEON is baseline; 32 vectors are the 64 sets.
+    let untouched = unsafe {
+        use std::arch::aarch64::*;
+        let (from, to) = (old.att.as_ptr(), new.att.as_mut_ptr());
+        let at = vdupq_n_u64(at);
+        let sixteen = |i: usize| {
+            let one = |j: usize| {
+                let v = vld1q_u64(from.add(i + 2 * j));
+                vst1q_u64(to.add(i + 2 * j), v);
+                vmovn_u64(vtstq_u64(v, at))
+            };
+            let four = |j: usize| vmovn_u32(vcombine_u32(one(j), one(j + 1)));
+            let eight = |j: usize| vmovn_u16(vcombine_u16(four(j), four(j + 2)));
+            vcombine_u8(eight(0), eight(4))
+        };
+        !bits([sixteen(0), sixteen(16), sixteen(32), sixteen(48)])
+    };
+    #[cfg(not(any(target_feature = "avx2", target_arch = "aarch64")))]
     let untouched = {
         new.att = old.att;
         (0..64).fold(0, |m, s| m | ((old.att[s] & at == 0) as u64) << s)
@@ -782,6 +809,21 @@ fn differences(old: &Seen, new: &mut Seen, flip: [usize; 2], l: &mut Lists, rows
     differences_plain::<false>(old, new, at, old.occ | new.occ, flip, l, rows);
 }
 
+/// One bit for each of 64 bytes that are all ones or all zeros.
+#[cfg(target_arch = "aarch64")]
+#[inline(always)]
+unsafe fn bits(v: [std::arch::aarch64::uint8x16_t; 4]) -> u64 {
+    use std::arch::aarch64::*;
+    // SAFETY: NEON is baseline.
+    unsafe {
+        let w = vld1q_u8([1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128].as_ptr());
+        let a = vpaddq_u8(vandq_u8(v[0], w), vandq_u8(v[1], w));
+        let b = vpaddq_u8(vandq_u8(v[2], w), vandq_u8(v[3], w));
+        let c = vpaddq_u8(a, b);
+        vgetq_lane_u64::<0>(vreinterpretq_u64_u8(vpaddq_u8(c, c)))
+    }
+}
+
 /// The squares whose piece changed.
 #[inline(always)]
 fn changed(old: &Seen, new: &Seen) -> u64 {
@@ -795,7 +837,14 @@ fn changed(old: &Seen, new: &Seen) -> u64 {
         };
         !(half(0) | half(1) << 32)
     };
-    #[cfg(not(target_feature = "avx2"))]
+    #[cfg(target_arch = "aarch64")]
+    // SAFETY: NEON is baseline.
+    let m = unsafe {
+        use std::arch::aarch64::*;
+        let q = |i: usize| vceqq_u8(vld1q_u8(old.codes.as_ptr().add(16 * i)), vld1q_u8(new.codes.as_ptr().add(16 * i)));
+        !bits([q(0), q(1), q(2), q(3)])
+    };
+    #[cfg(not(any(target_feature = "avx2", target_arch = "aarch64")))]
     let m = (0..64).fold(0, |m, s| m | ((old.codes[s] != new.codes[s]) as u64) << s);
     // The byte of an empty square means nothing.
     m & (old.occ & new.occ) | (old.occ ^ new.occ)

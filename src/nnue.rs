@@ -2107,7 +2107,12 @@ impl<L: Layout> NnueState<L> {
             }
             let k = if L::REFRESH { slot.ctx[pi] } else { KingCtx::ZERO };
             for i in 0..d.n {
-                prefetch_row(rows.wrapping_add(d.row(pi, i, k) * stride));
+                let row = rows.wrapping_add(d.row(pi, i, k) * stride);
+                prefetch_row(row);
+                #[cfg(target_arch = "x86_64")]
+                if ROWS_LATE {
+                    prefetch_row_tail(row, 512);
+                }
             }
         }
     }
@@ -2165,6 +2170,9 @@ impl<L: Layout> NnueState<L> {
             let stack = self.stack.borrow();
             let m = &stack[self.top];
             if !m.related.get() {
+                if ROWS_LATE {
+                    self.prefetch_pending();
+                }
                 rel.update(rows, &board.bb, &board.squares, self.top, m.known, [0, 1].map(|p| m.ctx[p].flip != 0));
                 m.related.set(true);
                 if self.top > 0 && m.known != Some(self.top - 1) {
@@ -2507,6 +2515,11 @@ const PREFETCH_BYTES: usize = PF_LINES * PREFETCH_STRIDE;
 /// nothing on Zen 5 and cost 0.7% on Broadwell.
 const PF_LINES: usize = if cfg!(target_arch = "aarch64") { 8 } else { 2 };
 const _: () = assert!(PREFETCH_BYTES <= H);
+
+/// Whether the pieces' rows are requested when a position is evaluated, not when its move is made: a third of the
+/// positions made are never evaluated, and finding the relations hides the loads, so eight lines of each row instead of
+/// two. Not timed on Apple's CPUs, which are left as they were.
+pub(crate) const ROWS_LATE: bool = crate::rel::ON && cfg!(target_arch = "x86_64");
 
 /// Hint the CPU to start loading the feature row at `p`. No architectural effect.
 #[inline(always)]
