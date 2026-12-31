@@ -61,13 +61,16 @@ on:
         options: ["off", "ccrl", "loaded"]
         default: "off"
 
+# Only `report` may write. `play` builds and runs programs of others.
 permissions:
-  contents: write   # append to tests/ladder-log.jsonl when started by the queue
-  actions: write    # call the queue back
+  contents: read
 
 env:
   FASTCHESS_VERSION: v1.8.2-alpha
+  FASTCHESS_SHA256: 1003f920bebe841acdab5e6d7871e93171a4586857b3ec91c21ef5777f26ff96
   BOOK: 8moves_v3.pgn
+  BOOKS_SHA: 2ec69181c0b1367c5c58bcf5304a79c7b198b655   # commit of official-stockfish/books
+  BOOK_SHA256: 7e1e9dd118b4bb97d8a8b5b8a790c86e21f8509d59a27d2883767d94477be02e
   # Same cache entry as sprt.yml (scripts/fetch_syzygy.py, 3-4-5 WDL+DTZ).
   SYZYGY_KEY: syzygy-345-v1
   # CCRL's speed benchmark (https://computerchess.org.uk/ccrl/404/about.html),
@@ -158,6 +161,8 @@ jobs:
 
   play:
     needs: plan
+    permissions:
+      contents: read   # runs programs of others: the token must not write
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
@@ -170,10 +175,13 @@ jobs:
     name: ${{ matrix.name }} / shard ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/checkout@v4
         if: inputs.engine_ref != ''
         with:
+          persist-credentials: false
           ref: ${{ needs.plan.outputs.engine_sha }}
           path: engine-src
 
@@ -210,7 +218,7 @@ jobs:
           git clone --quiet --depth 1 --branch "$REF" "https://github.com/$REPO.git" cal-src
           if [ -n "$NET_URL" ]; then
             mkdir -p "$(dirname "cal-src/$NET_PATH")"
-            curl -sSfL -o "cal-src/$NET_PATH" "$NET_URL"
+            curl -sSfL --retry 5 --retry-all-errors -o "cal-src/$NET_PATH" "$NET_URL"
             echo "$NET_SHA256  cal-src/$NET_PATH" | sha256sum -c -
           fi
           case "$KIND" in
@@ -257,7 +265,7 @@ jobs:
           # missing or swapped net fails here rather than playing silently weak.
           if [ -n "$NET_URL" ]; then
             mkdir -p "$(dirname "anchor-src/$NET_PATH")"
-            curl -sSfL -o "anchor-src/$NET_PATH" "$NET_URL"
+            curl -sSfL --retry 5 --retry-all-errors -o "anchor-src/$NET_PATH" "$NET_URL"
             echo "$NET_SHA256  anchor-src/$NET_PATH" | sha256sum -c -
           fi
           case "$KIND" in
@@ -277,7 +285,7 @@ jobs:
             # The project's own published Linux file, pinned by sha256 (as in peer-match.yml).
             # ASSET_ENV: variables to run it with; ASSET_LIB: a system library it needs.
             release)
-              curl -sSfL --retry 3 -o "engines/$NAME.bin" "$ASSET_URL"
+              curl -sSfL --retry 5 --retry-all-errors -o "engines/$NAME.bin" "$ASSET_URL"
               echo "$ASSET_SHA256  engines/$NAME.bin" | sha256sum -c -
               if [ -n "$ASSET_LIB" ] && ! ldconfig -p | grep -q "$ASSET_LIB"; then
                 sudo apt-get update -qq && { sudo apt-get install -y -qq libasound2t64 || sudo apt-get install -y -qq libasound2; }
@@ -297,10 +305,12 @@ jobs:
 
       - name: Fetch fastchess and openings
         run: |
-          curl -sSL -o fastchess.tar "https://github.com/Disservin/fastchess/releases/download/$FASTCHESS_VERSION/fastchess-linux-x86-64.tar"
+          curl -sSfL --retry 5 --retry-all-errors -o fastchess.tar "https://github.com/Disservin/fastchess/releases/download/$FASTCHESS_VERSION/fastchess-linux-x86-64.tar"
+          echo "$FASTCHESS_SHA256  fastchess.tar" | sha256sum -c -
           mkdir fastchess-dist && tar -xf fastchess.tar -C fastchess-dist
           install -m 755 "$(find fastchess-dist -type f -name fastchess | head -1)" engines/fastchess
-          curl -sSL -o book.zip "https://github.com/official-stockfish/books/raw/master/$BOOK.zip"
+          curl -sSfL --retry 5 --retry-all-errors -o book.zip "https://github.com/official-stockfish/books/raw/$BOOKS_SHA/$BOOK.zip"
+          echo "$BOOK_SHA256  book.zip" | sha256sum -c -
           unzip -q book.zip
           engines/fastchess -version
 
@@ -430,6 +440,9 @@ jobs:
 
   report:
     needs: [plan, play]
+    permissions:
+      contents: write   # append to tests/ladder-log.jsonl when started by the queue
+      actions: write    # call the queue back
     if: always()
     runs-on: ubuntu-latest
     steps:

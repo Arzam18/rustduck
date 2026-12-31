@@ -389,6 +389,26 @@ within +-120 CCRL of our ~3666 (`CURRENT_CCRL` in ladder_delta.py; update it as
 we improve). Results land in `tmp/ladder-delta/<seed>/delta.json`.
 Without `seed`/`engine_ref` the workflow behaves as before (seed = run id).
 
+## Changing the ladder's anchors: how the overlap run is read
+
+Written on 31 Dec 2026, before the overlap run. One build of Rustduck plays the
+old 15 and the new 15 anchors (`next_set` in `scripts/anchors-elite.json`; 23
+engines, 7 shared) in one ladder. Both sets are fitted from the same games.
+
+- **Old minus new may come out anywhere from 0 to +19**, plus or minus about 6
+  from the games and CCRL's own errors at 200 games an anchor. CCRL's own
+  head-to-head results predict +19: there the stronger side scores more than
+  the formula assumes, which lifts a rating taken from weaker anchors. Our own
+  3,000-game ladders predict about 0.
+- **None of that difference is engine strength.** It is the step between two
+  rulers. No gain or loss may be claimed from it, and a lower number on the
+  new set does not mean Rustduck got weaker.
+- The new set's number is the one to quote from then on. The step is recorded
+  beside it, and older ladders are compared with newer ones only through it.
+- Below about -6 or above about +25 neither prediction holds: check the builds
+  and each anchor's score before switching.
+- `scripts/ladder_design.py` gives the expected interval and bias of any set.
+
 ## Syzygy tablebases in CI
 
 Both measurement workflows can play with Syzygy 3-4-5 (WDL+DTZ, 290 files,

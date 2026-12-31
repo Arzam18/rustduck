@@ -1,2 +1,3 @@
 1: first try of the eight engines, two runners each
 2: again, for other runner CPUs (Gaia only met an EPYC 7763 without AVX-512, Stockfish only an EPYC 9V45)
+3: bench counts, a read-only token, pinned downloads, Gaia without its book
