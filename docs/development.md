@@ -394,7 +394,10 @@ Without `seed`/`engine_ref` the workflow behaves as before (seed = run id).
 A set of values from a finished tune is not gated like an idea. After an independent review it plays a fixed 4,000 games
 at 60+0.6 against the main it was tuned on and is merged if the result is 0 or better; the match is not stopped early.
 Reason: the usual test rejects a true +2 about two times in three, and the tune's own games already speak for the point.
-The price: a true -2 is merged about one time in four. New ideas and nets keep their usual tests.
+The price: a true -2 is merged about one time in four. A single new idea and nets keep their usual tests.
+
+**Bundles of small new rules too** (owner, 31 Dec 2026): rules that were each judged inside a tune of some 50,000 games and
+kept go in together under the same rule: review, 4,000 games at 60+0.6, merged at 0 or better, and on the list below.
 
 **The check that can take values back:** after the third merge by this rule, or by 31 January 2027 if that comes
 first, main plays 8,000 games at 60+0.6 against the same code and net with the search values of `e65673d0` (before the first
