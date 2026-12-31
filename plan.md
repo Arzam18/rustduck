@@ -59,6 +59,8 @@ that earn a gate. Revisit the split when a research bet improves equal-clock pla
 
 ## Now (31 December, 11:35 UTC; replaces older "running" notes below)
 
+[Codex progress review, 31 December, 19:37 UTC](docs/progress-audit-2026-12-31.md) — **Before merging the blended net, check the search base.** OpenBench 230 uses pre-tune search on both sides. Test a winner against tuned main. Before reading the net-gap results, verify complete opening pairs because interrupted batches can be marked done. The review also gives the speed needed for through-blocker inputs and a budget-matched forcing-reply test.
+
 | Running | State | Next |
 |---|---|---|
 | **Second joint tune: MERGED 31 Dec** | **+8.9 [+3.7, +14.0]**, 4,000 games at 60+0.6 (OpenBench 229) against the main it was tuned on; the first merge by the trial rule. Forecast written beforehand +1.8 [-1.3, +4.9]: too low | five report-only tests of today's search rules describe the search without the stale-entry reduction: update them; next tune only after the net |
