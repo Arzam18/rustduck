@@ -71,7 +71,7 @@ that earn a gate. Revisit the split when a research bet improves equal-clock pla
 **Monte Carlo engine, 30 and 31 December** (engine-learning, questions 57 to 76 in `MATCHES.md` there; a measurement against other engines unless "against itself"): threaded search rebuilt, **+67 [+54, +80]** against itself
 with 4 threads; joint tune of eight settings, **+30 [+24, +35]** against itself, both in its main line. Against Monty (development build of May 2026): 1 thread -20 [-42, +2], 4 threads -47 [-79, -16] (was -133), 4 threads with four times the
 clock +47 [+18, +77] (was -56). Against Jackal 2.0.0 (CCRL Blitz 3461 ± 14, one CPU): 1 thread +16 [-14, +45] (was -48), 4 threads +12 [-29, +53] (was -31): more search now pays, which was the settings and not the nets alone. Hybrids with Rustduck closed (owner's rule). Running: rating on the CCRL Blitz scale with 1 and 4 threads (question 73; last rating 3384 [3356, 3413]);
-a log of its own trees that decides four search ideas; its use on a graphics chip and against Leela (laptop now, GTX 1080 Ti later); whether it loses less than alpha-beta from 8 threads (74).
+**the log of its own trees is done** (`mcts-treelog-1231`): letting old visits fade and teaching the policy inside the tree are closed; correcting errors from like positions in the tree and a small net reading a node's record pass their bars offline, but make the choice of the root move agree less with a long search (-2.0 and -7.6 points), so neither is built for now; its use on a graphics chip and against Leela (laptop now, GTX 1080 Ti later); whether it loses less than alpha-beta from 8 threads (74).
 
 ## Open work: who has it and what it waits for (28 Dec 23:20 UTC)
 
