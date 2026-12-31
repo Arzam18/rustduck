@@ -2128,10 +2128,9 @@ fn tb_score(wdl: i32, ply: usize) -> (i32, Bound) {
 /// Whether a node of remaining `depth` (StaleIirDepth or more) has only an
 /// entry StaleIirGap or more plies shallower. A gap of 0 turns the rule off.
 #[inline(always)]
-fn stale_entry(depth: i32, entry_depth: i32) -> bool {
-    let gap = crate::tunables::stale_iir_gap();
+fn stale_entry(depth: i32, entry_depth: i32, gap: i32, min_depth: i32) -> bool {
     // Never less than 3: a gap of 1 catches every revisit by iterative deepening and hollows out the search (review).
-    gap > 0 && depth >= crate::tunables::stale_iir_depth() && entry_depth + gap.max(3) <= depth
+    gap > 0 && depth >= min_depth && entry_depth + gap.max(3) <= depth
 }
 
 #[cold]
@@ -2321,7 +2320,7 @@ fn negamax_body(
     // but before null move so its reduction and the main loop use the cheaper depth.
     // The same ply comes off a deep node whose only entry is from a much shallower search (off by default).
     if tt_move.is_none() && depth >= crate::tunables::iir_min_depth()
-        || excluded.is_none() && tt_entry.is_some_and(|e| stale_entry(depth, e.depth as i32))
+        || excluded.is_none() && tt_entry.is_some_and(|e| stale_entry(depth, e.depth as i32, crate::tunables::stale_iir_gap(), crate::tunables::stale_iir_depth()))
     {
         depth -= 1;
     }
@@ -3916,10 +3915,12 @@ mod tests {
     }
 
     #[test]
-    fn a_stale_entry_takes_nothing_off_while_the_gap_is_zero() {
+    fn a_stale_entry_counts_from_its_gap_and_depth_on() {
         for (depth, entry) in [(9, 0), (20, 1), (40, 0)] {
-            assert!(!stale_entry(depth, entry), "depth {depth}, entry {entry}");
+            assert!(!stale_entry(depth, entry, 0, 8), "depth {depth}, entry {entry}");
         }
+        assert!(stale_entry(8, 4, 4, 8) && !stale_entry(8, 5, 4, 8) && !stale_entry(7, 0, 4, 8));
+        assert!(!stale_entry(9, 7, 1, 8) && stale_entry(9, 6, 1, 8), "a gap below 3 counts as 3");
     }
 
     #[test]

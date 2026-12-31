@@ -1171,17 +1171,17 @@ struct SearchParams {
 impl Default for SearchParams {
     fn default() -> Self {
         Self {
-            futility_margin_d1: 74,
+            futility_margin_d1: 72,
             reverse_futility_margin_d1: 43,
-            reverse_futility_margin_d2: 94,
-            reverse_futility_margin_d3: 235,
-            null_reduction_base_1024: 4704,
+            reverse_futility_margin_d2: 90,
+            reverse_futility_margin_d3: 223,
+            null_reduction_base_1024: 5088,
             null_reduction_depth_1024: 259,
             threat_history: true,
             threat_escape_bonus: 8085,
             lmp_limit_d1: 6,
-            lmr_cut_node_1024: 2240,
-            lmr_pv_node_1024: 0,
+            lmr_cut_node_1024: 2352,
+            lmr_pv_node_1024: 480,
             se_negative_extension: 1,
             lmp_limit_d2: 9,
             lmp_limit_d3: 13,

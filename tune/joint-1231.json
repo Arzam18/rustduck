@@ -1,0 +1,133 @@
+{
+ "openbench_test": "225",
+ "games": 50000,
+ "engine": "62b93a2b91e69c87b8c82bbe3cceebc15b7817f1",
+ "params": {
+  "AspirationWindow": {
+   "before": 20,
+   "tuned": 16.004836685494986,
+   "z": -3.78,
+   "used": 16
+  },
+  "LmrTableDiv": {
+   "before": 1920,
+   "tuned": 1892.4731764655007,
+   "z": -0.6,
+   "used": 1890
+  },
+  "LmrTableBase": {
+   "before": -250,
+   "tuned": -202.4717383827464,
+   "z": 2.36,
+   "used": -200
+  },
+  "LmrCutNode1024": {
+   "before": 2240,
+   "tuned": 2348.421924483122,
+   "z": 1.05,
+   "used": 2352
+  },
+  "LmrPriority1024": {
+   "before": 1016,
+   "tuned": 786.1357363584768,
+   "z": -3.25,
+   "used": 784
+  },
+  "NmpBase1024": {
+   "before": 4704,
+   "tuned": 5087.919682130212,
+   "z": 1.48,
+   "used": 5088
+  },
+  "ReverseFutilityMarginD2": {
+   "before": 94,
+   "tuned": 89.55453472338586,
+   "z": -0.5,
+   "used": 90
+  },
+  "ReverseFutilityMarginD3": {
+   "before": 235,
+   "tuned": 222.92525040404314,
+   "z": -0.53,
+   "used": 223
+  },
+  "RfpDeepStep": {
+   "before": 91,
+   "tuned": 93.25293727737088,
+   "z": 0.96,
+   "used": 93
+  },
+  "FutilityMarginD1": {
+   "before": 74,
+   "tuned": 71.50939234074754,
+   "z": -0.53,
+   "used": 72
+  },
+  "SeeQuietMargin": {
+   "before": 16,
+   "tuned": 14.934811840220537,
+   "z": -1.03,
+   "used": 15
+  },
+  "ProbcutMargin": {
+   "before": 223,
+   "tuned": 220.63339292451556,
+   "z": -0.13,
+   "used": 221
+  },
+  "SeMarginPerDepth16": {
+   "before": 29,
+   "tuned": 29.672317615740113,
+   "z": 0.47,
+   "used": 30
+  },
+  "SeDoubleMargin": {
+   "before": 44,
+   "tuned": 39.46072397773033,
+   "z": -1.62,
+   "used": 39
+  },
+  "TtPvLmr1024": {
+   "before": 1104,
+   "tuned": 1096.4051521364288,
+   "z": -0.26,
+   "used": 1096
+  },
+  "LmrChildEval1024": {
+   "before": 1168,
+   "tuned": 1338.2031792708306,
+   "z": 2.6,
+   "used": 1336
+  },
+  "LmrExtra1024": {
+   "before": 1112,
+   "tuned": 1019.2348609118671,
+   "z": -1.15,
+   "used": 1016
+  },
+  "StaleIirGap": {
+   "before": 5,
+   "tuned": 3.7717,
+   "z": -2.37,
+   "used": 4
+  },
+  "StaleIirDepth": {
+   "before": 8,
+   "tuned": 8.4544,
+   "z": 1.32,
+   "used": 8
+  },
+  "LmrPvNode1024": {
+   "before": 512,
+   "tuned": 484.0367,
+   "z": -0.32,
+   "used": 480
+  },
+  "CaptureHistoryWinMul": {
+   "before": 64,
+   "tuned": 54.3546,
+   "z": -0.87,
+   "used": 54
+  }
+ }
+}
