@@ -61,7 +61,7 @@ that earn a gate. Revisit the split when a research bet improves equal-clock pla
 
 | Running | State | Next |
 |---|---|---|
-| **Second joint tune** (OpenBench 225) | finished 11:25 UTC, 50,000 games; shared values averaged with tune 217 by games: `spsa-1231-cand` 68736973 (bench 134095), reviewed | **4,000 games at 60+0.6 running (OpenBench 229)**, merged at 0 or better (trial rule below) |
+| **Second joint tune: MERGED 31 Dec** | **+8.9 [+3.7, +14.0]**, 4,000 games at 60+0.6 (OpenBench 229) against the main it was tuned on; the first merge by the trial rule. Forecast written beforehand +1.8 [-1.3, +4.9]: too low | five report-only tests of today's search rules describe the search without the stale-entry reduction: update them; next tune only after the net |
 | **Full-size net with blended labels** (`h1024bl`) | done 31 Dec 12:45; `nnue-h1024bl-1231` bc56c4c9 (bench 131396), reviewed. Loss against main's net: val-g19 0.018509 / 0.018481, T80 March 0.022702 / 0.022710. Its evaluations are 3 to 6% smaller at normal scores. Forecast written beforehand +4 ± 10 | **SPRT [0, 5] at 60+0.6 (OpenBench 230)** behind 229; merged on a pass; if flat or lost, first the same net rescaled |
 | **Card** | extra inputs running since 12:50 (`xray-inputs-1230`, control and arm, 6 to 8 h) | then **piece states** (`piece-states-1231`, about 8 h, after its review), then the narrower net |
 | **Servers' queue** | OpenBench 226 (8 threads: deepest thread's move), 227 (coarse reductions), 228 (reductions by who is ahead) | then own games as training data, only while nothing else is waiting |
