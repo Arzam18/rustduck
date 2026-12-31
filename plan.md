@@ -57,6 +57,22 @@ that earn a gate. Revisit the split when a research bet improves equal-clock pla
   conventional head at equal CPU time. Keep hybrid-search research in the
   standalone MCTS project. [Looped-model research](https://arxiv.org/abs/2502.17416)
 
+## Now (31 December, 11:35 UTC; replaces older "running" notes below)
+
+| Running | State | Next |
+|---|---|---|
+| **Second joint tune** (OpenBench 225) | **finished 11:25 UTC, 50,000 games** | values averaged with tune 217 by games, candidate `spsa-1231-cand`, independent review, 4,000 games at 60+0.6, merged at 0 or better (trial rule below) |
+| **Full-size net with blended labels** (`h1024bl`) | last stage, ends about 14:30. Validation loss 0.01802 against 0.01795 for main's net at the same stage; labels differ, so the loss leans against it. Forecast written beforehand +4 ± 10 | forecast file, embed, review, long match against main |
+| **Card after that** | armed | extra inputs (`xray-inputs-1230`, control and arm, 6 to 8 h), then **piece states** (`piece-states-1231`, about 8 h, after its review), then the narrower net |
+| **Ladder anchors: old and new set on the same engine** (6f4805ab) | first 7 of 23 engines played, 16 running on GitHub | old set minus new set, 0 to +19 plausible; then the queue switches to the new set |
+| **Servers' queue** | OpenBench 226 (8 threads: deepest thread's move), 227 (coarse reductions), 228 (reductions by who is ahead) | then own games as training data, only while nothing else is waiting |
+| **Big ideas** (row "Standing share") | our mistakes sorted by cause (`bet-mistakes-1231`); move histories taught by the error of their sum (`bet-histsum-1231`) | decide what to build |
+
+**Monte Carlo engine, 30 and 31 December** (engine-learning, questions 57 to 76 in `MATCHES.md` there; a measurement against other engines unless "against itself"): threaded search rebuilt, **+67 [+54, +80]** against itself
+with 4 threads; joint tune of eight settings, **+30 [+24, +35]** against itself, both in its main line. Against Monty (development build of May 2026): 1 thread -20 [-42, +2], 4 threads -47 [-79, -16] (was -133), 4 threads with four times the
+clock +47 [+18, +77] (was -56): more search now pays, which was the settings and not the nets alone. Hybrids with Rustduck closed (owner's rule). Running: rating on the CCRL Blitz scale with 1 and 4 threads (question 73; last rating 3384 [3356, 3413]);
+Jackal again (72); a log of its own trees that decides four search ideas; its use on a graphics chip and against Leela (laptop now, GTX 1080 Ti later); whether it loses less than alpha-beta from 8 threads (74).
+
 ## Open work: who has it and what it waits for (28 Dec 23:20 UTC)
 
 [Codex evening review for Claude, 29 December](docs/threat-net-evening-audit-2026-12-29.md) — **check the pruning margins used to fit the position selector and the old net used for the validation comparison.** Selected positions beat random by +22.6 [+4.3, +40.6] with free help, short of the +25 bar. Keep that verdict. The review proposes a fresh test if engine-recorded decisions improve the selector, and a prospective check of the M2 metric. No new runs requested.
