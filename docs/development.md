@@ -385,14 +385,32 @@ anchor, opening or colour differ, and reports new - old with a 95% CI from a
 bootstrap over game pairs (stratified by anchor, both ratings refitted per
 replicate; anchor CCRL errors cancel), each run's own rating, the correlation
 of paired results and the unpaired CI for comparison. Default anchors: those
-within +-120 CCRL of our ~3666 (`CURRENT_CCRL` in ladder_delta.py; update it as
+within +-120 CCRL of our ~3734 (`CURRENT_CCRL` in ladder_delta.py; update it as
 we improve). Results land in `tmp/ladder-delta/<seed>/delta.json`.
 Without `seed`/`engine_ref` the workflow behaves as before (seed = run id).
+
+## Tuned values: a trial rule (owner, 30 Dec 2026)
+
+A set of values from a finished tune is not gated like an idea. After an independent review it plays a fixed 4,000 games
+at 60+0.6 against the main it was tuned on and is merged if the result is 0 or better; the match is not stopped early.
+Reason: the usual test rejects a true +2 about two times in three, and the tune's own games already speak for the point.
+The price: a true -2 is merged about one time in four. A single new idea and nets keep their usual tests.
+
+**Bundles of small new rules too** (owner, 31 Dec 2026): rules that were each judged inside a tune of some 50,000 games and
+kept go in together under the same rule: review, 4,000 games at 60+0.6, merged at 0 or better, and on the list below.
+
+**The check that can take values back:** after the third merge by this rule, or by 31 January 2027 if that comes
+first, main plays 8,000 games at 60+0.6 against the same code and net with the search values of `e65673d0` (before the first
+such merge). If that is below 0, the values go back. The rule itself is judged then too.
+
+| Merge | Values | Result |
+|---|---|---|
+| 1 | `5624619b`, 31 Dec 2026, 21 values (`tune/joint-1231.json`) | +8.9 [+3.7, +14.0] (OpenBench 229) |
 
 ## Changing the ladder's anchors: how the overlap run is read
 
 Written on 31 Dec 2026, before the overlap run. One build of Rustduck plays the
-old 15 and the new 15 anchors (`next_set` in `scripts/anchors-elite.json`; 23
+old 15 and the new 15 anchors (23
 engines, 7 shared) in one ladder. Both sets are fitted from the same games.
 
 - **Old minus new may come out anywhere from 0 to +19**, plus or minus about 6
@@ -408,6 +426,14 @@ engines, 7 shared) in one ladder. Both sets are fitted from the same games.
 - Below about -6 or above about +25 neither prediction holds: check the builds
   and each anchor's score before switching.
 - `scripts/ladder_design.py` gives the expected interval and bias of any set.
+
+**Result, 31 Dec 2026** (engine 6f4805ab, 23 anchors, 4,600 games, 120+1, runs 52904056388 and 52924295995): old set
+3725 [3719, 3731], new set 3732 [3728, 3737], so old minus new is **-7**, a point outside the range above. Checked as
+written there: seven of the eight new engines show the bench their projects publish (Gaia publishes none), no time losses,
+and the scores fall evenly with the anchors' ratings. The eight anchors only in the old set give 3721, the seven shared
+ones 3728, the eight new ones 3736: the stronger the opponents, the higher our number, as if our games were more drawn
+than CCRL's (weak opponents cost us rating, strong ones lend it). The new set lies around our own strength, where this
+matters least. **In use from 31 Dec 2026.** Step between the rulers: +7 for the new one.
 
 ## Syzygy tablebases in CI
 

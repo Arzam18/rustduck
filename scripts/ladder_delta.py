@@ -41,7 +41,7 @@ Z95 = 1.96
 FILE_RE = re.compile(r"games-(.+)-(\d+)\.pgn$")
 # Default delta anchors: within WINDOW of our current CCRL estimate, where a
 # game says the most about a rating difference.
-CURRENT_CCRL, WINDOW = 3666, 120
+CURRENT_CCRL, WINDOW = 3734, 120
 
 
 def delta_anchors(anchors_file, center=CURRENT_CCRL, window=WINDOW, names=None):
